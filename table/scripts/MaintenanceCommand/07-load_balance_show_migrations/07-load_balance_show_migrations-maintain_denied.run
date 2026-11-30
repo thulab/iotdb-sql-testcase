@@ -1,0 +1,52 @@
+connect root/TimechoDB@2021;
+// LOAD BALANCE / SHOW MIGRATIONS：MAINTAIN 已废弃且不具备相关权限
+
+-- 0. 清理环境：删除可能残留的测试用户
+DROP USER user_maintain_lb;
+<<NULL;
+
+-- 1. 创建 MAINTAIN 测试用户
+CREATE USER user_maintain_lb 'TimechoDB@2021';
+
+-- 2. 授予已废弃的 MAINTAIN 权限，预期返回 SQLSTATE
+GRANT MAINTAIN ON root.** TO USER user_maintain_lb;
+<<SQLSTATE;
+
+-- 3. 查询用户权限，确认不具备相关权限
+LIST PRIVILEGES OF USER user_maintain_lb;
+<<CHECKCODE;
+
+-- 4. 切换到 MAINTAIN 测试用户
+connect user_maintain_lb/TimechoDB@2021;
+
+-- 5. 确认测试用户连接正常
+show version;
+<<CHECKCODE;
+
+-- 6. 切换到 tree 方言
+set sql_dialect=tree;
+
+-- 7. tree 方言执行 SHOW MIGRATIONS，预期被拒绝
+SHOW MIGRATIONS;
+<<SQLSTATE;
+
+-- 8. tree 方言执行 LOAD BALANCE，预期被拒绝
+LOAD BALANCE;
+<<SQLSTATE;
+
+-- 9. 切换到 table 方言
+set sql_dialect=table;
+
+-- 10. table 方言执行 SHOW MIGRATIONS，预期被拒绝
+SHOW MIGRATIONS;
+<<SQLSTATE;
+
+-- 11. table 方言执行 LOAD BALANCE，预期被拒绝
+LOAD BALANCE;
+<<SQLSTATE;
+
+-- 12. 清理环境：切回管理员
+connect root/TimechoDB@2021;
+
+-- 13. 删除 MAINTAIN 测试用户
+DROP USER user_maintain_lb;

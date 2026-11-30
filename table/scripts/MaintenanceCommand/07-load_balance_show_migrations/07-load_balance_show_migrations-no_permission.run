@@ -1,0 +1,48 @@
+connect root/TimechoDB@2021;
+// LOAD BALANCE / SHOW MIGRATIONS：无权限用户在 tree/table 方言下执行被拒绝
+
+-- 0. 清理环境：删除可能残留的测试用户
+DROP USER user_load_balance;
+<<NULL;
+
+-- 1. 创建无额外权限的测试用户
+CREATE USER user_load_balance 'TimechoDB@2021';
+
+-- 2. 查询用户权限，确认未授予相关权限
+LIST PRIVILEGES OF USER user_load_balance;
+<<CHECKCODE;
+
+-- 3. 切换到无权限测试用户
+connect user_load_balance/TimechoDB@2021;
+
+-- 4. 确认测试用户连接正常
+show version;
+<<CHECKCODE;
+
+-- 5. 切换到 tree 方言
+set sql_dialect=tree;
+
+-- 6. tree 方言执行 SHOW MIGRATIONS，预期被拒绝
+SHOW MIGRATIONS;
+<<SQLSTATE;
+
+-- 7. tree 方言执行 LOAD BALANCE，预期被拒绝
+LOAD BALANCE;
+<<SQLSTATE;
+
+-- 8. 切换到 table 方言
+set sql_dialect=table;
+
+-- 9. table 方言执行 SHOW MIGRATIONS，预期被拒绝
+SHOW MIGRATIONS;
+<<SQLSTATE;
+
+-- 10. table 方言执行 LOAD BALANCE，预期被拒绝
+LOAD BALANCE;
+<<SQLSTATE;
+
+-- 11. 清理环境：切回管理员并删除测试用户
+connect root/TimechoDB@2021;
+
+-- 12. 删除无权限测试用户
+DROP USER user_load_balance;

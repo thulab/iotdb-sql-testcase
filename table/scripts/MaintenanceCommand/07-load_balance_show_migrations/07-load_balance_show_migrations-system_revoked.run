@@ -1,0 +1,63 @@
+connect root/TimechoDB@2021;
+// LOAD BALANCE / SHOW MIGRATIONS：回收 SYSTEM 权限后在 tree/table 方言下均被拒绝
+
+-- 0. 清理环境：删除可能残留的测试用户
+DROP USER user_system_lb;
+<<NULL;
+
+-- 1. 创建 SYSTEM 权限测试用户
+CREATE USER user_system_lb 'TimechoDB@2021';
+
+-- 2. 切换到 table 方言，为用户授予初始 SYSTEM 权限
+set sql_dialect=table;
+
+-- 3. 授予 SYSTEM 权限，建立回收前状态
+GRANT SYSTEM TO USER user_system_lb;
+
+-- 4. 确认以管理员身份操作权限
+connect root/TimechoDB@2021;
+
+-- 5. 切换到 table 方言
+set sql_dialect=table;
+
+-- 6. 回收测试用户的 SYSTEM 权限
+REVOKE SYSTEM FROM USER user_system_lb;
+
+-- 7. 查询用户权限，确认 SYSTEM 已回收
+LIST PRIVILEGES OF USER user_system_lb;
+<<CHECKCODE;
+
+-- 8. 切换到已回收权限的测试用户
+connect user_system_lb/TimechoDB@2021;
+
+-- 9. 确认测试用户连接正常
+show version;
+<<CHECKCODE;
+
+-- 10. 切换到 tree 方言
+set sql_dialect=tree;
+
+-- 11. tree 方言执行 SHOW MIGRATIONS，预期被拒绝
+SHOW MIGRATIONS;
+<<SQLSTATE;
+
+-- 12. tree 方言执行 LOAD BALANCE，预期被拒绝
+LOAD BALANCE;
+<<SQLSTATE;
+
+-- 13. 切换到 table 方言
+set sql_dialect=table;
+
+-- 14. table 方言执行 SHOW MIGRATIONS，预期被拒绝
+SHOW MIGRATIONS;
+<<SQLSTATE;
+
+-- 15. table 方言执行 LOAD BALANCE，预期被拒绝
+LOAD BALANCE;
+<<SQLSTATE;
+
+-- 16. 清理环境：切回管理员
+connect root/TimechoDB@2021;
+
+-- 17. 删除测试用户
+DROP USER user_system_lb;

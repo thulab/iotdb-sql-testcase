@@ -1,0 +1,52 @@
+connect root/TimechoDB@2021;
+// LOAD BALANCE / SHOW MIGRATIONS：SYSTEM 权限用户在 tree/table 方言下均可执行
+
+-- 0. 清理环境：删除可能残留的测试用户
+DROP USER user_system_lb;
+<<NULL;
+
+-- 1. 创建 SYSTEM 权限测试用户
+CREATE USER user_system_lb 'TimechoDB@2021';
+
+-- 2. 切换到 table 方言，为用户授予 SYSTEM 权限
+set sql_dialect=table;
+
+-- 3. 授予 SYSTEM 权限
+GRANT SYSTEM TO USER user_system_lb;
+
+-- 4. 查询用户权限，确认已授予 SYSTEM
+LIST PRIVILEGES OF USER user_system_lb;
+<<CHECKCODE;
+
+-- 5. 切换到 SYSTEM 权限测试用户
+connect user_system_lb/TimechoDB@2021;
+
+-- 6. 确认测试用户连接正常
+show version;
+<<CHECKCODE;
+
+-- 7. 切换到 tree 方言
+set sql_dialect=tree;
+
+-- 8. tree 方言执行 SHOW MIGRATIONS，预期成功
+SHOW MIGRATIONS;
+<<CHECKCODE;
+
+-- 9. tree 方言执行 LOAD BALANCE，预期成功
+LOAD BALANCE;
+
+-- 10. 切换到 table 方言
+set sql_dialect=table;
+
+-- 11. table 方言执行 SHOW MIGRATIONS，预期成功
+SHOW MIGRATIONS;
+<<CHECKCODE;
+
+-- 12. table 方言执行 LOAD BALANCE，预期成功
+LOAD BALANCE;
+
+-- 13. 清理环境：切回管理员
+connect root/TimechoDB@2021;
+
+-- 14. 删除 SYSTEM 权限测试用户
+DROP USER user_system_lb;
