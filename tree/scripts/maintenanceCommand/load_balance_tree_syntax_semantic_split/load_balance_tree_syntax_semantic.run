@@ -1,0 +1,47 @@
+connect root/TimechoDB@2021;
+// LOAD BALANCE 树模型语法/语义测试
+
+-- 1. 准备：确认版本
+show version;
+<<CHECKCODE;
+
+-- 2. 准备：查看 DataNode 列表
+show datanodes;
+<<CHECKCODE;
+
+-- 3. 切换到树模型
+set sql_dialect=tree;
+
+-- 4. 正确语法：不指定目标节点，执行自动负载均衡
+LOAD BALANCE;
+
+-- 5. 正确语法：指定单个 DataNode ID
+LOAD BALANCE TO DATANODE 1;
+
+-- 6. 语义校验：不存在的 DataNode ID，应返回 SQL 状态错误
+LOAD BALANCE TO DATANODE 999;
+<<SQLSTATE;
+
+-- 7. 错误语法：DATANODE 关键字误写为复数
+LOAD BALANCE TO DATANODES 1;
+<<SQLSTATE;
+
+-- 8. 错误语法：缺少 DataNode ID
+LOAD BALANCE TO DATANODE;
+<<SQLSTATE;
+
+-- 9. 错误语法：目标节点列表为空
+LOAD BALANCE TO DATANODE();
+<<SQLSTATE;
+
+-- 10. 错误语法：DataNode ID 不是整数
+LOAD BALANCE TO DATANODE a;
+<<SQLSTATE;
+
+-- 11. 错误语法：DataNode ID 为负数
+LOAD BALANCE TO DATANODE -1;
+<<SQLSTATE;
+
+-- 12. 错误语法：DataNode ID 为小数
+LOAD BALANCE TO DATANODE 1.1;
+<<SQLSTATE;
