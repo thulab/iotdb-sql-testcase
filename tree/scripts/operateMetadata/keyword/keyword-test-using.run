@@ -1,0 +1,42 @@
+//关键字路径命名校验：USING 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.USING;
+<<NULL;
+drop database root.data.USING;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.USING;
+create database root.data.USING;
+-- result:2
+show databases root.USING;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.USING.d1.USING with datatype=INT32,encoding=RLE;
+insert into root.USING.d1 (time, USING) values (1, 32);
+select * from root.USING.d1 order by time;
+select count(*) from root.USING.d1;
+-- 1.2.2 device name
+create timeseries root.data.USING.USING.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.USING.USING (time, s1) values (2, 33);
+select * from root.data.USING.USING  order by time;
+select count(*) from root.data.USING.USING ;
+-- 1.2.3 aligned device name
+insert into root.USING.USING (time, USING ) values (3, 34);
+select * from root.USING.USING order by time;
+select * from root.USING.USING order by time align by device;
+select count(*) from root.USING.USING;
+
+-- 1.2.4 show
+show timeseries root.USING.**;
+
+
+--2. 后置清理环境
+drop database root.USING;
+<<NULL;
+drop database root.data.USING;
+<<NULL;

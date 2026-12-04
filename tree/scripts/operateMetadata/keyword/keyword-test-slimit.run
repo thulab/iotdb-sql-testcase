@@ -1,0 +1,42 @@
+//关键字路径命名校验：SLIMIT 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.SLIMIT;
+<<NULL;
+drop database root.data.SLIMIT;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.SLIMIT;
+create database root.data.SLIMIT;
+-- result:2
+show databases root.SLIMIT;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.SLIMIT.d1.SLIMIT with datatype=INT32,encoding=RLE;
+insert into root.SLIMIT.d1 (time, SLIMIT) values (1, 32);
+select * from root.SLIMIT.d1 order by time;
+select count(*) from root.SLIMIT.d1;
+-- 1.2.2 device name
+create timeseries root.data.SLIMIT.SLIMIT.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.SLIMIT.SLIMIT (time, s1) values (2, 33);
+select * from root.data.SLIMIT.SLIMIT  order by time;
+select count(*) from root.data.SLIMIT.SLIMIT ;
+-- 1.2.3 aligned device name
+insert into root.SLIMIT.SLIMIT (time, SLIMIT ) values (3, 34);
+select * from root.SLIMIT.SLIMIT order by time;
+select * from root.SLIMIT.SLIMIT order by time align by device;
+select count(*) from root.SLIMIT.SLIMIT;
+
+-- 1.2.4 show
+show timeseries root.SLIMIT.**;
+
+
+--2. 后置清理环境
+drop database root.SLIMIT;
+<<NULL;
+drop database root.data.SLIMIT;
+<<NULL;

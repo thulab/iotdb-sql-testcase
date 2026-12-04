@@ -1,0 +1,42 @@
+//关键字路径命名校验：LIMIT 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.LIMIT;
+<<NULL;
+drop database root.data.LIMIT;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.LIMIT;
+create database root.data.LIMIT;
+-- result:2
+show databases root.LIMIT;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.LIMIT.d1.LIMIT with datatype=INT32,encoding=RLE;
+insert into root.LIMIT.d1 (time, LIMIT) values (1, 32);
+select * from root.LIMIT.d1 order by time;
+select count(*) from root.LIMIT.d1;
+-- 1.2.2 device name
+create timeseries root.data.LIMIT.LIMIT.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.LIMIT.LIMIT (time, s1) values (2, 33);
+select * from root.data.LIMIT.LIMIT  order by time;
+select count(*) from root.data.LIMIT.LIMIT ;
+-- 1.2.3 aligned device name
+insert into root.LIMIT.LIMIT (time, LIMIT ) values (3, 34);
+select * from root.LIMIT.LIMIT order by time;
+select * from root.LIMIT.LIMIT order by time align by device;
+select count(*) from root.LIMIT.LIMIT;
+
+-- 1.2.4 show
+show timeseries root.LIMIT.**;
+
+
+--2. 后置清理环境
+drop database root.LIMIT;
+<<NULL;
+drop database root.data.LIMIT;
+<<NULL;

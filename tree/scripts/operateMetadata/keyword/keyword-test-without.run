@@ -1,0 +1,42 @@
+//关键字路径命名校验：WITHOUT 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.WITHOUT;
+<<NULL;
+drop database root.data.WITHOUT;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.WITHOUT;
+create database root.data.WITHOUT;
+-- result:2
+show databases root.WITHOUT;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.WITHOUT.d1.WITHOUT with datatype=INT32,encoding=RLE;
+insert into root.WITHOUT.d1 (time, WITHOUT) values (1, 32);
+select * from root.WITHOUT.d1 order by time;
+select count(*) from root.WITHOUT.d1;
+-- 1.2.2 device name
+create timeseries root.data.WITHOUT.WITHOUT.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.WITHOUT.WITHOUT (time, s1) values (2, 33);
+select * from root.data.WITHOUT.WITHOUT  order by time;
+select count(*) from root.data.WITHOUT.WITHOUT ;
+-- 1.2.3 aligned device name
+insert into root.WITHOUT.WITHOUT (time, WITHOUT ) values (3, 34);
+select * from root.WITHOUT.WITHOUT order by time;
+select * from root.WITHOUT.WITHOUT order by time align by device;
+select count(*) from root.WITHOUT.WITHOUT;
+
+-- 1.2.4 show
+show timeseries root.WITHOUT.**;
+
+
+--2. 后置清理环境
+drop database root.WITHOUT;
+<<NULL;
+drop database root.data.WITHOUT;
+<<NULL;

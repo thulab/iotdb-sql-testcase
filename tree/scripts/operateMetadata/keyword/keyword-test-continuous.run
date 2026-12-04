@@ -1,0 +1,42 @@
+//关键字路径命名校验：CONTINUOUS 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.CONTINUOUS;
+<<NULL;
+drop database root.data.CONTINUOUS;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.CONTINUOUS;
+create database root.data.CONTINUOUS;
+-- result:2
+show databases root.CONTINUOUS;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.CONTINUOUS.d1.CONTINUOUS with datatype=INT32,encoding=RLE;
+insert into root.CONTINUOUS.d1 (time, CONTINUOUS) values (1, 32);
+select * from root.CONTINUOUS.d1 order by time;
+select count(*) from root.CONTINUOUS.d1;
+-- 1.2.2 device name
+create timeseries root.data.CONTINUOUS.CONTINUOUS.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.CONTINUOUS.CONTINUOUS (time, s1) values (2, 33);
+select * from root.data.CONTINUOUS.CONTINUOUS  order by time;
+select count(*) from root.data.CONTINUOUS.CONTINUOUS ;
+-- 1.2.3 aligned device name
+insert into root.CONTINUOUS.CONTINUOUS (time, CONTINUOUS ) values (3, 34);
+select * from root.CONTINUOUS.CONTINUOUS order by time;
+select * from root.CONTINUOUS.CONTINUOUS order by time align by device;
+select count(*) from root.CONTINUOUS.CONTINUOUS;
+
+-- 1.2.4 show
+show timeseries root.CONTINUOUS.**;
+
+
+--2. 后置清理环境
+drop database root.CONTINUOUS;
+<<NULL;
+drop database root.data.CONTINUOUS;
+<<NULL;

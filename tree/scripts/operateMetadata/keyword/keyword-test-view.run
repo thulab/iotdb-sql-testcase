@@ -1,0 +1,42 @@
+//关键字路径命名校验：VIEW 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.VIEW;
+<<NULL;
+drop database root.data.VIEW;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.VIEW;
+create database root.data.VIEW;
+-- result:2
+show databases root.VIEW;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.VIEW.d1.VIEW with datatype=INT32,encoding=RLE;
+insert into root.VIEW.d1 (time, VIEW) values (1, 32);
+select * from root.VIEW.d1 order by time;
+select count(*) from root.VIEW.d1;
+-- 1.2.2 device name
+create timeseries root.data.VIEW.VIEW.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.VIEW.VIEW (time, s1) values (2, 33);
+select * from root.data.VIEW.VIEW  order by time;
+select count(*) from root.data.VIEW.VIEW ;
+-- 1.2.3 aligned device name
+insert into root.VIEW.VIEW (time, VIEW ) values (3, 34);
+select * from root.VIEW.VIEW order by time;
+select * from root.VIEW.VIEW order by time align by device;
+select count(*) from root.VIEW.VIEW;
+
+-- 1.2.4 show
+show timeseries root.VIEW.**;
+
+
+--2. 后置清理环境
+drop database root.VIEW;
+<<NULL;
+drop database root.data.VIEW;
+<<NULL;

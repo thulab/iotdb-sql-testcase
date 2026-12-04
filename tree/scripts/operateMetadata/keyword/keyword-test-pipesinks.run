@@ -1,0 +1,42 @@
+//关键字路径命名校验：PIPESINKS 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.PIPESINKS;
+<<NULL;
+drop database root.data.PIPESINKS;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.PIPESINKS;
+create database root.data.PIPESINKS;
+-- result:2
+show databases root.PIPESINKS;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.PIPESINKS.d1.PIPESINKS with datatype=INT32,encoding=RLE;
+insert into root.PIPESINKS.d1 (time, PIPESINKS) values (1, 32);
+select * from root.PIPESINKS.d1 order by time;
+select count(*) from root.PIPESINKS.d1;
+-- 1.2.2 device name
+create timeseries root.data.PIPESINKS.PIPESINKS.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.PIPESINKS.PIPESINKS (time, s1) values (2, 33);
+select * from root.data.PIPESINKS.PIPESINKS  order by time;
+select count(*) from root.data.PIPESINKS.PIPESINKS ;
+-- 1.2.3 aligned device name
+insert into root.PIPESINKS.PIPESINKS (time, PIPESINKS ) values (3, 34);
+select * from root.PIPESINKS.PIPESINKS order by time;
+select * from root.PIPESINKS.PIPESINKS order by time align by device;
+select count(*) from root.PIPESINKS.PIPESINKS;
+
+-- 1.2.4 show
+show timeseries root.PIPESINKS.**;
+
+
+--2. 后置清理环境
+drop database root.PIPESINKS;
+<<NULL;
+drop database root.data.PIPESINKS;
+<<NULL;

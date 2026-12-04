@@ -1,0 +1,42 @@
+//关键字路径命名校验：ASC 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.ASC;
+<<NULL;
+drop database root.data.ASC;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.ASC;
+create database root.data.ASC;
+-- result:2
+show databases root.ASC;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.ASC.d1.ASC with datatype=INT32,encoding=RLE;
+insert into root.ASC.d1 (time, ASC) values (1, 32);
+select * from root.ASC.d1 order by time;
+select count(*) from root.ASC.d1;
+-- 1.2.2 device name
+create timeseries root.data.ASC.ASC.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.ASC.ASC (time, s1) values (2, 33);
+select * from root.data.ASC.ASC  order by time;
+select count(*) from root.data.ASC.ASC ;
+-- 1.2.3 aligned device name
+insert into root.ASC.ASC (time, ASC ) values (3, 34);
+select * from root.ASC.ASC order by time;
+select * from root.ASC.ASC order by time align by device;
+select count(*) from root.ASC.ASC;
+
+-- 1.2.4 show
+show timeseries root.ASC.**;
+
+
+--2. 后置清理环境
+drop database root.ASC;
+<<NULL;
+drop database root.data.ASC;
+<<NULL;

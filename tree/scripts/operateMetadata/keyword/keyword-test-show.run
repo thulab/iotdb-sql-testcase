@@ -1,0 +1,42 @@
+//关键字路径命名校验：SHOW 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.SHOW;
+<<NULL;
+drop database root.data.SHOW;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.SHOW;
+create database root.data.SHOW;
+-- result:2
+show databases root.SHOW;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.SHOW.d1.SHOW with datatype=INT32,encoding=RLE;
+insert into root.SHOW.d1 (time, SHOW) values (1, 32);
+select * from root.SHOW.d1 order by time;
+select count(*) from root.SHOW.d1;
+-- 1.2.2 device name
+create timeseries root.data.SHOW.SHOW.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.SHOW.SHOW (time, s1) values (2, 33);
+select * from root.data.SHOW.SHOW  order by time;
+select count(*) from root.data.SHOW.SHOW ;
+-- 1.2.3 aligned device name
+insert into root.SHOW.SHOW (time, SHOW ) values (3, 34);
+select * from root.SHOW.SHOW order by time;
+select * from root.SHOW.SHOW order by time align by device;
+select count(*) from root.SHOW.SHOW;
+
+-- 1.2.4 show
+show timeseries root.SHOW.**;
+
+
+--2. 后置清理环境
+drop database root.SHOW;
+<<NULL;
+drop database root.data.SHOW;
+<<NULL;

@@ -1,0 +1,42 @@
+//关键字路径命名校验：AS 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.AS;
+<<NULL;
+drop database root.data.AS;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.AS;
+create database root.data.AS;
+-- result:2
+show databases root.AS;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.AS.d1.AS with datatype=INT32,encoding=RLE;
+insert into root.AS.d1 (time, AS) values (1, 32);
+select * from root.AS.d1 order by time;
+select count(*) from root.AS.d1;
+-- 1.2.2 device name
+create timeseries root.data.AS.AS.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.AS.AS (time, s1) values (2, 33);
+select * from root.data.AS.AS  order by time;
+select count(*) from root.data.AS.AS ;
+-- 1.2.3 aligned device name
+insert into root.AS.AS (time, AS ) values (3, 34);
+select * from root.AS.AS order by time;
+select * from root.AS.AS order by time align by device;
+select count(*) from root.AS.AS;
+
+-- 1.2.4 show
+show timeseries root.AS.**;
+
+
+--2. 后置清理环境
+drop database root.AS;
+<<NULL;
+drop database root.data.AS;
+<<NULL;

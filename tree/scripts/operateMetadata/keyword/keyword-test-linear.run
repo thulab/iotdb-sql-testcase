@@ -1,0 +1,42 @@
+//关键字路径命名校验：LINEAR 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.LINEAR;
+<<NULL;
+drop database root.data.LINEAR;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.LINEAR;
+create database root.data.LINEAR;
+-- result:2
+show databases root.LINEAR;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.LINEAR.d1.LINEAR with datatype=INT32,encoding=RLE;
+insert into root.LINEAR.d1 (time, LINEAR) values (1, 32);
+select * from root.LINEAR.d1 order by time;
+select count(*) from root.LINEAR.d1;
+-- 1.2.2 device name
+create timeseries root.data.LINEAR.LINEAR.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.LINEAR.LINEAR (time, s1) values (2, 33);
+select * from root.data.LINEAR.LINEAR  order by time;
+select count(*) from root.data.LINEAR.LINEAR ;
+-- 1.2.3 aligned device name
+insert into root.LINEAR.LINEAR (time, LINEAR ) values (3, 34);
+select * from root.LINEAR.LINEAR order by time;
+select * from root.LINEAR.LINEAR order by time align by device;
+select count(*) from root.LINEAR.LINEAR;
+
+-- 1.2.4 show
+show timeseries root.LINEAR.**;
+
+
+--2. 后置清理环境
+drop database root.LINEAR;
+<<NULL;
+drop database root.data.LINEAR;
+<<NULL;

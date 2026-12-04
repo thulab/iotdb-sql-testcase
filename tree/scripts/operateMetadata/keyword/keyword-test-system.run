@@ -1,0 +1,42 @@
+//关键字路径命名校验：SYSTEM 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.SYSTEM;
+<<NULL;
+drop database root.data.SYSTEM;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.SYSTEM;
+create database root.data.SYSTEM;
+-- result:2
+show databases root.SYSTEM;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.SYSTEM.d1.SYSTEM with datatype=INT32,encoding=RLE;
+insert into root.SYSTEM.d1 (time, SYSTEM) values (1, 32);
+select * from root.SYSTEM.d1 order by time;
+select count(*) from root.SYSTEM.d1;
+-- 1.2.2 device name
+create timeseries root.data.SYSTEM.SYSTEM.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.SYSTEM.SYSTEM (time, s1) values (2, 33);
+select * from root.data.SYSTEM.SYSTEM  order by time;
+select count(*) from root.data.SYSTEM.SYSTEM ;
+-- 1.2.3 aligned device name
+insert into root.SYSTEM.SYSTEM (time, SYSTEM ) values (3, 34);
+select * from root.SYSTEM.SYSTEM order by time;
+select * from root.SYSTEM.SYSTEM order by time align by device;
+select count(*) from root.SYSTEM.SYSTEM;
+
+-- 1.2.4 show
+show timeseries root.SYSTEM;
+
+
+--2. 后置清理环境
+drop database root.SYSTEM;
+<<NULL;
+drop database root.data.SYSTEM;
+<<NULL;

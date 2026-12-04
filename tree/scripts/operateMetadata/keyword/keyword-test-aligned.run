@@ -1,0 +1,42 @@
+//关键字路径命名校验：ALIGNED 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.ALIGNED;
+<<NULL;
+drop database root.data.ALIGNED;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.ALIGNED;
+create database root.data.ALIGNED;
+-- result:2
+show databases root.ALIGNED;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.ALIGNED.d1.ALIGNED with datatype=INT32,encoding=RLE;
+insert into root.ALIGNED.d1 (time, ALIGNED) values (1, 32);
+select * from root.ALIGNED.d1 order by time;
+select count(*) from root.ALIGNED.d1;
+-- 1.2.2 device name
+create timeseries root.data.ALIGNED.ALIGNED.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.ALIGNED.ALIGNED (time, s1) values (2, 33);
+select * from root.data.ALIGNED.ALIGNED  order by time;
+select count(*) from root.data.ALIGNED.ALIGNED ;
+-- 1.2.3 aligned device name
+insert into root.ALIGNED.ALIGNED (time, ALIGNED ) values (3, 34);
+select * from root.ALIGNED.ALIGNED order by time;
+select * from root.ALIGNED.ALIGNED order by time align by device;
+select count(*) from root.ALIGNED.ALIGNED;
+
+-- 1.2.4 show
+show timeseries root.ALIGNED.**;
+
+
+--2. 后置清理环境
+drop database root.ALIGNED;
+<<NULL;
+drop database root.data.ALIGNED;
+<<NULL;

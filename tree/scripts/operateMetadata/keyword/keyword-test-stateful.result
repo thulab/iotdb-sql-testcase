@@ -1,0 +1,124 @@
+
+-- [1]12:create database root.STATEFUL
+STRICT{
+PASS
+}
+
+-- [1]13:create database root.data.STATEFUL
+STRICT{
+PASS
+}
+
+-- [1]15:show databases root.STATEFUL
+STRICT{
+Database(TEXT)      |SchemaReplicationFactor(INT32)      |DataReplicationFactor(INT32)      |TimePartitionOrigin(INT64)      |TimePartitionInterval(INT64)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.STATEFUL       |1                                   |1                                 |0                               |604800000                         |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]19:create timeseries root.STATEFUL.d1.STATEFUL with datatype=INT32,encoding=RLE
+STRICT{
+PASS
+}
+
+-- [1]20:insert into root.STATEFUL.d1 (time, STATEFUL) values (1, 32)
+STRICT{
+0
+}
+Elapsed Time: 0.0.62
+
+-- [1]21:select * from root.STATEFUL.d1 order by time
+STRICT{
+Time(TIMESTAMP)      |root.STATEFUL.d1.STATEFUL(INT32)      |
+-----------------------------------------------------------
+1                    |32                                    |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]22:select count(*) from root.STATEFUL.d1
+STRICT{
+count(root.STATEFUL.d1.STATEFUL)(INT64)      |
+---------------------------------------------
+1                                            |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]24:create timeseries root.data.STATEFUL.STATEFUL.s1 with datatype=INT32,encoding=RLE
+STRICT{
+PASS
+}
+
+-- [1]25:insert into root.data.STATEFUL.STATEFUL (time, s1) values (2, 33)
+STRICT{
+0
+}
+Elapsed Time: 0.0.76
+
+-- [1]26:select * from root.data.STATEFUL.STATEFUL  order by time
+STRICT{
+Time(TIMESTAMP)      |root.data.STATEFUL.STATEFUL.s1(INT32)      |
+----------------------------------------------------------------
+2                    |33                                         |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]27:select count(*) from root.data.STATEFUL.STATEFUL
+STRICT{
+count(root.data.STATEFUL.STATEFUL.s1)(INT64)      |
+--------------------------------------------------
+1                                                 |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]29:insert into root.STATEFUL.STATEFUL (time, STATEFUL ) values (3, 34)
+STRICT{
+0
+}
+Elapsed Time: 0.0.29
+
+-- [1]30:select * from root.STATEFUL.STATEFUL order by time
+STRICT{
+Time(TIMESTAMP)      |root.STATEFUL.STATEFUL.STATEFUL(DOUBLE)      |
+------------------------------------------------------------------
+3                    |34.0                                         |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]31:select * from root.STATEFUL.STATEFUL order by time align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |STATEFUL(DOUBLE)      |
+-------------------------------------------------------------
+3                    |root.STATEFUL.STAT|34.0                  |
+                     |EFUL              |                      |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]32:select count(*) from root.STATEFUL.STATEFUL
+STRICT{
+count(root.STATEFUL.STATEFUL.STATEFUL)(INT64)      |
+---------------------------------------------------
+1                                                  |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]35:show timeseries root.STATEFUL.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.STATEFUL.STATEFUL|null             |root.STATEFUL       |DOUBLE              |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+.STATEFUL             |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.STATEFUL.d1.STATE|null             |root.STATEFUL       |INT32               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+FUL                   |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+总数目：2
+}
+Elapsed Time: 0.0.1

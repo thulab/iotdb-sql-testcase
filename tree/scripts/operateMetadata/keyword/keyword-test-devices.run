@@ -1,0 +1,42 @@
+//关键字路径命名校验：DEVICES 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.DEVICES;
+<<NULL;
+drop database root.data.DEVICES;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.DEVICES;
+create database root.data.DEVICES;
+-- result:2
+show databases root.DEVICES;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.DEVICES.d1.DEVICES with datatype=INT32,encoding=RLE;
+insert into root.DEVICES.d1 (time, DEVICES) values (1, 32);
+select * from root.DEVICES.d1 order by time;
+select count(*) from root.DEVICES.d1;
+-- 1.2.2 device name
+create timeseries root.data.DEVICES.DEVICES.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.DEVICES.DEVICES (time, s1) values (2, 33);
+select * from root.data.DEVICES.DEVICES  order by time;
+select count(*) from root.data.DEVICES.DEVICES ;
+-- 1.2.3 aligned device name
+insert into root.DEVICES.DEVICES (time, DEVICES ) values (3, 34);
+select * from root.DEVICES.DEVICES order by time;
+select * from root.DEVICES.DEVICES order by time align by device;
+select count(*) from root.DEVICES.DEVICES;
+
+-- 1.2.4 show
+show timeseries root.DEVICES.**;
+
+
+--2. 后置清理环境
+drop database root.DEVICES;
+<<NULL;
+drop database root.data.DEVICES;
+<<NULL;

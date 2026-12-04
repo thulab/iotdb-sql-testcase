@@ -1,0 +1,42 @@
+//关键字路径命名校验：WITH 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.WITH;
+<<NULL;
+drop database root.data.WITH;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.WITH;
+create database root.data.WITH;
+-- result:2
+show databases root.WITH;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.WITH.d1.WITH with datatype=INT32,encoding=RLE;
+insert into root.WITH.d1 (time, WITH) values (1, 32);
+select * from root.WITH.d1 order by time;
+select count(*) from root.WITH.d1;
+-- 1.2.2 device name
+create timeseries root.data.WITH.WITH.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.WITH.WITH (time, s1) values (2, 33);
+select * from root.data.WITH.WITH  order by time;
+select count(*) from root.data.WITH.WITH ;
+-- 1.2.3 aligned device name
+insert into root.WITH.WITH (time, WITH ) values (3, 34);
+select * from root.WITH.WITH order by time;
+select * from root.WITH.WITH order by time align by device;
+select count(*) from root.WITH.WITH;
+
+-- 1.2.4 show
+show timeseries root.WITH.**;
+
+
+--2. 后置清理环境
+drop database root.WITH;
+<<NULL;
+drop database root.data.WITH;
+<<NULL;

@@ -1,0 +1,42 @@
+//关键字路径命名校验：BLOCKED 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.BLOCKED;
+<<NULL;
+drop database root.data.BLOCKED;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.BLOCKED;
+create database root.data.BLOCKED;
+-- result:2
+show databases root.BLOCKED;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.BLOCKED.d1.BLOCKED with datatype=INT32,encoding=RLE;
+insert into root.BLOCKED.d1 (time, BLOCKED) values (1, 32);
+select * from root.BLOCKED.d1 order by time;
+select count(*) from root.BLOCKED.d1;
+-- 1.2.2 device name
+create timeseries root.data.BLOCKED.BLOCKED.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.BLOCKED.BLOCKED (time, s1) values (2, 33);
+select * from root.data.BLOCKED.BLOCKED  order by time;
+select count(*) from root.data.BLOCKED.BLOCKED ;
+-- 1.2.3 aligned device name
+insert into root.BLOCKED.BLOCKED (time, BLOCKED ) values (3, 34);
+select * from root.BLOCKED.BLOCKED order by time;
+select * from root.BLOCKED.BLOCKED order by time align by device;
+select count(*) from root.BLOCKED.BLOCKED;
+
+-- 1.2.4 show
+show timeseries root.BLOCKED.**;
+
+
+--2. 后置清理环境
+drop database root.BLOCKED;
+<<NULL;
+drop database root.data.BLOCKED;
+<<NULL;

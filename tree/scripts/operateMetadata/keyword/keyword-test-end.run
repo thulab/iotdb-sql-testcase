@@ -1,0 +1,42 @@
+//关键字路径命名校验：END 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.END;
+<<NULL;
+drop database root.data.END;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.END;
+create database root.data.END;
+-- result:2
+show databases root.END;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.END.d1.END with datatype=INT32,encoding=RLE;
+insert into root.END.d1 (time, END) values (1, 32);
+select * from root.END.d1 order by time;
+select count(*) from root.END.d1;
+-- 1.2.2 device name
+create timeseries root.data.END.END.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.END.END (time, s1) values (2, 33);
+select * from root.data.END.END  order by time;
+select count(*) from root.data.END.END ;
+-- 1.2.3 aligned device name
+insert into root.END.END (time, END ) values (3, 34);
+select * from root.END.END order by time;
+select * from root.END.END order by time align by device;
+select count(*) from root.END.END;
+
+-- 1.2.4 show
+show timeseries root.END.**;
+
+
+--2. 后置清理环境
+drop database root.END;
+<<NULL;
+drop database root.data.END;
+<<NULL;

@@ -1,0 +1,42 @@
+//关键字路径命名校验：EVERY 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.EVERY;
+<<NULL;
+drop database root.data.EVERY;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.EVERY;
+create database root.data.EVERY;
+-- result:2
+show databases root.EVERY;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.EVERY.d1.EVERY with datatype=INT32,encoding=RLE;
+insert into root.EVERY.d1 (time, EVERY) values (1, 32);
+select * from root.EVERY.d1 order by time;
+select count(*) from root.EVERY.d1;
+-- 1.2.2 device name
+create timeseries root.data.EVERY.EVERY.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.EVERY.EVERY (time, s1) values (2, 33);
+select * from root.data.EVERY.EVERY  order by time;
+select count(*) from root.data.EVERY.EVERY ;
+-- 1.2.3 aligned device name
+insert into root.EVERY.EVERY (time, EVERY ) values (3, 34);
+select * from root.EVERY.EVERY order by time;
+select * from root.EVERY.EVERY order by time align by device;
+select count(*) from root.EVERY.EVERY;
+
+-- 1.2.4 show
+show timeseries root.EVERY.**;
+
+
+--2. 后置清理环境
+drop database root.EVERY;
+<<NULL;
+drop database root.data.EVERY;
+<<NULL;

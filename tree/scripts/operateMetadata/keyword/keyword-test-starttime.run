@@ -1,0 +1,42 @@
+//关键字路径命名校验：STARTTIME 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.STARTTIME;
+<<NULL;
+drop database root.data.STARTTIME;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.STARTTIME;
+create database root.data.STARTTIME;
+-- result:2
+show databases root.STARTTIME;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.STARTTIME.d1.STARTTIME with datatype=INT32,encoding=RLE;
+insert into root.STARTTIME.d1 (time, STARTTIME) values (1, 32);
+select * from root.STARTTIME.d1 order by time;
+select count(*) from root.STARTTIME.d1;
+-- 1.2.2 device name
+create timeseries root.data.STARTTIME.STARTTIME.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.STARTTIME.STARTTIME (time, s1) values (2, 33);
+select * from root.data.STARTTIME.STARTTIME  order by time;
+select count(*) from root.data.STARTTIME.STARTTIME ;
+-- 1.2.3 aligned device name
+insert into root.STARTTIME.STARTTIME (time, STARTTIME ) values (3, 34);
+select * from root.STARTTIME.STARTTIME order by time;
+select * from root.STARTTIME.STARTTIME order by time align by device;
+select count(*) from root.STARTTIME.STARTTIME;
+
+-- 1.2.4 show
+show timeseries root.STARTTIME.**;
+
+
+--2. 后置清理环境
+drop database root.STARTTIME;
+<<NULL;
+drop database root.data.STARTTIME;
+<<NULL;

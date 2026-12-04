@@ -1,0 +1,42 @@
+//关键字路径命名校验：TIMESLOTID 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.TIMESLOTID;
+<<NULL;
+drop database root.data.TIMESLOTID;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.TIMESLOTID;
+create database root.data.TIMESLOTID;
+-- result:2
+show databases root.TIMESLOTID;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.TIMESLOTID.d1.TIMESLOTID with datatype=INT32,encoding=RLE;
+insert into root.TIMESLOTID.d1 (time, TIMESLOTID) values (1, 32);
+select * from root.TIMESLOTID.d1 order by time;
+select count(*) from root.TIMESLOTID.d1;
+-- 1.2.2 device name
+create timeseries root.data.TIMESLOTID.TIMESLOTID.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.TIMESLOTID.TIMESLOTID (time, s1) values (2, 33);
+select * from root.data.TIMESLOTID.TIMESLOTID  order by time;
+select count(*) from root.data.TIMESLOTID.TIMESLOTID ;
+-- 1.2.3 aligned device name
+insert into root.TIMESLOTID.TIMESLOTID (time, TIMESLOTID ) values (3, 34);
+select * from root.TIMESLOTID.TIMESLOTID order by time;
+select * from root.TIMESLOTID.TIMESLOTID order by time align by device;
+select count(*) from root.TIMESLOTID.TIMESLOTID;
+
+-- 1.2.4 show
+show timeseries root.TIMESLOTID.**;
+
+
+--2. 后置清理环境
+drop database root.TIMESLOTID;
+<<NULL;
+drop database root.data.TIMESLOTID;
+<<NULL;

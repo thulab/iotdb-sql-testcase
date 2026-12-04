@@ -1,0 +1,42 @@
+//关键字路径命名校验：PRUNE 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.PRUNE;
+<<NULL;
+drop database root.data.PRUNE;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.PRUNE;
+create database root.data.PRUNE;
+-- result:2
+show databases root.PRUNE;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.PRUNE.d1.PRUNE with datatype=INT32,encoding=RLE;
+insert into root.PRUNE.d1 (time, PRUNE) values (1, 32);
+select * from root.PRUNE.d1 order by time;
+select count(*) from root.PRUNE.d1;
+-- 1.2.2 device name
+create timeseries root.data.PRUNE.PRUNE.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.PRUNE.PRUNE (time, s1) values (2, 33);
+select * from root.data.PRUNE.PRUNE  order by time;
+select count(*) from root.data.PRUNE.PRUNE ;
+-- 1.2.3 aligned device name
+insert into root.PRUNE.PRUNE (time, PRUNE ) values (3, 34);
+select * from root.PRUNE.PRUNE order by time;
+select * from root.PRUNE.PRUNE order by time align by device;
+select count(*) from root.PRUNE.PRUNE;
+
+-- 1.2.4 show
+show timeseries root.PRUNE.**;
+
+
+--2. 后置清理环境
+drop database root.PRUNE;
+<<NULL;
+drop database root.data.PRUNE;
+<<NULL;

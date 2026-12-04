@@ -1,0 +1,42 @@
+//关键字路径命名校验：REGIONID 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.REGIONID;
+<<NULL;
+drop database root.data.REGIONID;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.REGIONID;
+create database root.data.REGIONID;
+-- result:2
+show databases root.REGIONID;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.REGIONID.d1.REGIONID with datatype=INT32,encoding=RLE;
+insert into root.REGIONID.d1 (time, REGIONID) values (1, 32);
+select * from root.REGIONID.d1 order by time;
+select count(*) from root.REGIONID.d1;
+-- 1.2.2 device name
+create timeseries root.data.REGIONID.REGIONID.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.REGIONID.REGIONID (time, s1) values (2, 33);
+select * from root.data.REGIONID.REGIONID  order by time;
+select count(*) from root.data.REGIONID.REGIONID ;
+-- 1.2.3 aligned device name
+insert into root.REGIONID.REGIONID (time, REGIONID ) values (3, 34);
+select * from root.REGIONID.REGIONID order by time;
+select * from root.REGIONID.REGIONID order by time align by device;
+select count(*) from root.REGIONID.REGIONID;
+
+-- 1.2.4 show
+show timeseries root.REGIONID.**;
+
+
+--2. 后置清理环境
+drop database root.REGIONID;
+<<NULL;
+drop database root.data.REGIONID;
+<<NULL;

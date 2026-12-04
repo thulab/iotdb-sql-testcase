@@ -1,0 +1,42 @@
+//关键字路径命名校验：TTL 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.TTL;
+<<NULL;
+drop database root.data.TTL;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.TTL;
+create database root.data.TTL;
+-- result:2
+show databases root.TTL;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.TTL.d1.TTL with datatype=INT32,encoding=RLE;
+insert into root.TTL.d1 (time, TTL) values (1, 32);
+select * from root.TTL.d1 order by time;
+select count(*) from root.TTL.d1;
+-- 1.2.2 device name
+create timeseries root.data.TTL.TTL.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.TTL.TTL (time, s1) values (2, 33);
+select * from root.data.TTL.TTL  order by time;
+select count(*) from root.data.TTL.TTL ;
+-- 1.2.3 aligned device name
+insert into root.TTL.TTL (time, TTL ) values (3, 34);
+select * from root.TTL.TTL order by time;
+select * from root.TTL.TTL order by time align by device;
+select count(*) from root.TTL.TTL;
+
+-- 1.2.4 show
+show timeseries root.TTL.**;
+
+
+--2. 后置清理环境
+drop database root.TTL;
+<<NULL;
+drop database root.data.TTL;
+<<NULL;

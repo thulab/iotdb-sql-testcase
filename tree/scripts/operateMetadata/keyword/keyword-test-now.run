@@ -1,0 +1,42 @@
+//关键字路径命名校验：NOW 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.NOW;
+<<NULL;
+drop database root.data.NOW;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.NOW;
+create database root.data.NOW;
+-- result:2
+show databases root.NOW;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.NOW.d1.NOW with datatype=INT32,encoding=RLE;
+insert into root.NOW.d1 (time, NOW) values (1, 32);
+select * from root.NOW.d1 order by time;
+select count(*) from root.NOW.d1;
+-- 1.2.2 device name
+create timeseries root.data.NOW.NOW.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.NOW.NOW (time, s1) values (2, 33);
+select * from root.data.NOW.NOW  order by time;
+select count(*) from root.data.NOW.NOW ;
+-- 1.2.3 aligned device name
+insert into root.NOW.NOW (time, NOW ) values (3, 34);
+select * from root.NOW.NOW order by time;
+select * from root.NOW.NOW order by time align by device;
+select count(*) from root.NOW.NOW;
+
+-- 1.2.4 show
+show timeseries root.NOW.**;
+
+
+--2. 后置清理环境
+drop database root.NOW;
+<<NULL;
+drop database root.data.NOW;
+<<NULL;

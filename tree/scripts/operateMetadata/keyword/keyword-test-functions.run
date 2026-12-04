@@ -1,0 +1,42 @@
+//关键字路径命名校验：FUNCTIONS 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.FUNCTIONS;
+<<NULL;
+drop database root.data.FUNCTIONS;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.FUNCTIONS;
+create database root.data.FUNCTIONS;
+-- result:2
+show databases root.FUNCTIONS;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.FUNCTIONS.d1.FUNCTIONS with datatype=INT32,encoding=RLE;
+insert into root.FUNCTIONS.d1 (time, FUNCTIONS) values (1, 32);
+select * from root.FUNCTIONS.d1 order by time;
+select count(*) from root.FUNCTIONS.d1;
+-- 1.2.2 device name
+create timeseries root.data.FUNCTIONS.FUNCTIONS.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.FUNCTIONS.FUNCTIONS (time, s1) values (2, 33);
+select * from root.data.FUNCTIONS.FUNCTIONS  order by time;
+select count(*) from root.data.FUNCTIONS.FUNCTIONS ;
+-- 1.2.3 aligned device name
+insert into root.FUNCTIONS.FUNCTIONS (time, FUNCTIONS ) values (3, 34);
+select * from root.FUNCTIONS.FUNCTIONS order by time;
+select * from root.FUNCTIONS.FUNCTIONS order by time align by device;
+select count(*) from root.FUNCTIONS.FUNCTIONS;
+
+-- 1.2.4 show
+show timeseries root.FUNCTIONS.**;
+
+
+--2. 后置清理环境
+drop database root.FUNCTIONS;
+<<NULL;
+drop database root.data.FUNCTIONS;
+<<NULL;

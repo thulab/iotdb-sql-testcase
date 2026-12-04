@@ -1,0 +1,42 @@
+//关键字路径命名校验：RESAMPLE 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.RESAMPLE;
+<<NULL;
+drop database root.data.RESAMPLE;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.RESAMPLE;
+create database root.data.RESAMPLE;
+-- result:2
+show databases root.RESAMPLE;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.RESAMPLE.d1.RESAMPLE with datatype=INT32,encoding=RLE;
+insert into root.RESAMPLE.d1 (time, RESAMPLE) values (1, 32);
+select * from root.RESAMPLE.d1 order by time;
+select count(*) from root.RESAMPLE.d1;
+-- 1.2.2 device name
+create timeseries root.data.RESAMPLE.RESAMPLE.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.RESAMPLE.RESAMPLE (time, s1) values (2, 33);
+select * from root.data.RESAMPLE.RESAMPLE  order by time;
+select count(*) from root.data.RESAMPLE.RESAMPLE ;
+-- 1.2.3 aligned device name
+insert into root.RESAMPLE.RESAMPLE (time, RESAMPLE ) values (3, 34);
+select * from root.RESAMPLE.RESAMPLE order by time;
+select * from root.RESAMPLE.RESAMPLE order by time align by device;
+select count(*) from root.RESAMPLE.RESAMPLE;
+
+-- 1.2.4 show
+show timeseries root.RESAMPLE.**;
+
+
+--2. 后置清理环境
+drop database root.RESAMPLE;
+<<NULL;
+drop database root.data.RESAMPLE;
+<<NULL;

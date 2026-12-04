@@ -1,0 +1,42 @@
+//关键字路径命名校验：COUNT 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.COUNT;
+<<NULL;
+drop database root.data.COUNT;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.COUNT;
+create database root.data.COUNT;
+-- result:2
+show databases root.COUNT;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.COUNT.d1.COUNT with datatype=INT32,encoding=RLE;
+insert into root.COUNT.d1 (time, COUNT) values (1, 32);
+select * from root.COUNT.d1 order by time;
+select count(*) from root.COUNT.d1;
+-- 1.2.2 device name
+create timeseries root.data.COUNT.COUNT.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.COUNT.COUNT (time, s1) values (2, 33);
+select * from root.data.COUNT.COUNT  order by time;
+select count(*) from root.data.COUNT.COUNT ;
+-- 1.2.3 aligned device name
+insert into root.COUNT.COUNT (time, COUNT ) values (3, 34);
+select * from root.COUNT.COUNT order by time;
+select * from root.COUNT.COUNT order by time align by device;
+select count(*) from root.COUNT.COUNT;
+
+-- 1.2.4 show
+show timeseries root.COUNT.**;
+
+
+--2. 后置清理环境
+drop database root.COUNT;
+<<NULL;
+drop database root.data.COUNT;
+<<NULL;

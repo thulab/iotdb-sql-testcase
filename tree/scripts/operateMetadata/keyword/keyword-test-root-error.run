@@ -1,0 +1,42 @@
+//关键字路径命名校验：ROOT ERROR 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.ROOT;
+<<NULL;
+drop database root.data.ROOT;
+<<NULL;
+drop database root.sg;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.ROOT;
+<<SQLSTATE;
+create database root.data.ROOT;
+<<SQLSTATE;
+create database root.sg;
+-- result:1
+show databases root.sg;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.sg.d1.ROOT with datatype=INT32,encoding=RLE;
+<<SQLSTATE;
+-- 1.2.2 device name
+create timeseries root.sg.ROOT.s1 with datatype=INT32,encoding=RLE;
+<<SQLSTATE;
+-- 1.2.3 aligned device name
+create aligned timeseries root.sg.ROOT (s1 datatype=INT32 encoding=RLE);
+<<SQLSTATE;
+-- 1.2.4 show
+show timeseries root.sg.**;
+
+
+--2. 后置清理环境
+drop database root.ROOT;
+<<NULL;
+drop database root.data.ROOT;
+<<NULL;
+drop database root.sg;
+<<NULL;

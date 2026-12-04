@@ -1,0 +1,42 @@
+//关键字路径命名校验：TIMESERIES 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.TIMESERIES;
+<<NULL;
+drop database root.data.TIMESERIES;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.TIMESERIES;
+create database root.data.TIMESERIES;
+-- result:2
+show databases root.TIMESERIES;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.TIMESERIES.d1.TIMESERIES with datatype=INT32,encoding=RLE;
+insert into root.TIMESERIES.d1 (time, TIMESERIES) values (1, 32);
+select * from root.TIMESERIES.d1 order by time;
+select count(*) from root.TIMESERIES.d1;
+-- 1.2.2 device name
+create timeseries root.data.TIMESERIES.TIMESERIES.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.TIMESERIES.TIMESERIES (time, s1) values (2, 33);
+select * from root.data.TIMESERIES.TIMESERIES  order by time;
+select count(*) from root.data.TIMESERIES.TIMESERIES ;
+-- 1.2.3 aligned device name
+insert into root.TIMESERIES.TIMESERIES (time, TIMESERIES ) values (3, 34);
+select * from root.TIMESERIES.TIMESERIES order by time;
+select * from root.TIMESERIES.TIMESERIES order by time align by device;
+select count(*) from root.TIMESERIES.TIMESERIES;
+
+-- 1.2.4 show
+show timeseries root.TIMESERIES.**;
+
+
+--2. 后置清理环境
+drop database root.TIMESERIES;
+<<NULL;
+drop database root.data.TIMESERIES;
+<<NULL;

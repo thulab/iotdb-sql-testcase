@@ -1,0 +1,42 @@
+//关键字路径命名校验：LOAD 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.LOAD;
+<<NULL;
+drop database root.data.LOAD;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.LOAD;
+create database root.data.LOAD;
+-- result:2
+show databases root.LOAD;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.LOAD.d1.LOAD with datatype=INT32,encoding=RLE;
+insert into root.LOAD.d1 (time, LOAD) values (1, 32);
+select * from root.LOAD.d1 order by time;
+select count(*) from root.LOAD.d1;
+-- 1.2.2 device name
+create timeseries root.data.LOAD.LOAD.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.LOAD.LOAD (time, s1) values (2, 33);
+select * from root.data.LOAD.LOAD  order by time;
+select count(*) from root.data.LOAD.LOAD ;
+-- 1.2.3 aligned device name
+insert into root.LOAD.LOAD (time, LOAD ) values (3, 34);
+select * from root.LOAD.LOAD order by time;
+select * from root.LOAD.LOAD order by time align by device;
+select count(*) from root.LOAD.LOAD;
+
+-- 1.2.4 show
+show timeseries root.LOAD.**;
+
+
+--2. 后置清理环境
+drop database root.LOAD;
+<<NULL;
+drop database root.data.LOAD;
+<<NULL;

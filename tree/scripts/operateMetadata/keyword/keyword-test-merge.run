@@ -1,0 +1,42 @@
+//关键字路径命名校验：MERGE 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.MERGE;
+<<NULL;
+drop database root.data.MERGE;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.MERGE;
+create database root.data.MERGE;
+-- result:2
+show databases root.MERGE;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.MERGE.d1.MERGE with datatype=INT32,encoding=RLE;
+insert into root.MERGE.d1 (time, MERGE) values (1, 32);
+select * from root.MERGE.d1 order by time;
+select count(*) from root.MERGE.d1;
+-- 1.2.2 device name
+create timeseries root.data.MERGE.MERGE.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.MERGE.MERGE (time, s1) values (2, 33);
+select * from root.data.MERGE.MERGE  order by time;
+select count(*) from root.data.MERGE.MERGE ;
+-- 1.2.3 aligned device name
+insert into root.MERGE.MERGE (time, MERGE ) values (3, 34);
+select * from root.MERGE.MERGE order by time;
+select * from root.MERGE.MERGE order by time align by device;
+select count(*) from root.MERGE.MERGE;
+
+-- 1.2.4 show
+show timeseries root.MERGE.**;
+
+
+--2. 后置清理环境
+drop database root.MERGE;
+<<NULL;
+drop database root.data.MERGE;
+<<NULL;

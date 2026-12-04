@@ -1,0 +1,42 @@
+//关键字路径命名校验：KILL 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.KILL;
+<<NULL;
+drop database root.data.KILL;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.KILL;
+create database root.data.KILL;
+-- result:2
+show databases root.KILL;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.KILL.d1.KILL with datatype=INT32,encoding=RLE;
+insert into root.KILL.d1 (time, KILL) values (1, 32);
+select * from root.KILL.d1 order by time;
+select count(*) from root.KILL.d1;
+-- 1.2.2 device name
+create timeseries root.data.KILL.KILL.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.KILL.KILL (time, s1) values (2, 33);
+select * from root.data.KILL.KILL  order by time;
+select count(*) from root.data.KILL.KILL ;
+-- 1.2.3 aligned device name
+insert into root.KILL.KILL (time, KILL ) values (3, 34);
+select * from root.KILL.KILL order by time;
+select * from root.KILL.KILL order by time align by device;
+select count(*) from root.KILL.KILL;
+
+-- 1.2.4 show
+show timeseries root.KILL.**;
+
+
+--2. 后置清理环境
+drop database root.KILL;
+<<NULL;
+drop database root.data.KILL;
+<<NULL;

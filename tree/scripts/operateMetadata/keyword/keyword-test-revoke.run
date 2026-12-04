@@ -1,0 +1,42 @@
+//关键字路径命名校验：REVOKE 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.REVOKE;
+<<NULL;
+drop database root.data.REVOKE;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.REVOKE;
+create database root.data.REVOKE;
+-- result:2
+show databases root.REVOKE;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.REVOKE.d1.REVOKE with datatype=INT32,encoding=RLE;
+insert into root.REVOKE.d1 (time, REVOKE) values (1, 32);
+select * from root.REVOKE.d1 order by time;
+select count(*) from root.REVOKE.d1;
+-- 1.2.2 device name
+create timeseries root.data.REVOKE.REVOKE.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.REVOKE.REVOKE (time, s1) values (2, 33);
+select * from root.data.REVOKE.REVOKE  order by time;
+select count(*) from root.data.REVOKE.REVOKE ;
+-- 1.2.3 aligned device name
+insert into root.REVOKE.REVOKE (time, REVOKE ) values (3, 34);
+select * from root.REVOKE.REVOKE order by time;
+select * from root.REVOKE.REVOKE order by time align by device;
+select count(*) from root.REVOKE.REVOKE;
+
+-- 1.2.4 show
+show timeseries root.REVOKE.**;
+
+
+--2. 后置清理环境
+drop database root.REVOKE;
+<<NULL;
+drop database root.data.REVOKE;
+<<NULL;

@@ -1,0 +1,42 @@
+//关键字路径命名校验：LATEST 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.LATEST;
+<<NULL;
+drop database root.data.LATEST;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.LATEST;
+create database root.data.LATEST;
+-- result:2
+show databases root.LATEST;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.LATEST.d1.LATEST with datatype=INT32,encoding=RLE;
+insert into root.LATEST.d1 (time, LATEST) values (1, 32);
+select * from root.LATEST.d1 order by time;
+select count(*) from root.LATEST.d1;
+-- 1.2.2 device name
+create timeseries root.data.LATEST.LATEST.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.LATEST.LATEST (time, s1) values (2, 33);
+select * from root.data.LATEST.LATEST  order by time;
+select count(*) from root.data.LATEST.LATEST ;
+-- 1.2.3 aligned device name
+insert into root.LATEST.LATEST (time, LATEST ) values (3, 34);
+select * from root.LATEST.LATEST order by time;
+select * from root.LATEST.LATEST order by time align by device;
+select count(*) from root.LATEST.LATEST;
+
+-- 1.2.4 show
+show timeseries root.LATEST.**;
+
+
+--2. 后置清理环境
+drop database root.LATEST;
+<<NULL;
+drop database root.data.LATEST;
+<<NULL;

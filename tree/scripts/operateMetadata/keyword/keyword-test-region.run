@@ -1,0 +1,42 @@
+//关键字路径命名校验：REGION 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.`REGION`;
+<<NULL;
+drop database root.data.`REGION`;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.`REGION`;
+create database root.data.`REGION`;
+-- result:2
+show databases root.`REGION`;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.`REGION`.d1.`REGION` with datatype=INT32,encoding=RLE;
+insert into root.`REGION`.d1 (time, `REGION`) values (1, 32);
+select * from root.`REGION`.d1 order by time;
+select count(*) from root.`REGION`.d1;
+-- 1.2.2 device name
+create timeseries root.data.`REGION`.`REGION`.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.`REGION`.`REGION` (time, s1) values (2, 33);
+select * from root.data.`REGION`.`REGION`  order by time;
+select count(*) from root.data.`REGION`.`REGION` ;
+-- 1.2.3 aligned device name
+insert into root.`REGION`.`REGION` (time, `REGION` ) values (3, 34);
+select * from root.`REGION`.`REGION` order by time;
+select * from root.`REGION`.`REGION` order by time align by device;
+select count(*) from root.`REGION`.`REGION`;
+
+-- 1.2.4 show
+show timeseries root.`REGION`.**;
+
+
+--2. 后置清理环境
+drop database root.`REGION`;
+<<NULL;
+drop database root.data.`REGION`;
+<<NULL;

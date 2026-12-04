@@ -1,0 +1,42 @@
+//关键字路径命名校验：QUERY 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.QUERY;
+<<NULL;
+drop database root.data.QUERY;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.QUERY;
+create database root.data.QUERY;
+-- result:2
+show databases root.QUERY;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.QUERY.d1.QUERY with datatype=INT32,encoding=RLE;
+insert into root.QUERY.d1 (time, QUERY) values (1, 32);
+select * from root.QUERY.d1 order by time;
+select count(*) from root.QUERY.d1;
+-- 1.2.2 device name
+create timeseries root.data.QUERY.QUERY.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.QUERY.QUERY (time, s1) values (2, 33);
+select * from root.data.QUERY.QUERY  order by time;
+select count(*) from root.data.QUERY.QUERY ;
+-- 1.2.3 aligned device name
+insert into root.QUERY.QUERY (time, QUERY ) values (3, 34);
+select * from root.QUERY.QUERY order by time;
+select * from root.QUERY.QUERY order by time align by device;
+select count(*) from root.QUERY.QUERY;
+
+-- 1.2.4 show
+show timeseries root.QUERY.**;
+
+
+--2. 后置清理环境
+drop database root.QUERY;
+<<NULL;
+drop database root.data.QUERY;
+<<NULL;

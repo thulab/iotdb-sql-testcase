@@ -1,0 +1,42 @@
+//关键字路径命名校验：PIPES 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.PIPES;
+<<NULL;
+drop database root.data.PIPES;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.PIPES;
+create database root.data.PIPES;
+-- result:2
+show databases root.PIPES;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.PIPES.d1.PIPES with datatype=INT32,encoding=RLE;
+insert into root.PIPES.d1 (time, PIPES) values (1, 32);
+select * from root.PIPES.d1 order by time;
+select count(*) from root.PIPES.d1;
+-- 1.2.2 device name
+create timeseries root.data.PIPES.PIPES.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.PIPES.PIPES (time, s1) values (2, 33);
+select * from root.data.PIPES.PIPES  order by time;
+select count(*) from root.data.PIPES.PIPES ;
+-- 1.2.3 aligned device name
+insert into root.PIPES.PIPES (time, PIPES ) values (3, 34);
+select * from root.PIPES.PIPES order by time;
+select * from root.PIPES.PIPES order by time align by device;
+select count(*) from root.PIPES.PIPES;
+
+-- 1.2.4 show
+show timeseries root.PIPES.**;
+
+
+--2. 后置清理环境
+drop database root.PIPES;
+<<NULL;
+drop database root.data.PIPES;
+<<NULL;

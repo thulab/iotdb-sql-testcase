@@ -1,0 +1,42 @@
+//关键字路径命名校验：ALIGN 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.ALIGN;
+<<NULL;
+drop database root.data.ALIGN;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.ALIGN;
+create database root.data.ALIGN;
+-- result:2
+show databases root.ALIGN;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.ALIGN.d1.ALIGN with datatype=INT32,encoding=RLE;
+insert into root.ALIGN.d1 (time, ALIGN) values (1, 32);
+select * from root.ALIGN.d1 order by time;
+select count(*) from root.ALIGN.d1;
+-- 1.2.2 device name
+create timeseries root.data.ALIGN.ALIGN.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.ALIGN.ALIGN (time, s1) values (2, 33);
+select * from root.data.ALIGN.ALIGN  order by time;
+select count(*) from root.data.ALIGN.ALIGN ;
+-- 1.2.3 aligned device name
+insert into root.ALIGN.ALIGN (time, ALIGN ) values (3, 34);
+select * from root.ALIGN.ALIGN order by time;
+select * from root.ALIGN.ALIGN order by time align by device;
+select count(*) from root.ALIGN.ALIGN;
+
+-- 1.2.4 show
+show timeseries root.ALIGN.**;
+
+
+--2. 后置清理环境
+drop database root.ALIGN;
+<<NULL;
+drop database root.data.ALIGN;
+<<NULL;

@@ -1,0 +1,42 @@
+//关键字路径命名校验：ROLE 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.ROLE;
+<<NULL;
+drop database root.data.ROLE;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.ROLE;
+create database root.data.ROLE;
+-- result:2
+show databases root.ROLE;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.ROLE.d1.ROLE with datatype=INT32,encoding=RLE;
+insert into root.ROLE.d1 (time, ROLE) values (1, 32);
+select * from root.ROLE.d1 order by time;
+select count(*) from root.ROLE.d1;
+-- 1.2.2 device name
+create timeseries root.data.ROLE.ROLE.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.ROLE.ROLE (time, s1) values (2, 33);
+select * from root.data.ROLE.ROLE  order by time;
+select count(*) from root.data.ROLE.ROLE ;
+-- 1.2.3 aligned device name
+insert into root.ROLE.ROLE (time, ROLE ) values (3, 34);
+select * from root.ROLE.ROLE order by time;
+select * from root.ROLE.ROLE order by time align by device;
+select count(*) from root.ROLE.ROLE;
+
+-- 1.2.4 show
+show timeseries root.ROLE.**;
+
+
+--2. 后置清理环境
+drop database root.ROLE;
+<<NULL;
+drop database root.data.ROLE;
+<<NULL;

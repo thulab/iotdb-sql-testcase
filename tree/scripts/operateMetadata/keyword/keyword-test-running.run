@@ -1,0 +1,42 @@
+//关键字路径命名校验：RUNNING 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.RUNNING;
+<<NULL;
+drop database root.data.RUNNING;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.RUNNING;
+create database root.data.RUNNING;
+-- result:2
+show databases root.RUNNING;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.RUNNING.d1.RUNNING with datatype=INT32,encoding=RLE;
+insert into root.RUNNING.d1 (time, RUNNING) values (1, 32);
+select * from root.RUNNING.d1 order by time;
+select count(*) from root.RUNNING.d1;
+-- 1.2.2 device name
+create timeseries root.data.RUNNING.RUNNING.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.RUNNING.RUNNING (time, s1) values (2, 33);
+select * from root.data.RUNNING.RUNNING  order by time;
+select count(*) from root.data.RUNNING.RUNNING ;
+-- 1.2.3 aligned device name
+insert into root.RUNNING.RUNNING (time, RUNNING ) values (3, 34);
+select * from root.RUNNING.RUNNING order by time;
+select * from root.RUNNING.RUNNING order by time align by device;
+select count(*) from root.RUNNING.RUNNING;
+
+-- 1.2.4 show
+show timeseries root.RUNNING.**;
+
+
+--2. 后置清理环境
+drop database root.RUNNING;
+<<NULL;
+drop database root.data.RUNNING;
+<<NULL;

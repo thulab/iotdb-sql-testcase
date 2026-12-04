@@ -1,0 +1,42 @@
+//关键字路径命名校验：TRACING 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.TRACING;
+<<NULL;
+drop database root.data.TRACING;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.TRACING;
+create database root.data.TRACING;
+-- result:2
+show databases root.TRACING;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.TRACING.d1.TRACING with datatype=INT32,encoding=RLE;
+insert into root.TRACING.d1 (time, TRACING) values (1, 32);
+select * from root.TRACING.d1 order by time;
+select count(*) from root.TRACING.d1;
+-- 1.2.2 device name
+create timeseries root.data.TRACING.TRACING.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.TRACING.TRACING (time, s1) values (2, 33);
+select * from root.data.TRACING.TRACING  order by time;
+select count(*) from root.data.TRACING.TRACING ;
+-- 1.2.3 aligned device name
+insert into root.TRACING.TRACING (time, TRACING ) values (3, 34);
+select * from root.TRACING.TRACING order by time;
+select * from root.TRACING.TRACING order by time align by device;
+select count(*) from root.TRACING.TRACING;
+
+-- 1.2.4 show
+show timeseries root.TRACING.**;
+
+
+--2. 后置清理环境
+drop database root.TRACING;
+<<NULL;
+drop database root.data.TRACING;
+<<NULL;

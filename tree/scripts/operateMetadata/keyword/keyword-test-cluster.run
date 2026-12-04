@@ -1,0 +1,42 @@
+//关键字路径命名校验：CLUSTER 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.CLUSTER;
+<<NULL;
+drop database root.data.CLUSTER;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.CLUSTER;
+create database root.data.CLUSTER;
+-- result:2
+show databases root.CLUSTER;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.CLUSTER.d1.CLUSTER with datatype=INT32,encoding=RLE;
+insert into root.CLUSTER.d1 (time, CLUSTER) values (1, 32);
+select * from root.CLUSTER.d1 order by time;
+select count(*) from root.CLUSTER.d1;
+-- 1.2.2 device name
+create timeseries root.data.CLUSTER.CLUSTER.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.CLUSTER.CLUSTER (time, s1) values (2, 33);
+select * from root.data.CLUSTER.CLUSTER  order by time;
+select count(*) from root.data.CLUSTER.CLUSTER ;
+-- 1.2.3 aligned device name
+insert into root.CLUSTER.CLUSTER (time, CLUSTER ) values (3, 34);
+select * from root.CLUSTER.CLUSTER order by time;
+select * from root.CLUSTER.CLUSTER order by time align by device;
+select count(*) from root.CLUSTER.CLUSTER;
+
+-- 1.2.4 show
+show timeseries root.CLUSTER.**;
+
+
+--2. 后置清理环境
+drop database root.CLUSTER;
+<<NULL;
+drop database root.data.CLUSTER;
+<<NULL;

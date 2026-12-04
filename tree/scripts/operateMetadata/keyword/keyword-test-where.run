@@ -1,0 +1,42 @@
+//关键字路径命名校验：WHERE 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.WHERE;
+<<NULL;
+drop database root.data.WHERE;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.WHERE;
+create database root.data.WHERE;
+-- result:2
+show databases root.WHERE;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.WHERE.d1.WHERE with datatype=INT32,encoding=RLE;
+insert into root.WHERE.d1 (time, WHERE) values (1, 32);
+select * from root.WHERE.d1 order by time;
+select count(*) from root.WHERE.d1;
+-- 1.2.2 device name
+create timeseries root.data.WHERE.WHERE.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.WHERE.WHERE (time, s1) values (2, 33);
+select * from root.data.WHERE.WHERE  order by time;
+select count(*) from root.data.WHERE.WHERE ;
+-- 1.2.3 aligned device name
+insert into root.WHERE.WHERE (time, WHERE ) values (3, 34);
+select * from root.WHERE.WHERE order by time;
+select * from root.WHERE.WHERE order by time align by device;
+select count(*) from root.WHERE.WHERE;
+
+-- 1.2.4 show
+show timeseries root.WHERE.**;
+
+
+--2. 后置清理环境
+drop database root.WHERE;
+<<NULL;
+drop database root.data.WHERE;
+<<NULL;

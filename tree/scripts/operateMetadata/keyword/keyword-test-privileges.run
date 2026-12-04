@@ -1,0 +1,42 @@
+//关键字路径命名校验：PRIVILEGES 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.PRIVILEGES;
+<<NULL;
+drop database root.data.PRIVILEGES;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.PRIVILEGES;
+create database root.data.PRIVILEGES;
+-- result:2
+show databases root.PRIVILEGES;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.PRIVILEGES.d1.PRIVILEGES with datatype=INT32,encoding=RLE;
+insert into root.PRIVILEGES.d1 (time, PRIVILEGES) values (1, 32);
+select * from root.PRIVILEGES.d1 order by time;
+select count(*) from root.PRIVILEGES.d1;
+-- 1.2.2 device name
+create timeseries root.data.PRIVILEGES.PRIVILEGES.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.PRIVILEGES.PRIVILEGES (time, s1) values (2, 33);
+select * from root.data.PRIVILEGES.PRIVILEGES  order by time;
+select count(*) from root.data.PRIVILEGES.PRIVILEGES ;
+-- 1.2.3 aligned device name
+insert into root.PRIVILEGES.PRIVILEGES (time, PRIVILEGES ) values (3, 34);
+select * from root.PRIVILEGES.PRIVILEGES order by time;
+select * from root.PRIVILEGES.PRIVILEGES order by time align by device;
+select count(*) from root.PRIVILEGES.PRIVILEGES;
+
+-- 1.2.4 show
+show timeseries root.PRIVILEGES.**;
+
+
+--2. 后置清理环境
+drop database root.PRIVILEGES;
+<<NULL;
+drop database root.data.PRIVILEGES;
+<<NULL;

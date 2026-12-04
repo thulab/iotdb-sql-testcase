@@ -1,0 +1,42 @@
+//关键字路径命名校验：SELECT 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.SELECT;
+<<NULL;
+drop database root.data.SELECT;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.SELECT;
+create database root.data.SELECT;
+-- result:2
+show databases root.SELECT;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.SELECT.d1.SELECT with datatype=INT32,encoding=RLE;
+insert into root.SELECT.d1 (time, SELECT) values (1, 32);
+select * from root.SELECT.d1 order by time;
+select count(*) from root.SELECT.d1;
+-- 1.2.2 device name
+create timeseries root.data.SELECT.SELECT.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.SELECT.SELECT (time, s1) values (2, 33);
+select * from root.data.SELECT.SELECT  order by time;
+select count(*) from root.data.SELECT.SELECT ;
+-- 1.2.3 aligned device name
+insert into root.SELECT.SELECT (time, SELECT ) values (3, 34);
+select * from root.SELECT.SELECT order by time;
+select * from root.SELECT.SELECT order by time align by device;
+select count(*) from root.SELECT.SELECT;
+
+-- 1.2.4 show
+show timeseries root.SELECT.**;
+
+
+--2. 后置清理环境
+drop database root.SELECT;
+<<NULL;
+drop database root.data.SELECT;
+<<NULL;

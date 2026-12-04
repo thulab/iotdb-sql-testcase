@@ -1,0 +1,42 @@
+//关键字路径命名校验：CQ 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.CQ;
+<<NULL;
+drop database root.data.CQ;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.CQ;
+create database root.data.CQ;
+-- result:2
+show databases root.CQ;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.CQ.d1.CQ with datatype=INT32,encoding=RLE;
+insert into root.CQ.d1 (time, CQ) values (1, 32);
+select * from root.CQ.d1 order by time;
+select count(*) from root.CQ.d1;
+-- 1.2.2 device name
+create timeseries root.data.CQ.CQ.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.CQ.CQ (time, s1) values (2, 33);
+select * from root.data.CQ.CQ  order by time;
+select count(*) from root.data.CQ.CQ ;
+-- 1.2.3 aligned device name
+insert into root.CQ.CQ (time, CQ ) values (3, 34);
+select * from root.CQ.CQ order by time;
+select * from root.CQ.CQ order by time align by device;
+select count(*) from root.CQ.CQ;
+
+-- 1.2.4 show
+show timeseries root.CQ.**;
+
+
+--2. 后置清理环境
+drop database root.CQ;
+<<NULL;
+drop database root.data.CQ;
+<<NULL;

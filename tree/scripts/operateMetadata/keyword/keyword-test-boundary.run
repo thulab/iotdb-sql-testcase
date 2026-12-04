@@ -1,0 +1,42 @@
+//关键字路径命名校验：BOUNDARY 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.BOUNDARY;
+<<NULL;
+drop database root.data.BOUNDARY;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.BOUNDARY;
+create database root.data.BOUNDARY;
+-- result:2
+show databases root.BOUNDARY;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.BOUNDARY.d1.BOUNDARY with datatype=INT32,encoding=RLE;
+insert into root.BOUNDARY.d1 (time, BOUNDARY) values (1, 32);
+select * from root.BOUNDARY.d1 order by time;
+select count(*) from root.BOUNDARY.d1;
+-- 1.2.2 device name
+create timeseries root.data.BOUNDARY.BOUNDARY.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.BOUNDARY.BOUNDARY (time, s1) values (2, 33);
+select * from root.data.BOUNDARY.BOUNDARY  order by time;
+select count(*) from root.data.BOUNDARY.BOUNDARY ;
+-- 1.2.3 aligned device name
+insert into root.BOUNDARY.BOUNDARY (time, BOUNDARY ) values (3, 34);
+select * from root.BOUNDARY.BOUNDARY order by time;
+select * from root.BOUNDARY.BOUNDARY order by time align by device;
+select count(*) from root.BOUNDARY.BOUNDARY;
+
+-- 1.2.4 show
+show timeseries root.BOUNDARY.**;
+
+
+--2. 后置清理环境
+drop database root.BOUNDARY;
+<<NULL;
+drop database root.data.BOUNDARY;
+<<NULL;

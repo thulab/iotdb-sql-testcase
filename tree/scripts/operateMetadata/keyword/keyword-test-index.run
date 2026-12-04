@@ -1,0 +1,42 @@
+//关键字路径命名校验：INDEX 在路径、设备名和测点名中的使用
+connect root/TimechoDB@2021;
+
+--0. 前置清理环境
+drop database root.INDEX;
+<<NULL;
+drop database root.data.INDEX;
+<<NULL;
+
+--1. 执行用例
+-- 1.1. 创建数据库
+create database root.INDEX;
+create database root.data.INDEX;
+-- result:2
+show databases root.INDEX;
+
+-- 1.2.创建时间序列
+-- 1.2.1 ts name
+create timeseries root.INDEX.d1.INDEX with datatype=INT32,encoding=RLE;
+insert into root.INDEX.d1 (time, INDEX) values (1, 32);
+select * from root.INDEX.d1 order by time;
+select count(*) from root.INDEX.d1;
+-- 1.2.2 device name
+create timeseries root.data.INDEX.INDEX.s1 with datatype=INT32,encoding=RLE;
+insert into root.data.INDEX.INDEX (time, s1) values (2, 33);
+select * from root.data.INDEX.INDEX  order by time;
+select count(*) from root.data.INDEX.INDEX ;
+-- 1.2.3 aligned device name
+insert into root.INDEX.INDEX (time, INDEX ) values (3, 34);
+select * from root.INDEX.INDEX order by time;
+select * from root.INDEX.INDEX order by time align by device;
+select count(*) from root.INDEX.INDEX;
+
+-- 1.2.4 show
+show timeseries root.INDEX.**;
+
+
+--2. 后置清理环境
+drop database root.INDEX;
+<<NULL;
+drop database root.data.INDEX;
+<<NULL;
