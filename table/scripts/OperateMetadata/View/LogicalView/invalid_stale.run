@@ -1,0 +1,95 @@
+// 逻辑视图：循环依赖、无效对象和失效源表
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理旧数据库并检查清理结果
+drop database logical_view_core_db;
+<<NULL;
+
+-- 1. 创建表模型数据库和基础数据
+set sql_dialect=table;
+create database logical_view_core_db;
+use logical_view_core_db;
+
+create table table1
+(
+  device_id STRING TAG,
+  region STRING ATTRIBUTE,
+  s1 INT32 FIELD,
+  s2 DOUBLE FIELD
+);
+
+create table table2
+(
+  device_id STRING TAG,
+  region STRING ATTRIBUTE,
+  s1 INT32 FIELD,
+  s2 DOUBLE FIELD
+);
+
+insert into table1(time, device_id, region, s1, s2) values
+(1, 'd1', 'north', 1, 1.5),
+(2, 'd1', 'north', 2, 2.5),
+(3, 'd2', 'south', 3, 3.5);
+
+insert into table2(time, device_id, region, s1, s2) values
+(1, 'd3', 'east', 10, 10.5),
+(2, 'd3', 'east', 20, 20.5);
+
+-- 2. 创建循环依赖视图并验证替换失败
+create view a as select * from table1;
+create view b as select * from a;
+
+create or replace view a as select * from b;
+<<SQLSTATE;
+
+-- 3. 检查非视图对象和系统表上的视图定义操作
+show create view table2;
+<<SQLSTATE;
+
+show create view information_schema.tables;
+<<SQLSTATE;
+
+show create table information_schema.tables;
+<<SQLSTATE;
+
+-- 4. 修改源视图定义后检查上层视图行为
+create view lv_src as
+select time, s1 from table2;
+
+create view lv_outer as
+select time, s1 from lv_src;
+
+create or replace view lv_src as
+select time, s2 from table2;
+
+select * from lv_outer;
+<<SQLSTATE;
+
+-- 5. 删除视图依赖的源表后验证视图查询失败
+create view lv_broken_drop as
+select time, s1 from table1;
+
+drop table table1;
+sleep 1000;
+select * from lv_broken_drop;
+<<SQLSTATE;
+
+
+-- 5. 清理测试数据库并检查清理结果
+connect root/TimechoDB@2021;
+
+-- 6. 清理本用例创建的视图元数据
+drop view if exists logical_view_core_db.a;
+<<NULL;
+drop view if exists logical_view_core_db.b;
+<<NULL;
+drop view if exists logical_view_core_db.lv_src;
+<<NULL;
+drop view if exists logical_view_core_db.lv_outer;
+<<NULL;
+drop view if exists logical_view_core_db.lv_broken_drop;
+<<NULL;
+
+drop database logical_view_core_db;
+<<NULL;

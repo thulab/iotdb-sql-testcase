@@ -1,0 +1,51 @@
+// 更新属性列：批量赋值、条件更新与表达式更新
+
+connect root/TimechoDB@2021;
+-- 0. 清理数据
+drop database test_db;
+<<NULL;
+
+-- 1. 创建数据库并指定数据库
+create database test_db;
+use test_db;
+
+-- 2. 创建表
+create table table_attr ("城市" STRING TAG, "区县" STRING TAG, "工厂" STRING TAG, "型号" STRING ATTRIBUTE, "维修周期" STRING ATTRIBUTE, temperature FLOAT FIELD, status BOOLEAN FIELD);
+
+-- 3. 准备覆盖各类条件的设备数据
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(1, 'beijing', 'haidian', 'B1020A', '1000', '10', 18.8, false);
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(2, 'tianjin', 'hexi', 'T1020A', '2000', '20', 19.8, false);
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(3, 'shanghai', 'pudong', 'S294v', '3000', '5', 19.9, true);
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(4, 'beijing', 'chaoyang', 'B13028', '1200', '8', 20.1, true);
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(5, 'beijing', 'haidian', 'B8dj9387', '1001', '25', 22.1, false);
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(6, 'shanghai', 'huangpu', 'S9883', '3001', '15', 22.2, false);
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(7, 'beijing', 'haidian', 'B999', '1020', '3', 20.2, false);
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(8, 'tianjin', 'hexi', 'T982', '2002', '5', 19.5, true);
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(9, 'shanghai', 'pudong', 'Snji983', '3010', '15', 18.5, true);
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(10, 'shanghai', 'huangpu', 'S8773', '3022', '2', 17.5, false);
+
+show devices from table_attr;
+
+-- 4. 更新所有设备的属性值及按 TAG 条件更新
+update table_attr set "型号" = '110';
+show devices from table_attr;
+update table_attr set "维修周期" = '16' where "城市" = 'tianjin';
+show devices from table_attr where "城市" = 'tianjin';
+update table_attr set "型号" = '2332' where "城市" = 'shanghai' and "工厂" = 'S8773';
+show devices from table_attr where "城市" = 'shanghai' and "工厂" = 'S8773';
+
+-- 5. 使用字符串函数和列值更新属性
+update table_attr set "型号" = substring("工厂", 1, 3) where "城市" = 'tianjin';
+show devices from table_attr where "城市" = 'tianjin';
+update table_attr set "型号" = "工厂" where "城市" = 'beijing' and substring("工厂", 1, 4) like '%';
+show devices from table_attr where "城市" = 'beijing';
+update table_attr set "维修周期" = substring("型号", 1, 2) where "维修周期" <> substring("型号", 1, 1) and "城市" = 'shanghai';
+show devices from table_attr where "城市" = 'shanghai';
+
+-- 6. 合法常量更新应成功
+update table_attr set "维修周期" = '90' where "工厂" = 'S294v';
+show devices from table_attr where "工厂" = 'S294v';
+
+-- 7. 清理数据
+drop database test_db;
+<<NULL;

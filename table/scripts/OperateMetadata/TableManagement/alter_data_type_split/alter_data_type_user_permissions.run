@@ -1,0 +1,47 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理测试数据库
+drop user user1;
+<<NULL;
+drop database test;
+<<NULL;
+
+-- 2. 准备测试数据库
+create database test;
+
+-- 3. 指定数据库
+use test;
+
+-- 4. 创建权限测试表
+create table table1(device_id STRING TAG, attr STRING ATTRIBUTE, INT32 INT32 FIELD);
+
+-- 5. 创建普通用户
+create user user1 'TimechoDB@2021';
+
+-- 6. 测试普通用户 ALTER 权限
+-- 6.1 无 ALTER 权限时尝试修改字段类型
+connect user1/TimechoDB@2021;
+show current_user;
+LIST PRIVILEGES OF USER user1;
+alter table test.table1 alter column int32 set data type int64;
+<<SQLSTATE;
+
+-- 6.2 授予 ALTER 权限
+connect root/TimechoDB@2021;
+desc test.table1;
+GRANT ALTER ON test.table1 TO USER user1;
+
+-- 6.3 验证授权后修改字段类型
+connect user1/TimechoDB@2021;
+LIST PRIVILEGES OF USER user1;
+desc test.table1;
+alter table test.table1 alter column int32 set data type int64;
+desc test.table1;
+
+-- 7. 清理测试用户和数据库
+connect root/TimechoDB@2021;
+drop user user1;
+<<NULL;
+drop database test;
+<<NULL;

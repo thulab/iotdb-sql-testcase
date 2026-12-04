@@ -1,0 +1,108 @@
+//表管理：修改表
+
+-- 连接数据库
+connect root/TimechoDB@2021;
+
+-- 0. 初始化测试数据库和表
+drop database if exists db1;
+<<NULL;
+drop database if exists db2;
+<<NULL;
+drop database if exists db3;
+<<NULL;
+create database db1;
+create database db2;
+create database db3;
+create table db1.t_1();
+create table db1.t_3_2() with (TTL=10086000);
+
+-- 1. 添加列并检查重复添加和列类型
+use db1;
+desc t_1;
+ALTER TABLE t_1 ADD COLUMN IF NOT EXISTS new_id TAG;
+ALTER TABLE t_1 ADD COLUMN IF NOT EXISTS new_id TAG;
+ALTER TABLE t_1 ADD COLUMN new_id TAG;
+<<SQLSTATE;
+ALTER TABLE t_1 ADD COLUMN IF NOT EXISTS new_ab ATTRIBUTE;
+ALTER TABLE t_1 ADD COLUMN IF NOT EXISTS new_ab ATTRIBUTE;
+ALTER TABLE t_1 ADD COLUMN new_ab ATTRIBUTE;
+<<SQLSTATE;
+ALTER TABLE t_1 ADD COLUMN IF NOT EXISTS new_mm string;
+ALTER TABLE t_1 ADD COLUMN IF NOT EXISTS new_mm string;
+ALTER TABLE t_1 ADD COLUMN new_mm string;
+<<SQLSTATE;
+use db2;
+ALTER TABLE db1.t_1 ADD COLUMN new_mm2 string;
+use db1;
+desc t_1;
+
+-- 2. 删除列并检查列名、time 列及 IF EXISTS 组合
+alter table t_1 drop column new_id;
+<<SQLSTATE;
+alter table if exists t_1 drop column new_id;
+<<SQLSTATE;
+alter table t_1 drop column if exists new_id;
+<<SQLSTATE;
+alter table if exists t_1 drop column if exists new_id;
+<<SQLSTATE;
+
+alter table t_1 drop column time;
+<<SQLSTATE;
+alter table if exists t_1 drop column time;
+<<SQLSTATE;
+alter table t_1 drop column if exists time;
+<<SQLSTATE;
+alter table if exists t_1 drop column if exists time;
+<<SQLSTATE;
+
+alter table t_1 drop column new_ab;
+alter table t_1 drop column new_ab;
+<<SQLSTATE;
+alter table t_1 drop column if exists new_ab;
+desc t_1;
+
+alter table t_1 drop column new_mm;
+alter table t_1 drop column new_mm;
+<<SQLSTATE;
+alter table t_1 drop column if exists new_mm;
+desc t_1;
+use db2;
+alter table db1.t_1 drop column if exists new_mm2;
+desc db1.t_1;
+
+-- 3. 修改表 TTL 属性
+ALTER TABLE db1.t_3_2 SET PROPERTIES TTL = 'INF';
+use db1;
+ALTER TABLE t_1 set properties TTL=3600;
+show tables;
+use db2;
+ALTER TABLE db1.t_1 set properties TTL=9600;
+show tables in db1;
+use db1;
+ALTER TABLE db1.t_1 set properties TTL='inf';
+
+-- 4. 删除列后验证数据读写行为
+-- 4.1 创建表、写入数据并查询
+drop database if exists db100;
+create database db100;
+use db100;
+create table t2(s1 text field, s2 text field);
+insert into t2(time,s2) values(2,'t1');
+select s1,s2 from t2 order by time;
+
+-- 4.2 删除列后继续写入并查询
+alter table t2 drop column s2;
+flush;
+insert into t2(time,s1) values(3,'t2');
+insert into t2(time,s1) values(4,'t3');
+select s1 from t2 order by time;
+flush;
+insert into t2(time,s1) values(5,'t4');
+insert into t2(time,s1) values(6,'t5');
+select s1 from t2 order by time;
+drop database db100;
+
+-- 5. 清理测试数据库
+drop database if exists db1;
+drop database if exists db2;
+drop database if exists db3;

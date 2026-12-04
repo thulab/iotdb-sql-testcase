@@ -1,0 +1,106 @@
+-- 验证不同权限用户执行 Attribute 删除
+-- DELETE FROM 的 Time、Tag 与 Attribute 条件测试
+connect root/TimechoDB@2021;
+
+-- 0. 清理数据库
+drop database delete_from_where_test_db;
+<<NULL;
+drop user user_1;
+<<NULL;
+drop user user_2;
+<<NULL;
+
+-- 1. 创建数据库并指定数据库
+create database delete_from_where_test_db;
+use delete_from_where_test_db;
+
+-- 2. 创建表，插入数据
+create table sensor_data (
+  device_id STRING TAG,
+  site STRING TAG,
+  color STRING ATTRIBUTE,
+  size STRING ATTRIBUTE,
+  zone STRING ATTRIBUTE,
+  temp DOUBLE FIELD,
+  status STRING FIELD
+);
+insert into sensor_data(time,device_id,site,color,size,zone,temp,status) values
+  (1,'d1','north','red','small','A',11.0,'ok'),
+  (2,'d1','north','red','small','A',12.0,'ok'),
+  (3,'d1','north','red','small','A',13.0,'warn'),
+  (4,'d1','north','red','small','A',14.0,'ok'),
+  (1,'d2','north','red','large','B',21.0,'ok'),
+  (2,'d2','north','red','large','B',22.0,'ok'),
+  (3,'d2','north','red','large','B',23.0,'warn'),
+  (4,'d2','north','red','large','B',24.0,'ok'),
+  (1,'d3','south','blue','small',NULL,31.0,'ok'),
+  (2,'d3','south','blue','small',NULL,32.0,'ok'),
+  (3,'d3','south','blue','small',NULL,33.0,'warn'),
+  (4,'d3','south','blue','small',NULL,34.0,'ok'),
+  (1,'d4','north','blue','small','A',41.0,'ok'),
+  (2,'d4','north','blue','small','A',42.0,'ok'),
+  (3,'d4','north','blue','small','A',43.0,'warn'),
+  (4,'d4','north','blue','small','A',44.0,'ok'),
+  (1,'d5','south',NULL,'large','C',51.0,'ok'),
+  (2,'d5','south',NULL,'large','C',52.0,'ok'),
+  (3,'d5','south',NULL,'large','C',53.0,'warn'),
+  (4,'d5','south',NULL,'large','C',54.0,'ok'),
+  (1,'d6','east','white','medium','D',61.0,'ok'),
+  (2,'d6','east','white','medium','D',62.0,'ok'),
+  (3,'d6','east','white','medium','D',63.0,'warn'),
+  (4,'d6','east','white','medium','D',64.0,'ok');
+
+-- 3. 查询数据
+select count(*) as before_delete_result from sensor_data;
+
+-- 4. 创建用户
+create user user_1 'Pass@123456789';
+create user user_2 'Pass@123456789';
+list user;
+
+-- 5.赋予用户权限
+grant select, delete on table sensor_data to user user_1;
+grant select on table sensor_data to user user_2;
+
+list privileges of user user_1;
+list privileges of user user_2;
+
+-- 6. 具有 SELECT 和 DELETE 权限的用户可以查询并删除数据
+connect user_1/Pass@123456789;
+show current_user;
+list privileges of user user_1;
+show databases;
+use delete_from_where_test_db;
+
+-- 7. 用户执行查询，删除前行数：24
+select * from sensor_data order by device_id, time;
+
+-- 8. 用户执行查询，删除后行数：16
+delete from sensor_data where color = 'red';
+select * from sensor_data order by device_id, time;
+
+-- 9. 只有 SELECT 权限的用户不能删除数据
+connect user_2/Pass@123456789;
+show current_user;
+list privileges of user user_2;
+show databases;
+use delete_from_where_test_db;
+
+-- 10. 用户执行查询，删除前行数：16
+select * from sensor_data order by device_id, time;
+
+-- 11. 用户执行删除数据：预期报错
+delete from sensor_data where color = 'red';
+<<SQLSTATE;
+
+-- 12. 用户执行查询，删除后行数：16
+select * from sensor_data order by device_id, time;
+
+-- 13. 清理本用例创建的数据库和用户
+connect root/TimechoDB@2021;
+drop user user_1;
+<<NULL;
+drop user user_2;
+<<NULL;
+drop database delete_from_where_test_db;
+<<NULL;

@@ -1,0 +1,42 @@
+// 更新属性列：无效目标及非法属性更新
+
+connect root/TimechoDB@2021;
+-- 0. 清理数据
+drop database test_db;
+<<NULL;
+
+-- 1. 准备数据库和属性表
+create database test_db;
+use test_db;
+create table table_attr ("城市" STRING TAG, "区县" STRING TAG, "工厂" STRING TAG, "型号" STRING ATTRIBUTE, "维修周期" STRING ATTRIBUTE, temperature FLOAT FIELD, status BOOLEAN FIELD);
+
+-- 2. 更新不存在的表应返回 SQLSTATE
+update table01 set "城市" = 'shenzhen'; 
+<<SQLSTATE;
+
+-- 3. 更新不存在的属性列应返回 SQLSTATE
+update table_attr set "地区" = 'shenzhen'; 
+<<SQLSTATE;
+
+-- 4. 更新 TAG 标识列应返回 SQLSTATE
+update table_attr set "城市" = 'guangzhou'; 
+<<SQLSTATE;
+
+-- 5. 同一 UPDATE 中重复指定属性应返回 SQLSTATE
+update table_attr set "型号" = 'AA8738', "型号" = 'AA12445'; 
+<<SQLSTATE;
+
+-- 6. 非法赋值表达式应返回 SQLSTATE
+update table_attr set "型号" = ;
+<<SQLSTATE;
+
+-- 7. 准备类型转换校验数据
+INSERT INTO table_attr(time, "城市", "区县", "工厂", "型号", "维修周期", temperature, status) values(1, 'shanghai', 'huangpu', 'S9883', 'ABC', '15', 22.2, false);
+
+-- 8. 字符串属性值无法转换为 INT32，应返回 SQLSTATE
+update table_attr set "维修周期" = cast("型号" as int32) where "城市" = 'shanghai' and "区县" = 'huangpu'; 
+<<SQLSTATE;
+
+-- 9. 清理数据
+drop database test_db;
+<<NULL;

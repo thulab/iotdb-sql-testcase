@@ -1,0 +1,650 @@
+-- 可写视图 Writable View：验证视图属性变更及元数据
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_014;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_014;
+<<NULL;
+USE wv_case_014;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证视图属性变更及元数据
+ALTER VIEW wv SET PROPERTIES ttl=36000;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_014;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图属性变更及元数据
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_015;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_015;
+<<NULL;
+USE wv_case_015;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=false);
+-- 2. 验证目标功能
+-- 2.1. 验证视图属性变更及元数据
+ALTER VIEW wv SET PROPERTIES ttl=36000;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_015;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图重命名及元数据
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_016;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_016;
+<<NULL;
+USE wv_case_016;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv_old AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证视图重命名及元数据
+ALTER VIEW wv_old RENAME TO wv_new;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+DESC base_table DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_016;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图列重命名和映射
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_017;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_017;
+<<NULL;
+USE wv_case_017;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证视图列重命名和映射
+ALTER VIEW wv RENAME COLUMN temperature TO temp_new;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_017;
+<<NULL;
+
+-- 可写视图 Writable View：验证级联模式新增列行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_018;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_018;
+<<NULL;
+USE wv_case_018;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证级联模式新增列行为
+ALTER VIEW wv ADD COLUMN pressure DOUBLE FIELD;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_018;
+<<NULL;
+
+-- 可写视图 Writable View：验证级联模式新增列行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_019;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_019;
+<<NULL;
+USE wv_case_019;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT station, device FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证级联模式新增列行为
+ALTER VIEW wv ADD COLUMN temperature AS temp_new;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_019;
+<<NULL;
+
+-- 可写视图 Writable View：验证级联模式新增列行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_020;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_020;
+<<NULL;
+USE wv_case_020;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT station, device FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证级联模式新增列行为
+ALTER VIEW wv ADD COLUMN station STRING FIELD;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_020;
+<<NULL;
+
+-- 可写视图 Writable View：验证级联模式新增列行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_021;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_021;
+<<NULL;
+USE wv_case_021;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT station, device FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证级联模式新增列行为
+ALTER VIEW wv ADD COLUMN temperature INT32 FIELD;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_021;
+<<NULL;
+
+-- 可写视图 Writable View：验证级联模式新增列行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_022;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_022;
+<<NULL;
+USE wv_case_022;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT station, device FROM base_table WITH (schema_cascade=false);
+-- 2. 验证目标功能
+-- 2.1. 验证级联模式新增列行为
+ALTER VIEW wv ADD COLUMN temperature AS temp_new;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_022;
+<<NULL;
+
+-- 可写视图 Writable View：验证级联模式新增列行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_023;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_023;
+<<NULL;
+USE wv_case_023;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=false);
+-- 2. 验证目标功能
+-- 2.1. 验证级联模式新增列行为
+ALTER VIEW wv ADD COLUMN pressure DOUBLE FIELD;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_023;
+<<NULL;
+
+-- 可写视图 Writable View：验证级联模式新增列行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_024;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_024;
+<<NULL;
+USE wv_case_024;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT station, device FROM base_table WITH (schema_cascade=false);
+-- 2. 验证目标功能
+-- 2.1. 验证级联模式新增列行为
+ALTER VIEW wv ADD COLUMN station STRING FIELD;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_024;
+<<NULL;
+
+-- 可写视图 Writable View：验证级联模式新增列行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_025;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_025;
+<<NULL;
+USE wv_case_025;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT station, device FROM base_table WITH (schema_cascade=false);
+-- 2. 验证目标功能
+-- 2.1. 验证级联模式新增列行为
+ALTER VIEW wv ADD COLUMN temperature INT32 FIELD;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_025;
+<<NULL;
+
+-- 可写视图 Writable View：验证级联模式新增列行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_026;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_026;
+<<NULL;
+USE wv_case_026;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table;
+-- 2. 验证目标功能
+-- 2.1. 验证级联模式新增列行为
+ALTER VIEW wv ADD COLUMN temp_from_tree DOUBLE FIELD FROM original_measurement 'root.sg.d1.temperature';
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_026;
+<<NULL;
+
+-- 可写视图 Writable View：验证删除视图列后的结构变化
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_028;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_028;
+<<NULL;
+USE wv_case_028;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证删除视图列后的结构变化
+ALTER VIEW wv DROP COLUMN station;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_028;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图字段类型修改
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_029;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_029;
+<<NULL;
+USE wv_case_029;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE TABLE type_table (station STRING TAG, device STRING TAG, value INT32 FIELD) WITH (ttl=default);
+CREATE WRITABLE VIEW wv_type AS SELECT * FROM type_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证视图字段类型修改
+ALTER TABLE wv_type ALTER COLUMN value SET DATA TYPE INT64;
+-- 2.2. 核对操作结果
+DESC type_table DETAILS;
+DESC wv_type DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_029;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图属性变更及元数据
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_031;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_031;
+<<NULL;
+USE wv_case_031;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证视图属性变更及元数据
+ALTER VIEW wv SET PROPERTIES schema_cascade=false, ttl=36000;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_031;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图属性变更及元数据
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_032;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_032;
+<<NULL;
+USE wv_case_032;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=false);
+-- 2. 验证目标功能
+-- 2.1. 验证视图属性变更及元数据
+ALTER VIEW wv SET PROPERTIES schema_cascade=true, ttl=36000;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_032;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图或列注释元数据
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_033;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_033;
+<<NULL;
+USE wv_case_033;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+-- 2. 验证目标功能
+-- 2.1. 验证视图或列注释元数据
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table COMMENT 'view comment' WITH (schema_cascade=true);
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_033;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图或列注释元数据
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_034;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_034;
+<<NULL;
+USE wv_case_034;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+-- 2. 验证目标功能
+-- 2.1. 验证视图或列注释元数据
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table COMMENT 'view comment' WITH (schema_cascade=false);
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_034;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图或列注释元数据
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_035;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_035;
+<<NULL;
+USE wv_case_035;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+-- 2. 验证目标功能
+-- 2.1. 验证视图或列注释元数据
+CREATE WRITABLE VIEW wv AS SELECT station, device, temperature COMMENT 'view col comment' FROM base_table WITH (schema_cascade=true);
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_035;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图或列注释元数据
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_036;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_036;
+<<NULL;
+USE wv_case_036;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+-- 2. 验证目标功能
+-- 2.1. 验证视图或列注释元数据
+CREATE WRITABLE VIEW wv AS SELECT station, device, temperature COMMENT 'view col comment' FROM base_table WITH (schema_cascade=false);
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_036;
+<<NULL;
+
+-- 可写视图 Writable View：验证源表结构变化对视图映射的影响
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_037;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_037;
+<<NULL;
+USE wv_case_037;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=false, ttl=7200000);
+-- 2. 验证目标功能
+-- 2.1. 验证源表结构变化对视图映射的影响
+ALTER TABLE base_table SET PROPERTIES ttl=36000;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_037;
+<<NULL;
+
+-- 可写视图 Writable View：验证源表结构变化对视图映射的影响
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_038;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_038;
+<<NULL;
+USE wv_case_038;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=false, ttl=7200000);
+-- 2. 验证目标功能
+-- 2.1. 验证源表结构变化对视图映射的影响
+ALTER TABLE base_table ADD COLUMN source_only DOUBLE FIELD;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+SELECT source_only FROM wv;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_038;
+<<NULL;
+
+-- 可写视图 Writable View：验证源表结构变化对视图映射的影响
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_039;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_039;
+<<NULL;
+USE wv_case_039;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=false, ttl=7200000);
+-- 2. 验证目标功能
+-- 2.1. 验证源表结构变化对视图映射的影响
+ALTER TABLE base_table DROP COLUMN humidity;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+SELECT humidity FROM wv;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_039;
+<<NULL;
+
+-- 可写视图 Writable View：验证视图和源表列详情
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_040;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_040;
+<<NULL;
+USE wv_case_040;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=false, ttl=7200000);
+COMMENT ON COLUMN base_table.temperature IS 'source new comment';
+DESC base_table DETAILS;
+-- 2. 验证目标功能
+-- 2.1. 验证视图和源表列详情
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_040;
+<<NULL;
+
+-- 可写视图 Writable View：验证源对象引用校验
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_041;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_041;
+<<NULL;
+USE wv_case_041;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+-- 2. 验证目标功能
+-- 2.1. 验证源对象引用校验
+CREATE WRITABLE VIEW wv AS SELECT * FROM missing_table;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_041;
+<<NULL;
+
+-- 可写视图 Writable View：验证源对象引用校验
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_042;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_042;
+<<NULL;
+USE wv_case_042;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+-- 2. 验证目标功能
+-- 2.1. 验证源对象引用校验
+CREATE WRITABLE VIEW wv AS SELECT station, device, missing_col FROM base_table;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_042;
+<<NULL;
+

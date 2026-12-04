@@ -1,0 +1,83 @@
+// 逻辑视图：跨模型和可写视图查询
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理旧数据库并检查清理结果
+set sql_dialect=table;
+<<NULL;
+drop database logical_view_core_db;
+<<NULL;
+set sql_dialect=tree;
+<<NULL;
+drop database root.logical_view_tree_db;
+<<NULL;
+
+-- 1. 创建表模型数据库和基础数据
+set sql_dialect=table;
+create database logical_view_core_db;
+use logical_view_core_db;
+
+create table turbine
+(
+  plant_id STRING TAG,
+  voltage DOUBLE FIELD,
+  speed DOUBLE FIELD,
+  var_001 STRING FIELD
+);
+
+insert into turbine(time, plant_id, voltage, speed, var_001) values
+(1, 'p1', 220.5, 35.2, 'sn-001'),
+(2, 'p1', 221.5, 36.2, 'sn-002');
+
+-- 2. 创建树模型数据并映射为表模型视图
+set sql_dialect=tree;
+create database root.logical_view_tree_db;
+create timeseries root.logical_view_tree_db.dev1.value with datatype=FLOAT, encoding=RLE;
+create timeseries root.logical_view_tree_db.dev2.value with datatype=FLOAT, encoding=RLE;
+insert into root.logical_view_tree_db.dev1(time, value) values(1, 11.0);
+insert into root.logical_view_tree_db.dev2(time, value) values(1, 22.0);
+
+set sql_dialect=table;
+use logical_view_core_db;
+create view tree_src
+(
+  dev STRING TAG,
+  value FLOAT FIELD
+) as root.logical_view_tree_db.**;
+
+create view lv_from_tree as
+select value from tree_src;
+
+select * from lv_from_tree order by value;
+
+-- 3. 创建可写视图并基于可写视图创建查询视图
+create writable view turbines_v as
+select voltage, speed, var_001 as serial_num from turbine;
+
+create view lv_from_writable as
+select voltage from turbines_v;
+
+select * from lv_from_writable order by voltage;
+
+
+-- 3. 清理测试数据库并检查清理结果
+connect root/TimechoDB@2021;
+
+-- 4. 清理本用例创建的视图元数据
+set sql_dialect=table;
+<<NULL;
+drop view if exists logical_view_core_db.tree_src;
+<<NULL;
+drop view if exists logical_view_core_db.lv_from_tree;
+<<NULL;
+drop view if exists logical_view_core_db.turbines_v;
+<<NULL;
+drop view if exists logical_view_core_db.lv_from_writable;
+<<NULL;
+
+drop database logical_view_core_db;
+<<NULL;
+set sql_dialect=tree;
+<<NULL;
+drop database root.logical_view_tree_db;
+<<NULL;

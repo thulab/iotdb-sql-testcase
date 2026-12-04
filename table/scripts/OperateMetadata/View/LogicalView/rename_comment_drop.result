@@ -1,0 +1,125 @@
+
+-- [1]10:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]11:create database logical_view_core_db
+STRICT{
+PASS
+}
+
+-- [1]12:use logical_view_core_db
+STRICT{
+PASS
+}
+
+-- [1]16:create table table1 (   device_id STRING TAG,   region STRING ATTRIBUTE,   s1 INT32 FIELD,   s2 DOUBLE FIELD )
+STRICT{
+PASS
+}
+
+-- [1]25:insert into table1(time, device_id, region, s1, s2) values (1, 'd1', 'north', 1, 1.5), (2, 'd1', 'north', 2, 2.5), (3, 'd2', 'south', 3, 3.5)
+STRICT{
+0
+}
+Elapsed Time: 0.0.193
+
+-- [1]28:create view lv_rename_src as select time, s1 from table1
+STRICT{
+PASS
+}
+
+-- [1]31:alter view lv_rename_src rename to lv_rename_dst
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]32:select * from lv_rename_dst order by time
+STRICT{
+time(TIMESTAMP)      |s1(INT32)      |
+------------------------------------
+1970-01-01T08:00:00.0|1              |
+01+08:00             |               |
+------------------------------------
+1970-01-01T08:00:00.0|2              |
+02+08:00             |               |
+------------------------------------
+1970-01-01T08:00:00.0|3              |
+03+08:00             |               |
+总数目：3
+}
+Elapsed Time: 0.0.10
+
+-- [1]33:select * from lv_rename_src order by time
+STRICT{
+SQLSTATE : 550: Table 'logical_view_core_db.lv_rename_src' does not exist.
+}
+
+-- [1]37:create view lv_comment as select time, s1 from table1
+STRICT{
+PASS
+}
+
+-- [1]40:comment on view lv_comment is 'logical view comment'
+STRICT{
+PASS
+}
+
+-- [1]41:show tables details from logical_view_core_db
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+lv_comment           |INF                |USING             |logical view commen|VIEW                 |null                         |true                        |
+                     |                   |                  |t                  |                     |                             |                            |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+lv_rename_dst        |INF                |USING             |null               |VIEW                 |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+table1               |INF                |USING             |null               |BASE TABLE           |null                         |true                        |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]43:comment on view lv_comment is null
+STRICT{
+PASS
+}
+
+-- [1]44:show tables details from logical_view_core_db
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+lv_comment           |INF                |USING             |null               |VIEW                 |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+lv_rename_dst        |INF                |USING             |null               |VIEW                 |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+table1               |INF                |USING             |null               |BASE TABLE           |null                         |true                        |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]47:create view lv_drop_src as select time, s1 from table1
+STRICT{
+PASS
+}
+
+-- [1]50:drop view lv_drop_src
+STRICT{
+PASS
+}
+
+-- [1]51:select * from lv_drop_src
+STRICT{
+SQLSTATE : 550: Table 'logical_view_core_db.lv_drop_src' does not exist.
+}
+
+-- [1]55:drop view if exists lv_not_exists
+STRICT{
+PASS
+}
+
+-- [1]56:drop view if exists lv_not_exists
+STRICT{
+PASS
+}

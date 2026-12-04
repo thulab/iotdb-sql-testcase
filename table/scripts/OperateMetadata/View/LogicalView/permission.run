@@ -1,0 +1,116 @@
+// 逻辑视图：创建、查询、重命名和删除权限校验
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理旧用户和数据库并检查清理结果
+drop user logical_view_no_create_user;
+<<NULL;
+drop user logical_view_no_select_user;
+<<NULL;
+drop user logical_view_reader_user;
+<<NULL;
+drop user logical_view_no_alter_user;
+<<NULL;
+drop user logical_view_no_drop_user;
+<<NULL;
+drop database logical_view_auth_db;
+<<NULL;
+
+-- 1. 切换表模型方言
+set sql_dialect=table;
+
+-- 2. 创建权限测试数据库、基础表和视图
+create database logical_view_auth_db;
+use logical_view_auth_db;
+
+create table table2
+(
+  device_id STRING TAG,
+  region STRING ATTRIBUTE,
+  s1 INT32 FIELD,
+  s2 DOUBLE FIELD
+);
+
+insert into table2(time, device_id, region, s1, s2) values
+(1, 'd3', 'east', 10, 10.5),
+(2, 'd3', 'east', 20, 20.5);
+create view lv_query_only as
+select time, s1 from table2;
+
+create view lv_rename_src2 as
+select time, s1 from table2;
+
+create view lv_drop_src2 as
+select time, s1 from table2;
+
+-- 3. 创建权限角色并授予各测试用户相应权限
+create user logical_view_no_create_user 'Pass@123456789';
+create user logical_view_no_select_user 'Pass@123456789';
+create user logical_view_reader_user 'Pass@123456789';
+create user logical_view_no_alter_user 'Pass@123456789';
+create user logical_view_no_drop_user 'Pass@123456789';
+
+grant select on table logical_view_auth_db.table2 to user logical_view_no_create_user;
+grant create on database logical_view_auth_db to user logical_view_no_select_user;
+grant select on database logical_view_auth_db to user logical_view_no_alter_user;
+grant select on database logical_view_auth_db to user logical_view_no_drop_user;
+grant select on table logical_view_auth_db.lv_query_only to user logical_view_reader_user;
+
+-- 4. 无 CREATE 权限的用户创建视图应失败
+connect logical_view_no_create_user/Pass@123456789;
+create view logical_view_auth_db.lv_no_create as
+select time, s1 from logical_view_auth_db.table2;
+<<SQLSTATE;
+
+-- 5. 无源表 SELECT 权限的用户创建视图应失败
+connect logical_view_no_select_user/Pass@123456789;
+use logical_view_auth_db;
+create view logical_view_auth_db.lv_need_source_select as
+select time, s1 from logical_view_auth_db.table2;
+<<SQLSTATE;
+
+-- 6. 仅有视图 SELECT 权限的用户可查询视图但不能查询源表
+connect logical_view_reader_user/Pass@123456789;
+select * from logical_view_auth_db.lv_query_only order by time;
+select * from logical_view_auth_db.table2;
+<<SQLSTATE;
+
+-- 7. 无 ALTER 权限的用户重命名视图应失败
+connect logical_view_no_alter_user/Pass@123456789;
+alter view logical_view_auth_db.lv_rename_src2 rename to lv_rename_dst2;
+<<SQLSTATE;
+
+-- 8. 无 DROP 权限的用户删除视图应失败
+connect logical_view_no_drop_user/Pass@123456789;
+drop view logical_view_auth_db.lv_drop_src2;
+<<SQLSTATE;
+
+
+
+-- 9. 清理测试用户和数据库并检查清理结果
+connect root/TimechoDB@2021;
+
+-- 10. 清理本用例创建的视图元数据
+drop view if exists logical_view_auth_db.lv_query_only;
+<<NULL;
+drop view if exists logical_view_auth_db.lv_rename_src2;
+<<NULL;
+drop view if exists logical_view_auth_db.lv_drop_src2;
+<<NULL;
+drop view if exists logical_view_auth_db.lv_no_create;
+<<NULL;
+drop view if exists logical_view_auth_db.lv_need_source_select;
+<<NULL;
+
+drop user logical_view_no_create_user;
+<<NULL;
+drop user logical_view_no_select_user;
+<<NULL;
+drop user logical_view_reader_user;
+<<NULL;
+drop user logical_view_no_alter_user;
+<<NULL;
+drop user logical_view_no_drop_user;
+<<NULL;
+drop database logical_view_auth_db;
+<<NULL;

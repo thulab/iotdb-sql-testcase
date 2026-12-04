@@ -1,0 +1,54 @@
+// 自定义时间列：查询行为与时间推断
+// 覆盖last函数时间列推断、UNION时间列兼容性、子查询时间基准及系统表查询。
+// 标识符大小写不敏感，名称可包含特殊字符（如 ~!"%`）。
+// 数据库名含特殊字符或中文时需使用双引号；表名最外层双引号不会成为实际名称的一部分。
+
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的测试数据库
+drop database test_db;
+<<NULL;
+
+-- 2. 准备测试数据库
+create database test_db;
+use test_db;
+
+-- 3. last函数：省略时间参数时自动推断时间列
+CREATE TABLE query_test (region STRING TAG, d_time TIMESTAMP TIME, value FLOAT FIELD);
+INSERT INTO query_test VALUES ('Beijing', 1000, 25.5);
+SELECT last(value) FROM query_test;
+
+-- 4. last函数：显式指定时间列作为排序依据
+INSERT INTO query_test VALUES ('Beijing', 2000, 25.5);
+SELECT last(value, d_time) FROM query_test;
+
+-- 5. 集合查询：UNION两侧时间列定义不一致时的处理
+CREATE TABLE write_test_0 (region STRING TAG, d_time TIMESTAMP TIME, temp FLOAT FIELD);
+CREATE TABLE write_test_1 (region STRING TAG, temp FLOAT FIELD);
+INSERT INTO write_test_0 VALUES ('Shanghai', 2000, 30.0);
+INSERT INTO write_test_1 VALUES (2000, 'Shanghai', 30.0);
+select * from write_test_1 union select * from write_test_0;
+<<SQLSTATE;
+select time,region,temp from write_test_1 union select d_time,region,temp from write_test_0;
+
+-- 6. 子查询：缺少有效时间基准时的查询行为
+CREATE TABLE table1 (region STRING TAG, value FLOAT FIELD, s1 FLOAT FIELD, s2 FLOAT FIELD);
+CREATE TABLE table2 (region STRING TAG, value FLOAT FIELD, s1 FLOAT FIELD, s2 FLOAT FIELD);
+INSERT INTO table1 VALUES (2000, 'Shanghai', 30.0, 30.0, 30.0);
+INSERT INTO table1 VALUES (3000, 'Beijing', 40.0, 40.0, 40.0);
+INSERT INTO table2 VALUES (2000, 'Shanghai', 30.0, 30.0, 30.0);
+INSERT INTO table2 VALUES (3000, 'Beijing', 40.0, 40.0, 40.0);
+SELECT table1.s1, table1.s2,table2.s1, table2.s2  FROM table1 LEFT JOIN table2 ON table1.time = table2.time;
+select last(s1) from (SELECT table1.s1, table1.s2,table2.s1, table2.s2  FROM table1 LEFT JOIN table2 ON table1.time = table2.time);
+<<SQLSTATE;
+SELECT table1.time, table1.s1 as t1, table1.s2 as t2,table2.s1 as t3, table2.s2 as t4 FROM table1 LEFT JOIN table2 ON table1.time = table2.time;
+select last(t1) from (SELECT table1.time, table1.s1 as t1, table1.s2 as t2,table2.s1 as t3, table2.s2 as t4 FROM table1 LEFT JOIN table2 ON table1.time = table2.time);
+
+-- 7. 系统视图：查询不包含时间列的information_schema视图
+SELECT last(view_definition) FROM information_schema.views;
+<<SQLSTATE;
+
+-- 8. 收尾清理：删除测试数据库
+drop database test_db;
+<<NULL;

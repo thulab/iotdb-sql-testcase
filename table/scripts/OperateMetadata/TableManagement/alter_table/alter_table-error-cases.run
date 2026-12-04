@@ -1,0 +1,44 @@
+connect root/TimechoDB@2021;
+
+-- 0. 清理测试数据库
+drop database test1;
+<<NULL;
+
+-- 1. 创建测试数据库
+create database test1;
+
+-- 2. 切换到 test1 测试数据库
+use test1;
+
+-- 3. 创建异常场景验证用 table_1
+create table table_1(id1 STRING TAG, attr1 STRING ATTRIBUTE, m1 INT32 FIELD);
+
+-- 4. 异常场景
+-- 4.1 属性列使用不支持的数据类型，预期返回 SQLSTATE 错误
+alter table table_1 add column attr2 TEXT ATTRIBUTE;
+<<SQLSTATE;
+
+-- 4.2 标签列使用不支持的数据类型，预期返回 SQLSTATE 错误
+alter table table_1 add column id2 INT32 TAG;
+<<SQLSTATE;
+
+-- 4.3 未加引号的数字列名不合法，预期返回 SQLSTATE 错误
+alter table table_1 add column 123 TEXT FIELD;
+<<SQLSTATE;
+
+-- 4.4 未加引号的中文列名不合法，预期返回 SQLSTATE 错误
+alter table table_1 add column 没问题 STRING FIELD;
+<<SQLSTATE;
+
+-- 4.5 关键字不能直接作为列名，预期返回 SQLSTATE 错误
+alter table table_1 add column create DOUBLE FIELD;
+<<SQLSTATE;
+
+-- 4.6 列定义缺少数据类型，预期返回 SQLSTATE 错误
+alter table table_1 add column m13 FIELD;
+<<SQLSTATE;
+
+
+-- 5. 清理测试数据库
+drop database test1;
+<<NULL;

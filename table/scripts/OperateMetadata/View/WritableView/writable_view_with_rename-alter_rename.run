@@ -1,0 +1,355 @@
+-- 可写视图 Writable View：验证 DROP VIEW 删除可写视图时返回错误
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_069;
+<<NULL;
+
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_069;
+<<NULL;
+USE wv_case_069;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table;
+-- 2. 验证目标功能
+-- 2.1. 验证 DROP VIEW 删除可写视图时返回错误
+DROP VIEW wv;
+-- 2.2. 核对操作结果
+sleep 1000;
+SHOW TABLES DETAILS;
+DESC base_table DETAILS;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_069;
+<<NULL;
+
+-- 可写视图 Writable View：验证 DROP TABLE 删除可写视图时返回错误
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_070;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_070;
+<<NULL;
+USE wv_case_070;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table;
+-- 2. 验证目标功能
+-- 2.1. 验证 DROP TABLE 删除可写视图时返回错误
+DROP TABLE wv;
+-- 2.2. 核对操作结果
+sleep 1000;
+SHOW TABLES DETAILS;
+DESC base_table DETAILS;
+<<SQLSTATE;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_070;
+<<NULL;
+
+-- 可写视图 Writable View：验证重复执行 DROP VIEW IF EXISTS 的幂等性
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_071;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_071;
+<<NULL;
+USE wv_case_071;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table;
+-- 2. 验证目标功能
+-- 2.1. 验证重复执行 DROP VIEW IF EXISTS 的幂等性
+DROP VIEW IF EXISTS wv;
+-- 2.2. 再次执行删除以验证幂等性
+DROP VIEW IF EXISTS wv;
+-- 2.3. 检查删除结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_071;
+<<NULL;
+
+-- 可写视图 Writable View：验证重复执行 DROP TABLE IF EXISTS 的幂等性
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_072;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_072;
+<<NULL;
+USE wv_case_072;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table;
+-- 2. 验证目标功能
+-- 2.1. 验证重复执行 DROP TABLE IF EXISTS 的幂等性
+DROP TABLE IF EXISTS wv;
+-- 2.2. 再次执行删除以验证幂等性
+DROP TABLE IF EXISTS wv;
+-- 2.3. 检查删除结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_072;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER TABLE 为可写视图新增列的兼容行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_073;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_073;
+<<NULL;
+USE wv_case_073;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER TABLE 为可写视图新增列的兼容行为
+ALTER TABLE wv ADD COLUMN pressure DOUBLE FIELD;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_073;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER VIEW 为可写视图新增列
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_074;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_074;
+<<NULL;
+USE wv_case_074;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER VIEW 为可写视图新增列
+ALTER VIEW wv ADD COLUMN pressure DOUBLE FIELD;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_074;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER TABLE 重命名视图的兼容行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_075;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_075;
+<<NULL;
+USE wv_case_075;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER TABLE 重命名视图的兼容行为
+ALTER TABLE wv RENAME TO wv_new;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+DESC base_table DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_075;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER VIEW 重命名可写视图
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_076;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_076;
+<<NULL;
+USE wv_case_076;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER VIEW 重命名可写视图
+ALTER VIEW wv RENAME TO wv_new;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+DESC base_table DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_076;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER TABLE 重命名视图列的兼容行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_077;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_077;
+<<NULL;
+USE wv_case_077;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER TABLE 重命名视图列的兼容行为
+ALTER TABLE wv RENAME COLUMN temperature TO temp_new;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_077;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER VIEW 重命名视图列
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_078;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_078;
+<<NULL;
+USE wv_case_078;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER VIEW 重命名视图列
+ALTER VIEW wv RENAME COLUMN temperature TO temp_new;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_078;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER TABLE 删除视图列的兼容行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_079;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_079;
+<<NULL;
+USE wv_case_079;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER TABLE 删除视图列的兼容行为
+ALTER TABLE wv DROP COLUMN humidity;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_079;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER VIEW 删除视图列
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_080;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_080;
+<<NULL;
+USE wv_case_080;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER VIEW 删除视图列
+ALTER VIEW wv DROP COLUMN humidity;
+-- 2.2. 核对操作结果
+DESC base_table DETAILS;
+DESC wv DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_080;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER TABLE 修改视图属性的兼容行为
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_081;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_081;
+<<NULL;
+USE wv_case_081;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER TABLE 修改视图属性的兼容行为
+ALTER TABLE wv SET PROPERTIES ttl=36000;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_081;
+<<NULL;
+
+-- 可写视图 Writable View：验证 ALTER VIEW 修改视图属性
+connect root/TimechoDB@2021;
+
+-- 0. 清理残留测试资源
+DROP DATABASE IF EXISTS wv_case_082;
+<<NULL;
+-- 1. 准备测试环境
+-- 1.1. 创建测试数据库并切换上下文
+CREATE DATABASE wv_case_082;
+<<NULL;
+USE wv_case_082;
+<<NULL;
+-- 1.2. 创建源表
+CREATE TABLE base_table (station STRING TAG, device STRING TAG, region STRING TAG, model STRING ATTRIBUTE, temperature DOUBLE FIELD, humidity DOUBLE FIELD) COMMENT 'source table' WITH (ttl=default);
+CREATE WRITABLE VIEW wv AS SELECT * FROM base_table WITH (schema_cascade=true);
+-- 2. 验证目标功能
+-- 2.1. 验证 ALTER VIEW 修改视图属性
+ALTER VIEW wv SET PROPERTIES ttl=36000;
+-- 2.2. 核对操作结果
+SHOW TABLES DETAILS;
+-- 3.1. 删除测试数据库
+DROP DATABASE wv_case_082;
+<<NULL;
+

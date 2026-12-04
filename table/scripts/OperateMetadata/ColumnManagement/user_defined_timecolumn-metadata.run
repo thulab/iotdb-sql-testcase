@@ -1,0 +1,56 @@
+// 自定义时间列：创建、校验与变更
+// 覆盖默认时间列、自定义命名、时间列位置、类型与数量限制、保留名冲突及删除时间列。
+// 标识符大小写不敏感，名称可包含特殊字符（如 ~!"%`）。
+// 数据库名含特殊字符或中文时需使用双引号；表名最外层双引号不会成为实际名称的一部分。
+
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的测试数据库
+drop database test_db;
+<<NULL;
+
+-- 2. 准备测试数据库
+create database test_db;
+use test_db;
+
+-- 3. 基础定义：未指定时间列时使用默认行为
+CREATE TABLE table_default (region STRING TAG, temperature FLOAT FIELD);
+describe table_default;
+
+-- 4. 基础定义：自定义时间列名称
+CREATE TABLE table_custom (region STRING TAG, d_datetime TIMESTAMP TIME, temperature FLOAT FIELD);
+describe table_custom;
+
+-- 5. 基础定义：时间列位于字段定义末尾
+CREATE TABLE table_time_last (region STRING TAG, temperature FLOAT FIELD, record_time TIMESTAMP TIME);
+describe table_time_last;
+
+-- 6. ALTER变更：添加第二个时间列时应报错
+CREATE TABLE table_time_alter (region STRING TAG, temperature FLOAT FIELD, record_time TIMESTAMP TIME);
+describe table_time_alter;
+alter table table_time_alter add column d_datetime TIMESTAMP TIME;
+<<SQLSTATE;
+describe table_time_alter;
+
+-- 7. ALTER变更：删除TIME类别的列时应报错
+CREATE TABLE table_time_del (region STRING TAG, temperature FLOAT FIELD, record_time TIMESTAMP TIME);
+describe table_time_del;
+alter table table_time_del drop column record_time;
+<<SQLSTATE;
+
+-- 8. 非法定义：时间列类型不是TIMESTAMP时应报错
+CREATE TABLE table_error_type (time_test INT64 TIME, temperature FLOAT FIELD);
+<<SQLSTATE;
+
+-- 9. 非法定义：建表时定义多个时间列应报错
+CREATE TABLE table_multi_time (time1 TIMESTAMP TIME, time2 TIMESTAMP TIME, temp FLOAT FIELD);
+<<SQLSTATE;
+
+-- 10. 非法定义：使用保留名称time作为普通字段名应报错
+CREATE TABLE table_name_conflict (time INT32 FIELD, temperature FLOAT FIELD);
+<<SQLSTATE;
+
+-- 11. 收尾清理：删除测试数据库
+drop database test_db;
+<<NULL;

@@ -1,0 +1,101 @@
+// 表数据：系统只读状态下的读写行为
+
+-- 1. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 2. 清理测试数据库
+ drop database test_db;
+<<NULL;
+
+-- 3. 创建测试数据库
+create database test_db;
+
+-- 4. 切换到测试数据库
+use test_db;
+
+-- 5. 创建包含中文标识符、属性和字段的测试表
+create table device_type_0
+(
+    "地区" STRING TAG,
+    "厂号" STRING TAG,
+    "设备号" STRING TAG,
+    "型号" STRING ATTRIBUTE,
+    "维修周期" STRING ATTRIBUTE,
+    "温度" FLOAT FIELD
+);
+
+-- 6. 写入北京地区时间戳为1的数据
+INSERT INTO device_type_0(time, "地区", "厂号","设备号", "型号", "维修周期","温度" ) values(1, 'beiijing', '1000','1','1','1',18.8);
+
+-- 7. 写入河北地区时间戳为1的数据
+INSERT INTO device_type_0(time, "地区", "厂号","设备号", "型号", "维修周期","温度" ) values(1, 'hebei', '2000','7','2','5',19.9);
+
+-- 8. 写入上海地区时间戳为1的数据
+INSERT INTO device_type_0(time, "地区", "厂号","设备号", "型号", "维修周期" ,"温度") values(1, 'shanghai', '3000','3','1','15',20.1);
+
+-- 9. 写入北京地区时间戳为2的数据
+INSERT INTO device_type_0(time, "地区", "厂号","设备号", "型号", "维修周期" ,"温度") values(2, 'beiijing', '1001','1','2','3',22.2);
+
+-- 10. 写入河北地区时间戳为2的数据
+INSERT INTO device_type_0(time, "地区", "厂号","设备号", "型号", "维修周期" ,"温度") values(2, 'hebei', '2000','7','2','5',20.2);
+
+-- 11. 写入上海地区时间戳为2的数据
+INSERT INTO device_type_0(time, "地区", "厂号","设备号", "型号", "维修周期" ,"温度") values(2, 'shanghai', '3010','3','1','15',19.9);
+
+-- 12. 将系统切换为只读状态
+set system to readonly;
+
+-- 13. 验证只读状态下可以查看表列表
+show tables;
+
+-- 14. 验证只读状态下可以查看表结构
+desc device_type_0;
+
+-- 15. 验证只读状态下可以查询明细数据
+select "地区", "厂号", "设备号", "型号", "维修周期", "温度" from device_type_0 order by time, "地区";
+
+-- 16. 验证只读状态下拒绝写入数据，预期返回SQLSTATE
+INSERT INTO device_type_0(time, "地区", "厂号", "设备号", "型号", "维修周期", "温度") values(20, 'shanghai20', '9010','32','21','115',119.9);
+<<SQLSTATE;
+
+-- 17. 验证只读状态下可以按地区聚合查询
+select "地区" as device_id, count("温度") from device_type_0 group by "地区" order by "地区";
+
+-- 18. 将系统恢复为运行状态
+set system to running;
+
+-- 19. 验证运行状态下可以查看表列表
+show tables;
+
+-- 20. 验证运行状态下可以查看表结构
+desc device_type_0;
+-- 21. 验证恢复运行后原有明细数据可查询
+select "地区", "厂号", "设备号", "型号", "维修周期", "温度" from device_type_0 order by time, "地区";
+
+-- 22. 验证恢复运行后可以按地区聚合查询
+select "地区" as device_id, count("温度") from device_type_0 group by "地区" order by "地区";
+
+-- 23. 验证运行状态下可以成功写入新数据
+INSERT INTO device_type_0(time, "地区", "厂号", "设备号", "型号", "维修周期", "温度") values(20, 'shanghai20', '9010','32','21','115',119.9);
+
+-- 24. 再次将系统切换为只读状态
+set system to readonly;
+
+-- 25. 验证再次只读后可以查看表列表
+show tables;
+
+-- 26. 验证再次只读后可以查看表结构
+desc device_type_0;
+
+-- 27. 验证再次只读后可查询包含新增记录的明细数据
+select "地区", "厂号", "设备号", "型号", "维修周期", "温度" from device_type_0 order by time, "地区";
+
+-- 28. 验证再次只读后按地区聚合结果包含新增记录
+select "地区" as device_id, count("温度") from device_type_0 group by "地区" order by "地区";
+
+-- 29. 将系统恢复为运行状态，避免影响后续用例
+set system to running;
+
+-- 30. 删除测试数据库，清理用例数据
+ drop database test_db;
+<<NULL;

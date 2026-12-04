@@ -1,0 +1,205 @@
+-- 刷盘后删除与存储回归场景
+-- DELETE FROM 的 Time、Tag 与 Attribute 条件测试
+connect root/TimechoDB@2021;
+-- 0. 清理数据库
+drop database delete_from_where_test_db;
+<<NULL;
+
+-- 1. 创建数据库并指定数据库
+create database delete_from_where_test_db;
+use delete_from_where_test_db;
+
+-- 2. 创建表
+create table sensor_data
+(
+    device_id STRING TAG,
+    site STRING TAG,
+    color STRING ATTRIBUTE,
+    size STRING ATTRIBUTE,
+    zone STRING ATTRIBUTE,
+    temp DOUBLE FIELD,
+    status STRING FIELD
+);
+
+-- 3. 插入数据
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd1', 'north', 'red',   'small',  'A', 11.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd1', 'north', 'red',   'small',  'A', 12.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd1', 'north', 'red',   'small',  'A', 13.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd1', 'north', 'red',   'small',  'A', 14.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd2', 'north', 'red',   'large',  'B', 21.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd2', 'north', 'red',   'large',  'B', 22.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd2', 'north', 'red',   'large',  'B', 23.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd2', 'north', 'red',   'large',  'B', 24.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd3', 'south', 'blue',  'small',  null, 31.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd3', 'south', 'blue',  'small',  null, 32.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd3', 'south', 'blue',  'small',  null, 33.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd3', 'south', 'blue',  'small',  null, 34.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd4', 'north', 'blue',  'small',  'A', 41.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd4', 'north', 'blue',  'small',  'A', 42.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd4', 'north', 'blue',  'small',  'A', 43.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd4', 'north', 'blue',  'small',  'A', 44.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd5', 'south', null,    'large',  'C', 51.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd5', 'south', null,    'large',  'C', 52.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd5', 'south', null,    'large',  'C', 53.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd5', 'south', null,    'large',  'C', 54.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd6', 'east',  'white', 'medium', 'D', 61.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd6', 'east',  'white', 'medium', 'D', 62.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd6', 'east',  'white', 'medium', 'D', 63.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd6', 'east',  'white', 'medium', 'D', 64.0, 'ok');
+
+-- 4. 先执行 flush，再删除 TsFile 数据：删除 d3/d4 在时间 1 至 3 的数据，预期剩余 18 行
+flush;
+delete from sensor_data where color = 'blue' and time <= 3;
+select count(*) as remaining_after_flushed_delete from sensor_data;
+select * from sensor_data order by device_id, time;
+
+-- 5. 删除表，然后重新创建同名的表，插入数据
+drop table sensor_data;
+create table sensor_data(device_id STRING TAG, color STRING ATTRIBUTE, value INT32 FIELD);
+insert into sensor_data(time,device_id,color,value) values (1,'d1','red',1);
+insert into sensor_data(time,device_id,color,value) values (2,'d1','red',2);
+insert into sensor_data(time,device_id,color,value) values (3,'d1','red',3);
+insert into sensor_data(time,device_id,color,value) values (4,'d1','red',4);
+insert into sensor_data(time,device_id,color,value) values (1,'d2','blue',5);
+select count(*) as before_count from sensor_data;
+select * from sensor_data order by device_id, time;
+
+-- 6. 删除数据后再执行 flush
+delete from sensor_data where color = 'red' AND time = 2;
+select count(*) as after_count from sensor_data;
+flush;
+select count(*) as after_flush_count from sensor_data;
+select * from sensor_data order by device_id, time;
+
+-- 7. 删除表，然后重新创建同名的表，插入数据
+drop table sensor_data;
+create table sensor_data
+(
+    device_id STRING TAG,
+    site STRING TAG,
+    color STRING ATTRIBUTE,
+    size STRING ATTRIBUTE,
+    zone STRING ATTRIBUTE,
+    temp DOUBLE FIELD,
+    status STRING FIELD
+);
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd1', 'north', 'red',   'small',  'A', 11.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd1', 'north', 'red',   'small',  'A', 12.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd1', 'north', 'red',   'small',  'A', 13.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd1', 'north', 'red',   'small',  'A', 14.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd2', 'north', 'red',   'large',  'B', 21.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd2', 'north', 'red',   'large',  'B', 22.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd2', 'north', 'red',   'large',  'B', 23.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd2', 'north', 'red',   'large',  'B', 24.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd3', 'south', 'blue',  'small',  null, 31.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd3', 'south', 'blue',  'small',  null, 32.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd3', 'south', 'blue',  'small',  null, 33.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd3', 'south', 'blue',  'small',  null, 34.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd4', 'north', 'blue',  'small',  'A', 41.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd4', 'north', 'blue',  'small',  'A', 42.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd4', 'north', 'blue',  'small',  'A', 43.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd4', 'north', 'blue',  'small',  'A', 44.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd5', 'south', null,    'large',  'C', 51.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd5', 'south', null,    'large',  'C', 52.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd5', 'south', null,    'large',  'C', 53.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd5', 'south', null,    'large',  'C', 54.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd6', 'east',  'white', 'medium', 'D', 61.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd6', 'east',  'white', 'medium', 'D', 62.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd6', 'east',  'white', 'medium', 'D', 63.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd6', 'east',  'white', 'medium', 'D', 64.0, 'ok');
+select count(*) as befor_time_only from sensor_data;
+
+-- 8. 仅按 Time 删除历史数据：预期剩余 12 行
+delete from sensor_data where time >= 2 and time <= 3;
+select count(*) as remaining_after_time_only from sensor_data;
+
+-- 9. 删除表，然后重新创建同名的表，插入数据
+drop table sensor_data;
+create table sensor_data
+(
+    device_id STRING TAG,
+    site STRING TAG,
+    color STRING ATTRIBUTE,
+    size STRING ATTRIBUTE,
+    zone STRING ATTRIBUTE,
+    temp DOUBLE FIELD,
+    status STRING FIELD
+);
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd1', 'north', 'red',   'small',  'A', 11.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd1', 'north', 'red',   'small',  'A', 12.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd1', 'north', 'red',   'small',  'A', 13.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd1', 'north', 'red',   'small',  'A', 14.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd2', 'north', 'red',   'large',  'B', 21.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd2', 'north', 'red',   'large',  'B', 22.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd2', 'north', 'red',   'large',  'B', 23.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd2', 'north', 'red',   'large',  'B', 24.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd3', 'south', 'blue',  'small',  null, 31.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd3', 'south', 'blue',  'small',  null, 32.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd3', 'south', 'blue',  'small',  null, 33.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd3', 'south', 'blue',  'small',  null, 34.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd4', 'north', 'blue',  'small',  'A', 41.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd4', 'north', 'blue',  'small',  'A', 42.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd4', 'north', 'blue',  'small',  'A', 43.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd4', 'north', 'blue',  'small',  'A', 44.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd5', 'south', null,    'large',  'C', 51.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd5', 'south', null,    'large',  'C', 52.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd5', 'south', null,    'large',  'C', 53.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd5', 'south', null,    'large',  'C', 54.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd6', 'east',  'white', 'medium', 'D', 61.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd6', 'east',  'white', 'medium', 'D', 62.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd6', 'east',  'white', 'medium', 'D', 63.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd6', 'east',  'white', 'medium', 'D', 64.0, 'ok');
+select count(*) as before_tag_time from sensor_data;
+
+-- 10. 按 Tag 和 Time 删除历史数据：删除 d1/d2/d4 在时间 1 的数据，预期剩余 21 行
+delete from sensor_data where site = 'north' and time = 1;
+select count(*) as remaining_after_tag_time from sensor_data;
+
+-- 11. 删除表，然后重新创建同名的表，插入数据
+drop table sensor_data;
+create table sensor_data
+(
+    device_id STRING TAG,
+    site STRING TAG,
+    color STRING ATTRIBUTE,
+    size STRING ATTRIBUTE,
+    zone STRING ATTRIBUTE,
+    temp DOUBLE FIELD,
+    status STRING FIELD
+);
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd1', 'north', 'red',   'small',  'A', 11.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd1', 'north', 'red',   'small',  'A', 12.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd1', 'north', 'red',   'small',  'A', 13.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd1', 'north', 'red',   'small',  'A', 14.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd2', 'north', 'red',   'large',  'B', 21.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd2', 'north', 'red',   'large',  'B', 22.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd2', 'north', 'red',   'large',  'B', 23.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd2', 'north', 'red',   'large',  'B', 24.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd3', 'south', 'blue',  'small',  null, 31.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd3', 'south', 'blue',  'small',  null, 32.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd3', 'south', 'blue',  'small',  null, 33.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd3', 'south', 'blue',  'small',  null, 34.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd4', 'north', 'blue',  'small',  'A', 41.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd4', 'north', 'blue',  'small',  'A', 42.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd4', 'north', 'blue',  'small',  'A', 43.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd4', 'north', 'blue',  'small',  'A', 44.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd5', 'south', null,    'large',  'C', 51.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd5', 'south', null,    'large',  'C', 52.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd5', 'south', null,    'large',  'C', 53.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd5', 'south', null,    'large',  'C', 54.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(1, 'd6', 'east',  'white', 'medium', 'D', 61.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(2, 'd6', 'east',  'white', 'medium', 'D', 62.0, 'ok');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(3, 'd6', 'east',  'white', 'medium', 'D', 63.0, 'warn');
+insert into sensor_data(time, device_id, site, color, size, zone, temp, status) values(4, 'd6', 'east',  'white', 'medium', 'D', 64.0, 'ok');
+select count(*) as before_delete_result from sensor_data;
+
+-- 12. 重复执行相同的 Attribute 删除具有幂等性，预期剩余 16 行
+delete from sensor_data where color = 'red';
+delete from sensor_data where color = 'red';
+select count(*) as remaining_after_repeated_delete from sensor_data;
+
+
+-- 13. 清理本用例创建的数据库。
+connect root/TimechoDB@2021;
+drop database delete_from_where_test_db;
+<<NULL;

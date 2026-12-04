@@ -1,0 +1,28 @@
+// 自定义时间列：数据写入顺序校验
+// 覆盖按表字段物理顺序正确写入，以及字段顺序或数据类型不匹配时的错误处理。
+// 标识符大小写不敏感，名称可包含特殊字符（如 ~!"%`）。
+// 数据库名含特殊字符或中文时需使用双引号；表名最外层双引号不会成为实际名称的一部分。
+
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的测试数据库
+drop database test_db;
+<<NULL;
+
+-- 2. 准备测试数据库
+create database test_db;
+use test_db;
+
+-- 3. 正向场景：按字段物理顺序写入
+CREATE TABLE write_test (region STRING TAG, d_time TIMESTAMP TIME, temp FLOAT FIELD);
+INSERT INTO write_test VALUES ('Shanghai', 2000, 30.0);
+SELECT * FROM write_test;
+
+-- 4. 异常场景：字段顺序及数据类型不匹配时应报错
+INSERT INTO write_test VALUES (2000, 'Shanghai', 30.0);
+<<SQLSTATE;
+
+-- 5. 收尾清理：删除测试数据库
+drop database test_db;
+<<NULL;

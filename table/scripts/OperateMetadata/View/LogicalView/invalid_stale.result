@@ -1,0 +1,102 @@
+
+-- [1]10:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]11:create database logical_view_core_db
+STRICT{
+PASS
+}
+
+-- [1]12:use logical_view_core_db
+STRICT{
+PASS
+}
+
+-- [1]16:create table table1 (   device_id STRING TAG,   region STRING ATTRIBUTE,   s1 INT32 FIELD,   s2 DOUBLE FIELD )
+STRICT{
+PASS
+}
+
+-- [1]24:create table table2 (   device_id STRING TAG,   region STRING ATTRIBUTE,   s1 INT32 FIELD,   s2 DOUBLE FIELD )
+STRICT{
+PASS
+}
+
+-- [1]33:insert into table1(time, device_id, region, s1, s2) values (1, 'd1', 'north', 1, 1.5), (2, 'd1', 'north', 2, 2.5), (3, 'd2', 'south', 3, 3.5)
+STRICT{
+0
+}
+Elapsed Time: 0.0.205
+
+-- [1]37:insert into table2(time, device_id, region, s1, s2) values (1, 'd3', 'east', 10, 10.5), (2, 'd3', 'east', 20, 20.5)
+STRICT{
+0
+}
+Elapsed Time: 0.0.5
+
+-- [1]40:create view a as select * from table1
+STRICT{
+PASS
+}
+
+-- [1]41:create view b as select * from a
+STRICT{
+PASS
+}
+
+-- [1]43:create or replace view a as select * from b
+STRICT{
+SQLSTATE : 701: Failed analyzing stored view 'b': Statement would create a recursive view
+}
+
+-- [1]47:show create view table2
+STRICT{
+SQLSTATE : 701: The table table2 is a base table, does not support show create view.
+}
+
+-- [1]50:show create view information_schema.tables
+STRICT{
+SQLSTATE : 701: The system view does not support show create.
+}
+
+-- [1]53:show create table information_schema.tables
+STRICT{
+SQLSTATE : 701: The system view does not support show create.
+}
+
+-- [1]57:create view lv_src as select time, s1 from table2
+STRICT{
+PASS
+}
+
+-- [1]60:create view lv_outer as select time, s1 from lv_src
+STRICT{
+PASS
+}
+
+-- [1]63:create or replace view lv_src as select time, s2 from table2
+STRICT{
+PASS
+}
+
+-- [1]66:select * from lv_outer
+STRICT{
+SQLSTATE : 701: Failed analyzing stored view 'lv_outer': org.apache.iotdb.commons.exception.IoTDBException: Column 's1' cannot be resolved
+}
+
+-- [1]70:create view lv_broken_drop as select time, s1 from table1
+STRICT{
+PASS
+}
+
+-- [1]73:drop table table1
+STRICT{
+PASS
+}
+
+-- [1]75:select * from lv_broken_drop
+STRICT{
+SQLSTATE : 701: Failed analyzing stored view 'lv_broken_drop': org.apache.iotdb.commons.exception.table.TableNotExistsException: Table 'logical_view_core_db.table1' does not exist.
+}

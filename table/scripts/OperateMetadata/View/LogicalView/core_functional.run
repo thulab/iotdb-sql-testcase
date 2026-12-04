@@ -1,0 +1,74 @@
+// 逻辑视图：创建、查看、替换及嵌套查询
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理旧数据库并检查清理结果
+set sql_dialect=table;
+<<NULL;
+drop database logical_view_core_db;
+<<NULL;
+
+-- 1. 创建表模型数据库和基础数据
+set sql_dialect=table;
+create database logical_view_core_db;
+use logical_view_core_db;
+
+create table table1
+(
+  device_id STRING TAG,
+  region STRING ATTRIBUTE,
+  s1 INT32 FIELD,
+  s2 DOUBLE FIELD
+);
+
+insert into table1(time, device_id, region, s1, s2) values
+(1, 'd1', 'north', 1, 1.5),
+(2, 'd1', 'north', 2, 2.5),
+(3, 'd2', 'south', 3, 3.5);
+
+-- 2. 创建基础视图并检查定义、结构、数据和元数据
+create view lv_base as
+select time, device_id, s1, s2 from table1;
+
+show create view lv_base;
+show create table lv_base;
+describe lv_base;
+select * from lv_base order by time;
+show tables details from logical_view_core_db;
+select * from information_schema.views;
+
+-- 3. 替换视图定义并验证更新后的查询结果
+create view lv_replace as
+select time, s1 from table1;
+
+create or replace view lv_replace as
+select time, s1 + 10 as s1_plus_10 from table1;
+
+select * from lv_replace order by time;
+
+-- 4. 创建嵌套视图并验证逐层查询
+create view lv_l1 as
+select time, s1 + 1 as s1_new from table1;
+
+create view lv_l2 as
+select time, s1_new + 1 as s1_new2 from lv_l1;
+
+select * from lv_l2 order by time;
+
+
+-- 4. 清理测试数据库并检查清理结果
+connect root/TimechoDB@2021;
+
+-- 5. 清理本用例创建的视图元数据
+set sql_dialect=table;
+<<NULL;
+drop view if exists logical_view_core_db.lv_base;
+<<NULL;
+drop view if exists logical_view_core_db.lv_replace;
+<<NULL;
+drop view if exists logical_view_core_db.lv_l1;
+<<NULL;
+drop view if exists logical_view_core_db.lv_l2;
+<<NULL;
+drop database logical_view_core_db;
+<<NULL;

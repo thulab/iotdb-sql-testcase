@@ -1,0 +1,159 @@
+
+-- [1]14:create database test_db
+STRICT{
+PASS
+}
+
+-- [1]15:use test_db
+STRICT{
+PASS
+}
+
+-- [1]19:CREATE TABLE query_test (region STRING TAG, d_time TIMESTAMP TIME, value FLOAT FIELD)
+STRICT{
+PASS
+}
+
+-- [1]20:INSERT INTO query_test VALUES ('Beijing', 1000, 25.5)
+STRICT{
+0
+}
+Elapsed Time: 0.0.178
+
+-- [1]21:SELECT last(value) FROM query_test
+STRICT{
+_col0(FLOAT)      |
+------------------
+25.5              |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]24:INSERT INTO query_test VALUES ('Beijing', 2000, 25.5)
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]25:SELECT last(value, d_time) FROM query_test
+STRICT{
+_col0(FLOAT)      |
+------------------
+25.5              |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]28:CREATE TABLE write_test_0 (region STRING TAG, d_time TIMESTAMP TIME, temp FLOAT FIELD)
+STRICT{
+PASS
+}
+
+-- [1]29:CREATE TABLE write_test_1 (region STRING TAG, temp FLOAT FIELD)
+STRICT{
+PASS
+}
+
+-- [1]30:INSERT INTO write_test_0 VALUES ('Shanghai', 2000, 30.0)
+STRICT{
+0
+}
+Elapsed Time: 0.0.30
+
+-- [1]31:INSERT INTO write_test_1 VALUES (2000, 'Shanghai', 30.0)
+STRICT{
+0
+}
+Elapsed Time: 0.0.16
+
+-- [1]31:select * from write_test_1 union select * from write_test_0
+STRICT{
+SQLSTATE : 701: column 1 in UNION query has incompatible types: TIMESTAMP, STRING
+}
+
+-- [1]33:select time,region,temp from write_test_1 union select d_time,region,temp from write_test_0
+STRICT{
+time(TIMESTAMP)      |region(STRING)      |temp(FLOAT)      |
+----------------------------------------------------------
+1970-01-01T08:00:02.0|Shanghai            |30.0             |
+00+08:00             |                    |                 |
+总数目：1
+}
+Elapsed Time: 0.0.10
+
+-- [1]37:CREATE TABLE table1 (region STRING TAG, value FLOAT FIELD, s1 FLOAT FIELD, s2 FLOAT FIELD)
+STRICT{
+PASS
+}
+
+-- [1]38:CREATE TABLE table2 (region STRING TAG, value FLOAT FIELD, s1 FLOAT FIELD, s2 FLOAT FIELD)
+STRICT{
+PASS
+}
+
+-- [1]39:INSERT INTO table1 VALUES (2000, 'Shanghai', 30.0, 30.0, 30.0)
+STRICT{
+0
+}
+Elapsed Time: 0.0.5
+
+-- [1]40:INSERT INTO table1 VALUES (3000, 'Beijing', 40.0, 40.0, 40.0)
+STRICT{
+0
+}
+Elapsed Time: 0.0.7
+
+-- [1]41:INSERT INTO table2 VALUES (2000, 'Shanghai', 30.0, 30.0, 30.0)
+STRICT{
+0
+}
+Elapsed Time: 0.0.4
+
+-- [1]42:INSERT INTO table2 VALUES (3000, 'Beijing', 40.0, 40.0, 40.0)
+STRICT{
+0
+}
+Elapsed Time: 0.0.4
+
+-- [1]43:SELECT table1.s1, table1.s2,table2.s1, table2.s2  FROM table1 LEFT JOIN table2 ON table1.time = table2.time
+STRICT{
+s1(FLOAT)      |s2(FLOAT)      |s1(FLOAT)      |s2(FLOAT)      |
+------------------------------------------------------------
+30.0           |30.0           |30.0           |30.0           |
+------------------------------------------------------------
+40.0           |40.0           |40.0           |40.0           |
+总数目：2
+}
+Elapsed Time: 0.0.10
+
+-- [1]43:select last(s1) from (SELECT table1.s1, table1.s2,table2.s1, table2.s2  FROM table1 LEFT JOIN table2 ON table1.time = table2.time)
+STRICT{
+SQLSTATE : 701: Missing valid time column. The table must contain either a column with the TIME category or at least one TIMESTAMP column.
+}
+
+-- [1]46:SELECT table1.time, table1.s1 as t1, table1.s2 as t2,table2.s1 as t3, table2.s2 as t4 FROM table1 LEFT JOIN table2 ON table1.time = table2.time
+STRICT{
+time(TIMESTAMP)      |t1(FLOAT)      |t2(FLOAT)      |t3(FLOAT)      |t4(FLOAT)      |
+---------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|30.0           |30.0           |30.0           |30.0           |
+00+08:00             |               |               |               |               |
+---------------------------------------------------------------------------------
+1970-01-01T08:00:03.0|40.0           |40.0           |40.0           |40.0           |
+00+08:00             |               |               |               |               |
+总数目：2
+}
+Elapsed Time: 0.0.10
+
+-- [1]46:select last(t1) from (SELECT table1.time, table1.s1 as t1, table1.s2 as t2,table2.s1 as t3, table2.s2 as t4 FROM table1 LEFT JOIN table2 ON table1.time = table2.time)
+STRICT{
+_col0(FLOAT)      |
+------------------
+40.0              |
+总数目：1
+}
+Elapsed Time: 0.0.12
+
+-- [1]50:SELECT last(view_definition) FROM information_schema.views
+STRICT{
+SQLSTATE : 701: Missing valid time column. The table must contain either a column with the TIME category or at least one TIMESTAMP column.
+}

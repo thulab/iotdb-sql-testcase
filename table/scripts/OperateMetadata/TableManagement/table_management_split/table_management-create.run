@@ -1,0 +1,54 @@
+//表管理：创建表
+
+-- 连接数据库
+connect root/TimechoDB@2021;
+-- 0. 清理测试数据库
+drop database if exists db1;
+<<NULL;
+drop database if exists db2;
+<<NULL;
+drop database if exists db3;
+<<NULL;
+
+-- 1. 创建数据库
+create database db1;
+create database db2;
+
+-- 2. 创建表并检查 IF NOT EXISTS 与 TTL
+create table db1.t_1();
+create table db1.t_3_2() with (TTL=10086000);
+use db1;
+create table t_2();
+create table if not exists t_2();
+create table t_3() with (TTL=DEFAULT);
+
+-- 3. 创建特殊字符列名及不同列类型
+create table t_4("~!?`%" TAG, "%~!?`" ATTRIBUTE, "?%~!`" INT32);
+create table t_5("+-*/\" TAG,"+-*\/" attribute, "-+*/\" DOUBLE);
+create table t_6(".,:?|" TAG,".,!:|?" attribute, ".,|:?" BOOLEAN);
+create table t_7("a""b" TAG,"ab""bc" attribute, "abc""bcd" INT64);
+create table t_8("""" TAG,"""""" attribute, """""""" int32);
+
+-- 4. 验证 time 列定义的非法类型
+create table t_9(time int32);
+<<SQLSTATE;
+create table t_10(time TAG);
+<<SQLSTATE;
+create table t_11(time attribute);
+<<SQLSTATE;
+
+-- 5. 验证中文列名与显式引号
+create table t_12(中文 TAG);
+<<SQLSTATE;
+create table t_13("中文" TAG);
+create table t_14(中文 ATTRIBUTE);
+<<SQLSTATE;
+create table t_15("中文" ATTRIBUTE);
+create table t_16(中文 int32);
+<<SQLSTATE;
+create table t_17("中文" int32);
+
+-- 6. 清理测试数据库
+drop database if exists db1;
+drop database if exists db2;
+drop database if exists db3;
