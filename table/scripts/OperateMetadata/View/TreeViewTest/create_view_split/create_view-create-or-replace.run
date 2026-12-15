@@ -1,0 +1,161 @@
+connect root/TimechoDB@2021;
+// create or replace, v1 is not exist
+// 场景说明：验证视图不存在、字段类型变更、增列及源数据变化时的 CREATE OR REPLACE 行为。
+// 独立运行初始化：清理并重建本用例所需对象。
+// 执行顺序：步骤1：初始化隔离测试对象；步骤2：检查不存在视图时的错误；步骤3：建表模型数据库并创建或替换视图；步骤4：查询字段类型和新增列；步骤5：修改树模型源时序；步骤6：回到表模型检查视图变化；步骤7：执行结束后清理本用例创建的数据库和测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.shanghai.region_num
+create timeseries root.db.shanghai.region_num int32;
+-- 4. 向 root.db.shanghai 写入测试数据
+insert into root.db.shanghai(time,region_num) values(1,1);
+-- 5. 切换到表模型方言
+set sql_dialect=table;
+-- 6. 清理数据库 db
+drop database db;<<NULL;
+-- 7. 创建视图 v1
+create view v1(province STRING TAG ) AS root.db.**;<<SQLSTATE;
+-- 8. 切换到表模型方言
+set sql_dialect=table;
+-- 9. 清理数据库 db
+drop database db;<<NULL;
+-- 10. 创建数据库 db
+create database db;
+-- 11. 切换到数据库 db
+use db;
+-- 12. 创建或替换视图 v1
+create or replace view v1(province STRING TAG,region_num blob ) AS root.db.**;
+-- 13. 查看视图 v1 的定义
+show create view v1;
+-- 14. 创建或替换视图 v1
+create or replace view v1(province STRING TAG,region_num blob ) AS root.db.**;
+-- 15. 查看视图 v1 的定义
+show create view v1;
+-- 16. 创建或替换视图 v1
+create or replace view v1(province STRING TAG,region_num text) AS root.db.**;
+-- 17. 查看视图 v1 的定义
+show create view v1;
+-- 18. 查询 v1 并验证结果
+select time,province,region_num from v1 order by time,province,region_num;
+-- 19. 创建或替换视图 v1
+create or replace view v1(province STRING TAG,region_num text,add_new_column int32) AS root.db.**;
+-- 20. 查看视图 v1 的定义
+show create view v1;
+-- 21. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num;
+-- 22. 切换到树模型方言
+set sql_dialect=tree;
+-- 23. 创建时序 root.db.hebei.add_new_column
+create timeseries root.db.hebei.add_new_column  datatype=text;
+-- 24. 向 root.db.hebei 写入测试数据
+insert into root.db.hebei(time,add_new_column)values (10,'So near, so beautiful — spend your weekend in Hebei!');
+-- 25. 刷新缓冲数据
+flush;
+-- 26. 查询 root.db.hebei 并验证结果
+select region_num,add_new_column from root.db.hebei;
+-- 27. 切换到表模型方言
+set sql_dialect=table;
+-- 28. 切换到数据库 db
+use db;
+-- 29. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num;
+-- 30. 查询 v1 并验证结果
+select time,province,region_num from v1 order by time,province,region_num;
+-- 31. 切换到树模型方言
+set sql_dialect=tree;
+-- 32. 创建时序 root.db.zhejiang.add_new_column
+create timeseries root.db.zhejiang.add_new_column  datatype=text;
+-- 33. 向 root.db.zhejiang 写入测试数据
+insert into root.db.zhejiang(time,add_new_column)values (11,'The Heavenly Terrace soars forty-eight thousand zhang high!');
+-- 34. 刷新缓冲数据
+flush;
+-- 35. 切换到表模型方言
+set sql_dialect=table;
+-- 36. 切换到数据库 db
+use db;
+-- 37. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num;
+-- 38. 切换到树模型方言
+set sql_dialect=tree;
+-- 39. 创建时序 root.db.xinjiang.add_new_column
+create timeseries root.db.xinjiang.add_new_column  datatype=int32;
+-- 40. 向 root.db.xinjiang 写入测试数据
+insert into root.db.xinjiang(time,add_new_column)values (12,6667);
+-- 41. 刷新缓冲数据
+flush;
+-- 42. 切换到表模型方言
+set sql_dialect=table;
+-- 43. 切换到数据库 db
+use db;
+-- 44. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num;
+-- 45. 查看视图 v1 的定义
+show create view v1;
+-- 46. 切换到树模型方言
+set sql_dialect=tree;
+-- 47. 创建时序 root.db.shandong.add_new_column
+create timeseries root.db.shandong.add_new_column  datatype=int32;
+-- 48. 向 root.db.shandong 写入测试数据
+insert into root.db.shandong(time,add_new_column)values (12,7788);
+-- 49. 刷新缓冲数据
+flush;
+-- 50. 切换到表模型方言
+set sql_dialect=table;
+-- 51. 切换到数据库 db
+use db;
+-- 52. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num,add_new_column;
+-- 53. 查看视图 v1 的定义
+show create view v1;
+-- 54. 切换到树模型方言
+set sql_dialect=tree;
+-- 55. 创建时序 root.db.shandong.add_new_column_3
+create timeseries root.db.shandong.add_new_column_3  datatype=int32;
+-- 56. 向 root.db.shandong 写入测试数据
+insert into root.db.shandong(time,add_new_column_3)values (1000,9911);
+-- 57. 刷新缓冲数据
+flush;
+-- 58. 切换到表模型方言
+set sql_dialect=table;
+-- 59. 切换到数据库 db
+use db;
+-- 60. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num,add_new_column;
+-- 61. 查看视图 v1 的定义
+show create view v1;
+-- 62. 创建或替换视图 v1
+create or replace view v1(province STRING TAG,region_num text,add_new_column int32) AS root.db.**;
+-- 63. 查看视图 v1 的定义
+show create view v1;
+-- 64. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num,add_new_column;
+-- 65. 删除视图 v1
+drop view v1;
+-- 66. 创建或替换视图 v1
+create or replace view v1(province STRING TAG,region_num text,add_new_column int32) AS root.db.**;
+-- 67. 查看视图 v1 的定义
+show create view v1;
+-- 68. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num,add_new_column;
+-- 69. 创建或替换视图 v1
+create or replace view v1(province STRING TAG,region_num text,add_new_column text) AS root.db.**;
+-- 70. 查看视图 v1 的定义
+show create view v1;
+-- 71. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num;
+-- 72. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province,region_num,add_new_column;
+
+
+-- 73. 切换到表模型方言
+set sql_dialect=table;
+-- 74. 清理数据库 db
+drop database db;<<NULL;
+-- 75. 切换到树模型方言
+set sql_dialect=tree;
+-- 76. 清理数据库 root.db
+drop database root.db;<<NULL;

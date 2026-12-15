@@ -1,0 +1,114 @@
+connect root/TimechoDB@2021;
+
+set sql_dialect=tree;
+drop database root.**;<<null;
+drop database root.db;<<null;
+unset ttl from root.db.d1;<<null;
+unset ttl from root.db.d2;<<null;
+unset ttl from root.db.d3;<<null;
+unset ttl from root.db.d4;<<null;
+unset ttl from root.db.对齐d3;<<null;
+unset ttl from root.db;<<null;
+unset ttl from root.db.**;<<null;
+drop schema template t1;<<null;
+drop schema template t2;<<null;
+
+create database root.db;
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(10000,0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(20000,1102,31,42,53,46,57,68,79,80,91,1111.11);
+create aligned timeseries root.db.对齐d3(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+insert into root.db.对齐d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(30000,0,1,2,3,4,5,6,7,8,9,10);
+
+CREATE DEVICE TEMPLATE t1(
+    s0  text,
+    s1  text,
+    s2 int64 ,
+    s3 int32 ,
+    s4 boolean ,
+    s5 timestamp ,
+    s6 string,
+    s7 text,
+    s8 float,
+    s9 date,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    s10 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+CREATE DEVICE TEMPLATE t2 aligned(
+    s0 blob ,
+    s1 blob ,
+    s2 int64 ,
+    s3 int32 ,
+    s4 boolean ,
+    s5 timestamp ,
+    s6 string,
+    s7 text,
+    s8 float,
+    s9 date,
+    c2 blob ,
+    s10 text  compression=SNAPPY
+);
+
+set device template t1 to root.db.d3;
+set device template t2 to root.db.d4;
+create timeseries root.db.d1.s0 double ;
+create timeseries root.db.d1.s1 double ;
+create timeseries root.db.d1.s2 double ;
+create timeseries root.db.d1.s3 double ;
+create timeseries root.db.d1.s4 double ;
+create timeseries root.db.d1.s5 double ;
+create timeseries root.db.d1.s6 double ;
+create timeseries root.db.d1.s7 double ;
+create timeseries root.db.d1.s8 double ;
+create timeseries root.db.d1.s9 double ;
+create timeseries root.db.d1.s10 double ;
+insert into root.db.d1(time,s1) values(1751959383000,1);
+insert into root.db.d1(time,s2) values(1751959384000,2222);
+insert into root.db.d1(time,s2) values(1751959385000,2);
+insert into root.db.d1(time,s3) values(1751959386000,3);
+insert into root.db.d1(time,s4) values(1751959387000,4);
+insert into root.db.d1(time,s5) values(1751959388000,5);
+insert into root.db.d1(time,s6) values(1751959389000,6);
+insert into root.db.d1(time,s7) values(1751959382000,7);
+insert into root.db.d1(time,s8) values(1751959381000,8);
+insert into root.db.d1(time,s9) values(1751959380000,9);
+insert into root.db.d1(time,s10) values(1751959373000,10);
+insert into root.db.d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c3) values(1751959363000,'hi','lucy',121,231,true,now(),'string timeseries','text timeseries',2.34,'2025-07-08',X'd3',3.14,'c3:3,4,5,6,7,8,9,10');
+insert into root.db.d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c3) values(1751959364000,'hello','lily',221,231,false,now()+1d,'string timeseries row 2','text timeseries row 2',5.34,'2025-07-08',X'd31234',4.14,'c3:3,4,5,6,7,8,9,10 row2');
+insert into root.db.d4(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,c2,s10) aligned values(1751959383000,X'bcad',X'ABCD',110,220,true,now(),'d4 string timeseries row 1','d4 text timeseries',2.34,'2025-07-08',X'd4','s10 text 3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,c2,s10) aligned values(1751959382000,X'bcad0123',X'ABCD',110,220,false,now()-8d,'d4 string timeseries row 2','d4 text timeseries row 2',3.34,'2025-07-05',X'd4','s10 text 3,4,5,6,7,8,9,10 row 2');
+select * from root.db.** align by device ;<<sqlstate;
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+//tc declaration original_measurement  is uniq but view col datatype is not same with it
+create or replace view v1(device_id string tag ,s10  double field from c1) as root.db.**;
+select device_id,s10 from v1 order by time,device_id;
+select * from v1 where s10 is not null;
+create or replace view v1(device_id string tag ,s10  blob field from c1) as root.db.**;
+select device_id,s10 from v1 order by time,device_id;
+select * from v1 where s10 is not null;
+create or replace view v1(device_id string tag ,s10  float field from c1) as root.db.**;
+select * from v1 order by time,device_id;
+select * from v1 where s10 is not null;
+create or replace view v1(device_id string tag ,c1  float field from c1) as root.db.**;
+select device_id,c1 from v1 order by time,device_id;
+select * from v1 where c1 is not null;
+
+-- 清理环境
+set sql_dialect=table;
+<<null;
+drop database db;
+<<null;
+set sql_dialect=tree;
+<<null;
+drop database root.**;
+<<null;
+drop database root.db;
+<<null;
+drop schema template t1;
+<<null;
+drop schema template t2;
+<<null;

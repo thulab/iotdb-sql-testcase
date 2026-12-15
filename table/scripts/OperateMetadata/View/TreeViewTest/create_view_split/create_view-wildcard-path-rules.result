@@ -1,0 +1,81 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]13:create timeseries root.db.nation.prov.county.town.village.headcount int32
+STRICT{
+PASS
+}
+
+-- [1]15:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]19:create database db
+STRICT{
+PASS
+}
+
+-- [1]21:use db
+STRICT{
+PASS
+}
+
+-- [1]23:create or replace view v1(nation string tag ) as root.db.*.prov.*.county.**
+STRICT{
+SQLSTATE : 701: The wildCard is not permitted to set before the last node
+}
+
+-- [1]25:create or replace view v1(prov string tag ) as root.db.nation.**
+STRICT{
+PASS
+}
+
+-- [1]27:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"prov|
+                |" STRING TAG) WITH (tt|
+                |l='INF') AS root."db".|
+                |"nation".**            |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]29:desc v1
+STRICT{
+ColumnName(TEXT)      |DataType(TEXT)      |Category(TEXT)      |
+--------------------------------------------------------------
+time                  |TIMESTAMP           |TIME                |
+--------------------------------------------------------------
+prov                  |STRING              |TAG                 |
+总数目：2
+}
+Elapsed Time: 0.0.0
+
+-- [1]31:show devices from v1
+STRICT{
+prov(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]35:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]39:set sql_dialect=tree
+STRICT{
+PASS
+}

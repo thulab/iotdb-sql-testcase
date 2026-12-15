@@ -1,0 +1,33 @@
+connect root/TimechoDB@2021;
+// The measurements ABC and aBc share the same lower case when auto detecting type, please check
+// 场景说明：验证 ABC 与 aBc 等测点名大小写折叠冲突时的视图创建错误。
+// 独立运行初始化：清理并重建本用例所需对象。
+// 执行顺序：步骤1：初始化隔离测试对象；步骤2：尝试从树模型通配路径创建视图；步骤3：检查 SQLSTATE 错误；步骤4：执行结束后清理本用例创建的数据库和测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建对齐时序 root.db.d1
+create aligned timeseries root.db.d1(ABC int32,aBc int32);
+-- 4. 切换到表模型方言
+set sql_dialect=table;
+-- 5. 清理数据库 db
+drop database db;<<NULL;
+-- 6. 创建数据库 db
+create database db;
+-- 7. 切换到数据库 db
+use db;
+-- 8. 创建或替换视图 v1
+create or replace view v1(device_id string tag) as root.db.**;<<SQLSTATE;
+
+
+-- 9. 切换到表模型方言
+set sql_dialect=table;
+-- 10. 清理数据库 db
+drop database db;<<NULL;
+-- 11. 切换到树模型方言
+set sql_dialect=tree;
+-- 12. 清理数据库 root.db
+drop database root.db;<<NULL;

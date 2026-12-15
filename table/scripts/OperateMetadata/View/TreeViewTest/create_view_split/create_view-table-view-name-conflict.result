@@ -1,0 +1,115 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]13:create timeseries root.db.d1.region_num int32
+STRICT{
+PASS
+}
+
+-- [1]15:insert into root.db.d1(time,region_num) values(1000,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.61
+
+-- [1]17:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]21:create database db
+STRICT{
+PASS
+}
+
+-- [1]23:use db
+STRICT{
+PASS
+}
+
+-- [1]25:create or replace view v1(province string tag,region_num int32) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]27:create or replace view v2(province string tag,region_num int32) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]33:CREATE TABLE v1 (   "场站" STRING TAG,   "温度" int32 FIELD COMMENT 'temperature'  ) with (TTL=DEFAULT)
+STRICT{
+SQLSTATE : 551: Table 'db.v1' already exists.
+}
+
+-- [1]38:CREATE or replace TABLE v1 (   "场站" STRING TAG,   "温度" int32 FIELD COMMENT 'temperature'  ) with (TTL=DEFAULT)
+STRICT{
+SQLSTATE : 700: line 1:19: mismatched input 'TABLE'. Expecting: 'VIEW', 'WRITABLE'
+}
+
+-- [1]43:CREATE TABLE if not exists v1 (   "场站" STRING TAG,   "温度" int32 FIELD COMMENT 'temperature'  ) with (TTL=DEFAULT)
+STRICT{
+PASS
+}
+
+-- [1]45:show create table v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"prov|
+                |ince" STRING TAG,"regi|
+                |on_num" INT32 FIELD) W|
+                |ITH (ttl='INF') AS roo|
+                |t."db".**              |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]47:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"prov|
+                |ince" STRING TAG,"regi|
+                |on_num" INT32 FIELD) W|
+                |ITH (ttl='INF') AS roo|
+                |t."db".**              |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]49:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v1                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v2                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：2
+}
+Elapsed Time: 0.0.0
+
+-- [1]51:drop database db
+STRICT{
+PASS
+}
+
+-- [1]54:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]58:set sql_dialect=tree
+STRICT{
+PASS
+}

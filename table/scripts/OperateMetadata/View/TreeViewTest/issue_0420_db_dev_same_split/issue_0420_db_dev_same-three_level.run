@@ -1,0 +1,105 @@
+connect root/TimechoDB@2021;
+//tc extend
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理可能残留的数据库
+drop database root.db;<<NULL;
+-- 2. 清理可能残留的数据库
+drop database root.test.g_0;<<NULL;
+-- 3. 清理可能残留的数据库
+drop database root.test.g_0;<<NULL;
+-- 4. 清理可能残留的设备模板
+drop device template t1;<<NULL;
+-- 5. 清理可能残留的设备模板
+drop device template t2;<<NULL;
+-- 6. 清理可能残留的 TTL 配置
+unset ttl to root.db.**;<<NULL;
+-- 7. 清理可能残留的 TTL 配置
+unset ttl to root.**;<<NULL;
+-- 8. 清理可能残留的 TTL 配置
+unset ttl to root.db;<<NULL;
+-- 9. 清理可能残留的 TTL 配置
+unset ttl to root.test.**;<<NULL;
+-- 10. 清理可能残留的 TTL 配置
+unset ttl to root.test.g_0;<<NULL;
+-- 11. 创建树模型测试数据库
+create database root.test.g_0;
+-- 12. 写入测试字段数据
+insert into root.test.g_0(time,s0) values(1000,1.1);
+-- 13. 写入测试字段数据
+insert into root.test.g_0(time,s1) values(2000,X'abcd');
+-- 14. 查看树模型源数据库中的设备
+show devices root.test.g_0;
+-- 15. 切换到表模型方言
+set sql_dialect=table;
+-- 16. 清理可能残留的数据库
+drop database db;<<NULL;
+-- 17. 创建树模型测试数据库
+create database db;
+-- 18. 使用表模型目标数据库
+use db;
+-- 19. 创建或替换树视图，验证指定源路径和列定义
+create or replace view db.v1(device_id string tag) as root.db.**;
+-- 20. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 21. 统计树视图映射出的设备数量
+count devices from db.v1;
+-- 22. 创建或替换树视图，验证指定源路径和列定义
+create or replace view db.v1() as root.db.**;
+-- 23. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 24. 统计树视图映射出的设备数量
+count devices from db.v1;
+-- 25. 创建或替换树视图，验证指定源路径和列定义
+create or replace view db.v1() as root.test.g_0.**;
+-- 26. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 27. 统计树视图映射出的设备数量
+count devices from db.v1;
+-- 28. 创建或替换树视图，验证指定源路径和列定义
+create or replace view db.v1() as root.test.**;
+-- 29. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 30. 统计树视图映射出的设备数量
+count devices from db.v1;
+-- 31. 创建或替换树视图，验证指定源路径和列定义
+create or replace view db.v1(device_id string tag) as root.test.**;
+-- 32. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 33. 统计树视图映射出的设备数量
+count devices from db.v1;
+-- 34. 验证根路径通配符不满足数据库层级要求时返回错误
+create or replace view db.v1(device_id string tag) as root.**;
+<<SQLSTATE;
+-- 35. 创建或替换树视图，验证指定源路径和列定义
+create or replace view db.v1(device_id string tag) as root.test.g_0.**;
+-- 36. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 37. 统计树视图映射出的设备数量
+count devices from db.v1;
+//tc no device_id but s1
+-- 38. 创建仅声明 s1 字段、未声明 device_id 的树视图
+create or replace view db.v1(s1 blob) as root.test.g_0.**;
+-- 39. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 40. 统计树视图映射出的设备数量
+count devices from db.v1;
+-- 41. 创建仅声明 s1 字段、未声明 device_id 的树视图
+create or replace view db.v1(s1 blob) as root.test.**;
+-- 42. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 43. 统计树视图映射出的设备数量
+count devices from db.v1;
+-- 44. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 45. 删除测试视图
+drop view v1;
+-- 46. 清理可能残留的数据库
+drop database db;
+-- 47. 切换到树模型方言
+set sql_dialect=tree;
+-- 48. 查询树模型源数据，检查数据状态
+select * from root.test.g_0.* order by time,s0,s1;
+-- 49. 清理可能残留的数据库
+drop database root.test.g_0;
+

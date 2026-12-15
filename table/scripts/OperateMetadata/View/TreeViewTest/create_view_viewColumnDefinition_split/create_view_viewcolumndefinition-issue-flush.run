@@ -1,0 +1,366 @@
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+set sql_dialect=table;
+<<null;
+drop database db;
+<<null;
+set sql_dialect=tree;
+<<null;
+drop database root.db;
+<<null;
+drop schema template t1;
+<<null;
+drop schema template t2;
+<<null;
+
+-- 1. 创建数据库 root.db
+create database root.db;
+
+-- 2. 创建对齐时序 root.db.d2
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 3. 向 root.db.d2 写入测试数据
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-1d,1102,31,42,53,46,57,68,79,80,91,1111.11);
+
+-- 4. 创建对齐时序 root.db.对齐d3
+create aligned timeseries root.db.对齐d3(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 5. 向 root.db.对齐d3 写入测试数据
+insert into root.db.对齐d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),0,1,2,3,4,5,6,7,8,9,10);
+
+-- 6. 创建设备模板 t1(
+CREATE DEVICE TEMPLATE t1(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+
+-- 7. 创建设备模板 t2
+CREATE DEVICE TEMPLATE t2 aligned(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+
+-- 8. 挂载设备模板 
+-- 8.1 将设备模板 t1 绑定到 root.db.d3
+set device template t1 to root.db.d3;
+-- 8.2 将设备模板 t2 绑定到 root.db.d4
+set device template t2 to root.db.d4;
+
+-- 9.创建时序
+create timeseries root.db.d1.s0 double ;
+create timeseries root.db.d1.s1 double ;
+create timeseries root.db.d1.s2 double ;
+create timeseries root.db.d1.s3 double ;
+create timeseries root.db.d1.s4 double ;
+create timeseries root.db.d1.s5 double ;
+create timeseries root.db.d1.s6 double ;
+create timeseries root.db.d1.s7 double ;
+create timeseries root.db.d1.s8 double ;
+create timeseries root.db.d1.s9 double ;
+create timeseries root.db.d1.s10 double ;
+
+-- 10. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s1) values(now(),1);
+insert into root.db.d1(time,s2) values(now()-1d,2222);
+insert into root.db.d1(time,s2) values(now(),2);
+
+-- 11. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 12. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s3) values(now(),3);
+
+-- 13. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 14. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s4) values(now(),4);
+
+-- 15. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 16. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s5) values(now(),5);
+
+-- 17. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 18. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s6) values(now(),6);
+
+-- 19. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 20. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s7) values(now(),7);
+
+-- 21. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 22. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s8) values(now(),8);
+
+-- 23. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 24. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s9) values(now(),9);
+
+-- 25. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 26. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s10) values(now(),10);
+
+-- 27. 向 root.db.d3 写入测试数据
+insert into root.db.d3(time,c0,c1,c2,c3) values(now(),0,1,X'd3','3,4,5,6,7,8,9,10');
+insert into root.db.d3(time,c0,c1,c2,c3) values(now()-1d,0,1,X'd3','d3 before ttl time');
+
+-- 28. 向 root.db.d4 写入测试数据
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now(),110,2,X'd4','3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now()-1d,110,2,X'd4','d4 before ttl time');
+
+-- 29. 查询并验证结果
+select count(s0),count(c1) from root.db.**;
+select count(*) from root.db.** align by device;
+select count_time(*) from root.db.** align by device;
+
+-- 30. 切换到table模型方言，新建数据库
+set sql_dialect=table;
+drop database db;
+<<null;
+create database db;
+
+-- 31. 切换到数据库 db;
+use db;
+
+-- 32. 切换到tree模型方言
+set sql_dialect=tree;
+
+-- 33. 清理树模型数据库
+drop database root.db;
+<<null;
+drop schema template t1;
+<<null;
+drop schema template t2;
+<<null;
+
+-- 34. 创建数据库 root.db
+create database root.db;
+
+-- 35. 创建对齐时序 root.db.d2
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 36. 向 root.db.d2 写入测试数据
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(10000,0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(20000,1102,31,42,53,46,57,68,79,80,91,1111.11);
+
+-- 37. 创建对齐时序 root.db.对齐d3
+create aligned timeseries root.db.对齐d3(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 38. 向 root.db.对齐d3 写入测试数据
+insert into root.db.对齐d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(30000,0,1,2,3,4,5,6,7,8,9,10);
+
+-- 39. 创建时序
+create timeseries root.db.d1.s0 double;
+create timeseries root.db.d1.s1 double;
+create timeseries root.db.d1.s2 double;
+create timeseries root.db.d1.s3 double;
+create timeseries root.db.d1.s4 double;
+create timeseries root.db.d1.s5 double;
+create timeseries root.db.d1.s6 double;
+create timeseries root.db.d1.s7 double;
+create timeseries root.db.d1.s8 double;
+create timeseries root.db.d1.s9 double;
+create timeseries root.db.d1.s10 double;
+
+-- 40. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s1) values(1751959383000,1);
+insert into root.db.d1(time,s2) values(1751959384000,2222);
+insert into root.db.d1(time,s2) values(1751959385000,2);
+insert into root.db.d1(time,s3) values(1751959386000,3);
+insert into root.db.d1(time,s4) values(1751959387000,4);
+insert into root.db.d1(time,s5) values(1751959388000,5);
+insert into root.db.d1(time,s6) values(1751959389000,6);
+insert into root.db.d1(time,s7) values(1751959382000,7);
+insert into root.db.d1(time,s8) values(1751959381000,8);
+insert into root.db.d1(time,s9) values(1751959380000,9);
+insert into root.db.d1(time,s10) values(1751959373000,10);
+
+-- 41. 向 root.db.d3 写入测试数据
+insert into root.db.d3(time,c0,c1,s10,c3) values(1751959363000,0,1,X'd3','3,4,5,6,7,8,9,10');
+insert into root.db.d3(time,c0,c1,s10,c3) values(1751959383000,0,1,X'd3','d3 before ttl time');
+
+-- 42. 向 root.db.d4 写入测试数据
+insert into root.db.d4(time,c0,c1,c2,s10) aligned values(1751959383000,110,2,X'd4','3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,c0,c1,c2,s10) aligned values(1751959384000,110,2,X'd4','d4 before ttl time');
+
+-- 43. 查询并验证结果
+select s10 from root.db.** ;
+
+-- 44. 切换到table模型方言
+set sql_dialect=table;
+
+-- 45. 清理数据库 db
+drop database db;
+<<null;
+
+-- 46. 创建数据库 db
+create database db;
+
+-- 47. 切换到数据库 db;
+use db;
+
+-- 48. 创建或替换视图 v1(device_id 并验证列定义
+create or replace view v1(device_id string tag ,s10  double field) as root.db.**;
+
+-- 49. 查询并验证结果
+select * from v1 order by time;
+
+-- 50. 刷新数据并验证视图查询
+flush;
+
+-- 51. 查询并验证结果
+select * from v1 order by time;
+
+-- 52. 切换到tree模型方言
+set sql_dialect=tree;
+
+-- 53. 清理数据库 root.db
+drop database root.db;
+
+-- 54. 切换到table模型方言
+set sql_dialect=table;
+
+-- 55. 切换到数据库 db;
+use db;
+
+-- 56. 删除view v1
+drop view v1;
+
+-- 57. 清理数据库 db
+drop database db;
+
+-- 58. 切换到tree模型方言
+set sql_dialect=tree;
+
+-- 59. 清理数据库 root.db
+drop database root.db;
+<<null;
+drop schema template t1;
+<<null;
+drop schema template t2;
+<<null;
+
+-- 60. 创建数据库 root.db
+create database root.db;
+
+-- 61. 创建对齐时序 root.db.d2
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 62. 向 root.db.d2 写入测试数据
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(10000,0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(20000,1102,31,42,53,46,57,68,79,80,91,1111.11);
+
+-- 63. 创建对齐时序 root.db.对齐d3
+create aligned timeseries root.db.对齐d3(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 64. 向 root.db.对齐d3 写入测试数据
+insert into root.db.对齐d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(30000,0,1,2,3,4,5,6,7,8,9,10);
+
+-- 65. 创建设备模板 t1(
+CREATE DEVICE TEMPLATE t1(
+    s0  text,
+    s1  text,
+    s2 int64 ,
+    s3 int32 ,
+    s4 boolean ,
+    s5 timestamp ,
+    s6 string,
+    s7 text,
+    s8 float,
+    s9 date,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    s10 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+
+-- 66. 创建设备模板 t2
+CREATE DEVICE TEMPLATE t2 aligned(
+    s0 blob ,
+    s1 blob ,
+    s2 int64 ,
+    s3 int32 ,
+    s4 boolean ,
+    s5 timestamp ,
+    s6 string,
+    s7 text,
+    s8 float,
+    s9 date,
+    c2 blob ,
+    s10 text  compression=SNAPPY
+);
+
+-- 67. 将设备模板 t1 绑定到 root.db.d3
+set device template t1 to root.db.d3;
+
+-- 68. 将设备模板 t2 绑定到 root.db.d4
+set device template t2 to root.db.d4;
+
+-- 69. 创建时序
+create timeseries root.db.d1.s0 double;
+create timeseries root.db.d1.s1 double;
+create timeseries root.db.d1.s2 double;
+create timeseries root.db.d1.s3 double;
+create timeseries root.db.d1.s4 double;
+create timeseries root.db.d1.s5 double;
+create timeseries root.db.d1.s6 double;
+create timeseries root.db.d1.s7 double;
+create timeseries root.db.d1.s8 double;
+create timeseries root.db.d1.s9 double;
+create timeseries root.db.d1.s10 double;
+
+-- 70. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s1) values(1751959383000,1);
+insert into root.db.d1(time,s2) values(1751959384000,2222);
+insert into root.db.d1(time,s2) values(1751959385000,2);
+insert into root.db.d1(time,s3) values(1751959386000,3);
+insert into root.db.d1(time,s4) values(1751959387000,4);
+insert into root.db.d1(time,s5) values(1751959388000,5);
+insert into root.db.d1(time,s6) values(1751959389000,6);
+insert into root.db.d1(time,s7) values(1751959382000,7);
+insert into root.db.d1(time,s8) values(1751959381000,8);
+insert into root.db.d1(time,s9) values(1751959380000,9);
+insert into root.db.d1(time,s10) values(1751959373000,10);
+
+-- 71. 向 root.db.d3 写入测试数据
+insert into root.db.d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c3) values(1751959363000,'hi','lucy',121,231,true,now(),'string timeseries','text timeseries',2.34,'2025-07-08',X'd3',3.14,'c3:3,4,5,6,7,8,9,10');
+insert into root.db.d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c3) values(1751959364000,'hello','lily',221,231,false,now()+1d,'string timeseries row 2','text timeseries row 2',5.34,'2025-07-08',X'd31234',4.14,'c3:3,4,5,6,7,8,9,10 row2');
+
+-- 72. 向 root.db.d4 写入测试数据
+insert into root.db.d4(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,c2,s10) aligned values(1751959383000,X'bcad',X'ABCD',110,220,true,now(),'d4 string timeseries row 1','d4 text timeseries',2.34,'2025-07-08',X'd4','s10 text 3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,c2,s10) aligned values(1751959382000,X'bcad0123',X'ABCD',110,220,false,now()-8d,'d4 string timeseries row 2','d4 text timeseries row 2',3.34,'2025-07-05',X'd4','s10 text 3,4,5,6,7,8,9,10 row 2');
+
+-- 73. 查询并验证结果
+select * from root.db.** align by device ;
+<<sqlstate;
+
+-- 74. 清理环境
+set sql_dialect=table;
+<<null;
+drop database db;
+<<null;
+set sql_dialect=tree;
+<<null;
+drop database root.db;
+<<null;
+drop schema template t1;
+<<null;
+drop schema template t2;
+<<null;

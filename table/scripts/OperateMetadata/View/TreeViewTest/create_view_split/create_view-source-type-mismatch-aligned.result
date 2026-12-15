@@ -1,0 +1,114 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]13:create aligned timeseries root.db.d1(s01 int32,s02 int64,s03 boolean,s04 float,s05 double,s06 text,s07 blob,s08 date,s09 timestamp,s10 string)
+STRICT{
+PASS
+}
+
+-- [1]15:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,1,2,true,1.0,2.0,'base',X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'base')
+STRICT{
+0
+}
+Elapsed Time: 0.0.72
+
+-- [1]17:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]21:create database db
+STRICT{
+PASS
+}
+
+-- [1]23:use db
+STRICT{
+PASS
+}
+
+-- [1]25:create or replace view v1(device_id string tag) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]27:create or replace view v2(device_id string tag) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]29:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]31:delete timeseries root.db.**
+STRICT{
+0
+}
+Elapsed Time: 0.0.21
+
+-- [1]37:create aligned timeseries root.db.d1(s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red),s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue),s03 boolean,s04 float,s05 double,s06 text,s10 blob COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10),s09 date,s08 timestamp,s07 string)
+STRICT{
+PASS
+}
+
+-- [1]39:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s10,s09,s08,s07) values(1000,88,99,true,7.67,9.97,"text timeseries",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'string timeseries')
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]41:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s01(INT32)      |root.db.d1.s02(INT64)      |root.db.d1.s03(BOOLEAN)      |root.db.d1.s04(FLOAT)      |root.db.d1.s05(DOUBLE)      |root.db.d1.s06(TEXT)      |root.db.d1.s07(STRING)      |root.db.d1.s08(TIMESTAMP)      |root.db.d1.s09(DATE)      |root.db.d1.s10(BLOB)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |88                         |99                         |true                         |7.67                       |9.97                        |text timeseries           |string timeseries           |1970-01-01T08:00:00.010+08:00  |1970-01-01                |0xabcd                    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]43:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]45:use db
+STRICT{
+PASS
+}
+
+-- [1]47:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+88              |99              |true              |7.67            |9.97             |text timeseries|0x737472696e672|null           |null                |��               |
+                |                |                  |                |                 |               |074696d6573657|               |                    |                 |
+                |                |                  |                |                 |               |2696573        |               |                    |                 |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]49:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+88              |99              |true              |7.67            |9.97             |text timeseries|0x737472696e672|null           |null                |��               |
+                |                |                  |                |                 |               |074696d6573657|               |                    |                 |
+                |                |                  |                |                 |               |2696573        |               |                    |                 |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]53:set sql_dialect=tree
+STRICT{
+PASS
+}

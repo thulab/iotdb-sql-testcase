@@ -1,0 +1,188 @@
+connect root/TimechoDB@2021;
+// 回归验证删除源时序并以不同对齐方式重建后的视图行为。
+// 场景说明：回归验证非对齐、对齐源时序删除和重建后视图查询及连接结果。
+// 执行顺序：步骤1：创建并查询初始源时序；步骤2：创建视图并验证删除源时序后的结果；步骤3：分别重建非对齐和对齐时序；步骤4：查询单设备及跨设备连接结果。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.d1.s01
+create timeseries root.db.d1.s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red);
+-- 4. 创建时序 root.db.d1.s02
+create timeseries root.db.d1.s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue);
+-- 5. 创建时序 root.db.d1.s03
+create timeseries root.db.d1.s03 boolean;
+-- 6. 创建时序 root.db.d1.s04
+create timeseries root.db.d1.s04 float;
+-- 7. 创建时序 root.db.d1.s05
+create timeseries root.db.d1.s05 double;
+-- 8. 创建时序 root.db.d1.s06
+create timeseries root.db.d1.s06 text;
+-- 9. 创建时序 root.db.d1.s07
+create timeseries root.db.d1.s07 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10);
+-- 10. 创建时序 root.db.d1.s08
+create timeseries root.db.d1.s08 date;
+-- 11. 创建时序 root.db.d1.s09
+create timeseries root.db.d1.s09 timestamp;
+-- 12. 创建时序 root.db.d1.s10
+create timeseries root.db.d1.s10 string;
+-- 13. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,88,99,true,7.67,9.97,"text timeseries",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'string timeseries');
+-- 14. 查询 root.db.d1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1;
+
+-- 15. 创建对齐时序 root.db.d2
+create aligned timeseries root.db.d2(s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red),s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue),s03 boolean,s04 float,s05 double,s06 text,s07 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10),s08 date,s09 timestamp,s10 string);
+-- 16. 向 root.db.d2 写入测试数据
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,188,299,false,87.67,109.97,"algined text timeseries",X'aabbccdd','1970-02-02',1970-03-31T08:00:00.01+08:00,'aligned string timeseries');
+-- 17. 查询 root.db.d1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1;
+-- 18. 查询 root.db.d2 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d2;
+-- 19. 查询 root.db.** 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.** align by device;
+-- 20. 切换到表模型方言
+set sql_dialect=table;
+-- 21. 清理数据库 db
+drop database db;<<NULL;
+-- 22. 创建数据库 db
+create database db;
+-- 23. 切换到数据库 db
+use db;
+-- 24. 创建或替换视图 v1
+create or replace view v1(device_id string tag) as root.db.**;
+-- 25. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d1';
+-- 26. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d2';
+-- 27. 查询 v1 并验证结果
+SELECT *
+FROM
+    (SELECT time,
+         device_id AS device1,
+         s07 AS blob1
+    FROM v1
+    WHERE device_id='d1') AS t1
+FULL OUTER JOIN
+    (SELECT time,
+         device_id AS device2,
+         s07 AS blob2
+    FROM v1
+    WHERE device_id='d2') AS t2 USING(time);
+
+-- 28. 切换到树模型方言
+set sql_dialect=tree;
+-- 29. 删除时序 root.db.**
+delete timeseries root.db.**;
+-- 30. 查看时序 root.db.**
+show timeseries root.db.**;
+-- 31. 查看设备 root.db.**
+show devices root.db.**;
+-- 32. 切换到树模型方言
+set sql_dialect=tree;
+-- 33. 创建时序 root.db.d1.s10
+create timeseries root.db.d1.s10 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red);
+-- 34. 创建时序 root.db.d1.s09
+create timeseries root.db.d1.s09 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue);
+-- 35. 创建时序 root.db.d1.s08
+create timeseries root.db.d1.s08 boolean;
+-- 36. 创建时序 root.db.d1.s07
+create timeseries root.db.d1.s07 float;
+-- 37. 创建时序 root.db.d1.s06
+create timeseries root.db.d1.s06 double;
+-- 38. 创建时序 root.db.d1.s05
+create timeseries root.db.d1.s05 text;
+-- 39. 创建时序 root.db.d1.s04
+create timeseries root.db.d1.s04 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10);
+-- 40. 创建时序 root.db.d1.s03
+create timeseries root.db.d1.s03 date;
+-- 41. 创建时序 root.db.d1.s02
+create timeseries root.db.d1.s02 timestamp;
+-- 42. 创建时序 root.db.d1.s01
+create timeseries root.db.d1.s01 string;
+-- 43. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s10,s09,s08,s07,s06,s05,s04,s03,s02,s01) values(1000,88,99,true,7.67,9.97,"text timeseries",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'string timeseries');
+-- 44. 查询 root.db.d1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1;
+
+-- 45. 创建对齐时序 root.db.d2
+create aligned timeseries root.db.d2(s10 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red),s09 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue),s08 boolean,s07 float,s06 double,s05 text,s04 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10),s03 date,s02 timestamp,s01 string);
+-- 46. 向 root.db.d2 写入测试数据
+insert into root.db.d2(time,s10,s09,s08,s07,s06,s05,s04,s03,s02,s01) values(2000,188,299,false,87.67,109.97,"algined text timeseries",X'aabbccdd','1970-02-02',1970-03-31T08:00:00.01+08:00,'aligned string timeseries');
+-- 47. 查询 root.db.d1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1;
+-- 48. 查询 root.db.d2 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d2;
+-- 49. 查询 root.db.** 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.** align by device;
+-- 50. 切换到表模型方言
+set sql_dialect=table;
+-- 51. 切换到数据库 db
+use db;
+-- 52. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d1';
+-- 53. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d2';
+-- 54. 查询 v1 并验证结果
+SELECT *
+FROM
+    (SELECT time,
+         device_id AS device1,
+         s07 AS blob1
+    FROM v1
+    WHERE device_id='d1') AS t1
+FULL OUTER JOIN
+    (SELECT time,
+         device_id AS device2,
+         s07 AS blob2
+    FROM v1
+    WHERE device_id='d2') AS t2 USING(time);
+-- 55. 刷新缓冲数据
+flush;
+-- 56. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d1';
+-- 57. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d2';
+-- 58. 查询 v1 并验证结果
+SELECT *
+FROM
+    (SELECT time,
+         device_id AS device1,
+         s07 AS blob1
+    FROM v1
+    WHERE device_id='d1') AS t1
+FULL OUTER JOIN
+    (SELECT time,
+         device_id AS device2,
+         s07 AS blob2
+    FROM v1
+    WHERE device_id='d2') AS t2 USING(time);
+-- 59. 刷新缓冲数据
+flush;
+-- 60. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d1';
+-- 61. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d2';
+-- 62. 查询 v1 并验证结果
+SELECT *
+FROM
+    (SELECT time,
+         device_id AS device1,
+         s07 AS blob1
+    FROM v1
+    WHERE device_id='d1') AS t1
+FULL OUTER JOIN
+    (SELECT time,
+         device_id AS device2,
+         s07 AS blob2
+    FROM v1
+    WHERE device_id='d2') AS t2 USING(time);
+-- 63. 清理数据库 db
+drop database db;
+-- 64. 切换到树模型方言
+set sql_dialect=tree;
+-- 65. 清理数据库 root.db
+drop database root.db;
+

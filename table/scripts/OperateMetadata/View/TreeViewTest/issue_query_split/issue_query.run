@@ -1,0 +1,50 @@
+connect root/TimechoDB@2021;
+//【TIMECHODB-0446】 TIMESTAMP 类型聚合查询结果错误
+-- 0. 清理并准备树模型数据，覆盖普通序列、对齐序列和对齐插入。
+set sql_dialect=tree;
+drop database root.**;<<null;
+
+create database root.db;
+create timeseries root.db.d1.value timestamp;
+create  aligned timeseries root.db.d2(value timestamp);
+
+insert into root.db.d1(time,value)values(2020-01-01 00:00:07.000, 1970-01-01 00:00:00.000);
+insert into root.db.d2(time,value)values(2022-01-01 00:00:07.000, 1972-01-01 00:00:00.000);
+insert into root.db.d3(time,value) aligned values(2023-01-01 00:00:07.000, 1973-01-01 00:00:00.000);
+
+select value from root.db.** order by time;
+
+-- 1. 将树模型数据创建为表视图，验证 TIMESTAMP 字段和设备标签的聚合结果。
+set sql_dialect=table;
+drop database test;<<null;
+
+create database test; 
+use test;
+create or replace view tableD(device STRING TAG, value TIMESTAMP FIELD) as root.db.**;
+
+select last(value),first(value),last_by(value,time),first_by(value,time),max(value),min(value) from tableD;
+select last(device),first(device),last_by(device,time),first_by(device,time),max(device),min(device) from tableD;
+
+-- 2. 删除树模型源数据，验证树转表视图的聚合查询结果随源数据变化。
+set sql_dialect=tree;
+delete from root.db.**;
+select value from root.db.** order by time;
+
+set sql_dialect=table;
+use test;
+select last(value),first(value),last_by(value,time),first_by(value,time),max(value),min(value) from tableD;
+select last(device),first(device),last_by(device,time),first_by(device,time),max(device),min(device) from tableD;
+
+-- 3. 在同一数据库中改用原生表，验证 TIMESTAMP 字段和 TAG 的聚合结果。
+drop view tableD;
+create table tableD(device STRING TAG, value TIMESTAMP FIELD);
+insert into tableD(time,device,value) values('2020-01-02 00:00:07.000', 'd2', '1970-01-02 00:00:00.000');
+select last(value),first(value),last_by(value,time),first_by(value,time),max(value),min(value) from tableD;
+select last(device),first(device),last_by(device,time),first_by(device,time),max(device),min(device) from tableD;
+drop table tableD;
+sleep 1000;
+drop database test;
+
+-- 4. 清理树模型测试数据。
+set sql_dialect=tree;
+drop database root.db;

@@ -1,0 +1,45 @@
+connect root/TimechoDB@2021;
+// right field from 
+// 场景说明：验证 FIELD FROM 显式映射到源测点后的表、视图元数据及查询结果。
+// 独立运行初始化：清理并重建本用例所需对象。
+// 执行顺序：步骤1：初始化隔离测试对象；步骤2：创建带 FIELD FROM 映射的视图；步骤3：查看表列表、表详情与表定义；步骤4：查询映射字段；步骤5：执行结束后清理本用例创建的数据库和测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建对齐时序 root.db.d1
+create aligned timeseries root.db.d1(abc blob,ABC date,ABc timestamp,aBc string);
+-- 4. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,abc,ABC,ABc,aBc) values(1000,X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'text');
+-- 5. 切换到表模型方言
+set sql_dialect=table;
+-- 6. 清理数据库 db
+drop database db;<<NULL;
+-- 7. 创建数据库 db
+create database db;
+-- 8. 切换到数据库 db
+use db;
+-- 9. 创建或替换视图 v1
+create or replace view v1(device_id string tag,D1 date field from ABC,a1 blob field from abc,a2 timestamp field from ABc,a3 string field from aBc ) as root.db.**;
+-- 10. 查看表和视图列表/详情
+show tables;
+-- 11. 查看表和视图列表/详情
+show tables details;
+-- 12. 查看表 v1 的定义
+show create table v1;
+-- 13. 查询 v1 并验证结果
+select device_id,D1,d1 a1,a2,a3 from v1;
+-- 14. 查询 v1 并验证结果
+select device_id,D1,d1,a1,a2,a3 from v1;
+
+
+-- 15. 切换到表模型方言
+set sql_dialect=table;
+-- 16. 清理数据库 db
+drop database db;<<NULL;
+-- 17. 切换到树模型方言
+set sql_dialect=tree;
+-- 18. 清理数据库 root.db
+drop database root.db;<<NULL;

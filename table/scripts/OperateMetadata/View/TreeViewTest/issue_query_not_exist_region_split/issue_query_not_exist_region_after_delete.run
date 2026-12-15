@@ -1,0 +1,182 @@
+connect root/TimechoDB@2021;
+-- 0. 初始化树模型数据并准备删除数据后的树转表视图查询场景。
+set sql_dialect=tree;
+drop database root.db;<<null;
+drop database root.**;<<null;
+drop schema template t1;<<null;
+drop schema template t2;<<null;
+unset ttl from root.db.d1;<<null;
+unset ttl from root.db.d2;<<null;
+create database root.db;
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-1d,1102,31,42,53,46,57,68,79,80,91,1111.11);
+CREATE DEVICE TEMPLATE t1(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+CREATE  DEVICE TEMPLATE t2 aligned(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+set device template t1 to root.db.d3;
+set device template t2 to root.db.d4;
+create timeseries root.db.d1.s0 double ;
+create timeseries root.db.d1.s1 double ;
+create timeseries root.db.d1.s2 double ;
+create timeseries root.db.d1.s3 double ;
+create timeseries root.db.d1.s4 double ;
+create timeseries root.db.d1.s5 double ;
+create timeseries root.db.d1.s6 double ;
+create timeseries root.db.d1.s7 double ;
+create timeseries root.db.d1.s8 double ;
+create timeseries root.db.d1.s9 double ;
+create timeseries root.db.d1.s10 double ;
+insert into root.db.d1(time,s1) values(now(),1);
+sleep 100;
+insert into root.db.d1(time,s2) values(now()-1d,2222);
+insert into root.db.d1(time,s2) values(now(),2);
+sleep 100;
+insert into root.db.d1(time,s3) values(now(),3);
+sleep 100;
+insert into root.db.d1(time,s4) values(now(),4);
+sleep 100;
+insert into root.db.d1(time,s5) values(now(),5);
+sleep 100;
+insert into root.db.d1(time,s6) values(now(),6);
+sleep 100;
+insert into root.db.d1(time,s7) values(now(),7);
+sleep 100;
+insert into root.db.d1(time,s8) values(now(),8);
+sleep 100;
+insert into root.db.d1(time,s9) values(now(),9);
+sleep 100;
+insert into root.db.d1(time,s10) values(now(),10);
+sleep 100;
+insert into root.db.d3(time,c0,c1,c2,c3) values(now(),0,1,X'd3','3,4,5,6,7,8,9,10');
+insert into root.db.d3(time,c0,c1,c2,c3) values(now()-1d,0,1,X'd3','d3 before ttl time');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now(),110,2,X'd4','3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now()-1d,110,2,X'd4','d4 before ttl time');
+-- 1. 树模型：删除前统计跨设备的字段值数量。
+select count(s0),count(c1) from root.db.**;
+-- 2. 树模型：删除前按设备统计普通与模板字段的值数量。
+select count(s0),count(s1),count(s2),count(s3),count(s4),count(s5),count(s6),count(s7),count(s8),count(s9),count(s10),count(c0),count(c1),count(c2),count(c3) from root.db.** align by device;
+-- 3. 树模型：确认源数据设备列表。
+show devices root.db.**;
+-- 4. 树模型：删除所有设备的数据。
+delete from root.db.**;
+-- 5. 树模型：确认删除后各设备字段均无数据。
+select s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3 from root.db.** align by device;
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+-- 6. 树转表视图：将已删除数据的树路径映射为表视图。
+create view v1(device_id string tag ) as root.db.**;
+-- 7. 表视图：删除数据后查询行数。
+select count(*) as count from v1;
+-- 8. 表视图：删除数据后按当前时间过滤。
+select count(*) as count from v1 where time<now();
+-- 9. 表视图：删除数据后按早期时间下界过滤。
+select count(*) as count from v1 where time>1975-03-21T12:19:59.000+08:00;
+-- 10. 表视图：删除数据后查询指定早期时间点。
+select count(*) as count from v1 where time=1975-03-21T12:19:59.000+08:00;
+-- 11. 表视图：删除数据后查询早于指定时间的数据。
+select count(*) as count from v1 where time<1975-03-21T12:19:59.000+08:00;
+-- 12. 刷新后重复验证空视图的查询结果。
+flush;
+-- 13. 表视图：刷新后查询行数。
+select count(*) as count from v1;
+-- 14. 表视图：刷新后按当前时间过滤。
+select count(*) as count from v1 where time<now();
+-- 15. 表视图：刷新后按早期时间下界过滤。
+select count(*) as count from v1 where time>1975-03-21T12:19:59.000+08:00;
+-- 16. 表视图：刷新后查询指定早期时间点。
+select count(*) as count from v1 where time=1975-03-21T12:19:59.000+08:00;
+-- 17. 表视图：刷新后查询早于指定时间的数据。
+select count(*) as count from v1 where time<1975-03-21T12:19:59.000+08:00;
+-- 18. 表视图：刷新后查询不等于指定时间的数据。
+select count(*) as count from v1 where time!=1975-03-21T12:19:59.000+08:00;
+-- 19. 按设备标识与时间条件组合查询表视图。
+-- 20. 表视图：仅使用设备标识后缀过滤。
+select count(*) as count from v1 where device_id like '%d';
+-- 21. 表视图：精确匹配设备标识后缀 d1。
+select count(*) as count from v1 where device_id like '%d1';
+-- 22. 表视图：设备标识与当前时间条件组合（小于）。
+select count(*) as count from v1 where time<now() and device_id like '%d1';
+-- 23. 表视图：设备标识与早期时间下界组合（大于）。
+select count(*) as count from v1 where time>1975-03-21T12:19:59.000+08:00 and device_id like '%d1';
+-- 24. 表视图：设备标识与时间等值条件使用 或 组合。
+select count(*) as count from v1 where time=1975-03-21T12:19:59.000+08:00 or device_id like '%d1';
+-- 25. 表视图：设备标识与时间等值条件使用 与 组合。
+select count(*) as count from v1 where time=1975-03-21T12:19:59.000+08:00 and device_id like '%d1';
+-- 26. 表视图：设备标识与时间小于条件使用 与 组合。
+select count(*) as count from v1 where time<1975-03-21T12:19:59.000+08:00 and device_id like '%d1';
+-- 27. 表视图：设备标识与时间小于条件使用 或 组合。
+select count(*) as count from v1 where time<1975-03-21T12:19:59.000+08:00 or device_id like '%d1';
+-- 28. 表视图：设备标识与时间不等条件使用 与 组合。
+select count(*) as count from v1 where time!=1975-03-21T12:19:59.000+08:00 and device_id like '%d1';
+-- 29. 表视图：设备标识与时间不等条件使用 或 组合。
+select count(*) as count from v1 where time!=1975-03-21T12:19:59.000+08:00 or device_id like '%d1';
+-- 30. 按时间、设备标识与传感器条件组合查询表视图。
+-- 31. 表视图：设备标识与传感器等值条件组合。
+select count(*) as count from v1 where device_id like '%d' and s1=1;
+-- 32. 表视图：设备标识 d1 与传感器等值条件组合。
+select count(*) as count from v1 where device_id like '%d1' and s1=1;
+-- 33. 表视图：时间、设备标识与传感器等值条件组合。
+select count(*) as count from v1 where time<now() and device_id like '%d1' and s1=1;
+-- 34. 表视图：时间下界、设备标识与传感器等值条件组合。
+select count(*) as count from v1 where time>1975-03-21T12:19:59.000+08:00 and device_id like '%d1' and s1=1;
+-- 35. 表视图：时间等值条件与设备、传感器条件使用 或/与 组合。
+select count(*) as count from v1 where time=1975-03-21T12:19:59.000+08:00 or device_id like '%d1' and s1=1;
+-- 36. 表视图：时间、设备标识与传感器大于条件组合。
+select count(*) as count from v1 where time=1975-03-21T12:19:59.000+08:00 and device_id like '%d1' and s1>1;
+-- 37. 表视图：时间小于、设备标识与传感器大于条件组合（与）。
+select count(*) as count from v1 where time<1975-03-21T12:19:59.000+08:00 and device_id like '%d1' and s1>1;
+-- 38. 表视图：时间小于条件与设备、传感器条件使用 或/与 组合。
+select count(*) as count from v1 where time<1975-03-21T12:19:59.000+08:00 or device_id like '%d1' and s1>1;
+-- 39. 表视图：时间不等、设备标识与传感器大于条件组合（与）。
+select count(*) as count from v1 where time!=1975-03-21T12:19:59.000+08:00 and device_id like '%d1' and s1>1;
+-- 40. 表视图：时间不等条件与设备、传感器条件使用 或/与 组合。
+select count(*) as count from v1 where time!=1975-03-21T12:19:59.000+08:00 or device_id like '%d1' and s1>1;
+-- 41. 按传感器条件查询表视图。
+-- 42. 表视图：仅按传感器 s1 等值过滤。
+select count(*) as count from v1 where s1=1;
+-- 43. 表视图：仅按传感器 s1 大于条件过滤。
+select count(*) as count from v1 where s1>1;
+-- 44. 表视图：传感器条件与时间、设备及传感器条件混合使用 或/与。
+select count(*) as count from v1 where s1>1 or time<now() and device_id like '%d1' and s1=2;
+-- 45. 表视图：多个传感器、时间与设备条件使用 与 组合。
+select count(*) as count from v1 where s2<1 and time>1975-03-21T12:19:59.000+08:00 and device_id like '%d1' and s1=1;
+-- 46. 表视图：多个传感器、时间与设备条件混合使用 或/与。
+select count(*) as count from v1 where s3>2 and time=1975-03-21T12:19:59.000+08:00 or device_id like '%d1' and s1=1;
+-- 47. 表视图：多个传感器、时间与设备条件使用 与 组合。
+select count(*) as count from v1 where s4>4 and time=1975-03-21T12:19:59.000+08:00 and device_id like '%d1' and s1>1;
+-- 48. 表视图：互相冲突的设备标识条件与时间、传感器条件组合。
+select count(*) as count from v1 where device_id like 'd2' and time<1975-03-21T12:19:59.000+08:00 and device_id like '%d1' and s1>1;
+-- 49. 表视图：查询不存在的传感器字段，预期返回 SQL 状态码。
+select count(*) as count from v1 where s_not_exit > 5 and time<1975-03-21T12:19:59.000+08:00 or device_id like '%d1' and s1>1;<<sqlstate;
+-- 50. 表视图：传感器不等值条件与时间、设备条件混合使用 或/与。
+select count(*) as count from v1 where s2>2 or time!=1975-03-21T12:19:59.000+08:00 and device_id like '%d1' and s1>1;
+-- 51. 表视图：两个时间条件与设备、传感器条件混合使用 或/与。
+select count(*) as count from v1 where time >1975-03-20T12:19:59.000+08:00 and time!=1975-03-21T12:19:59.000+08:00 or device_id like '%d1' and s1>1;
+
+-- 52. 表视图：检查视图中的设备列表。
+show devices from v1;
+-- 53. 表视图：统计视图中的设备数。
+count devices from v1;
+-- 54. 表视图验证完成后清理视图数据库及树模型测试数据。
+drop database db;
+-- 55. 恢复树模型方言并清理本用例创建的数据库、模板与 TTL 配置。
+set sql_dialect=tree;
+drop database root.db;
+drop database root.**;<<null;
+drop schema template t1;<<null;
+drop schema template t2;<<null;
+unset ttl from root.db.d1;<<null;
+unset ttl from root.db.d2;<<null;
+

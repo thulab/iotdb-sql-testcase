@@ -1,0 +1,29 @@
+connect root/TimechoDB@2021;
+// tree : create or replace view
+// 场景说明：验证树模型下 CREATE OR REPLACE VIEW 不受支持时的错误响应。
+// 独立运行初始化：清理并重建本用例所需对象。
+// 执行顺序：步骤1：初始化隔离测试对象；步骤2：切换树模型；步骤3：尝试创建或替换视图；步骤4：检查表、视图元数据和视图列表的错误响应；步骤5：执行结束后清理本用例创建的数据库和测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.d1.s1
+create timeseries root.db.d1.s1 int32;
+-- 4. 切换到树模型方言
+set sql_dialect=tree;
+-- 5. 创建或替换视图 v1
+create or replace view v1(province STRING TAG) AS root.db.**;<<SQLSTATE;
+-- 6. 查看表和视图列表/详情
+show tables;<<SQLSTATE;
+-- 7. 查看视图 v1 的定义
+show create view v1;<<SQLSTATE;
+-- 8. 查看视图列表
+show view;
+
+
+-- 9. 切换到树模型方言
+set sql_dialect=tree;
+-- 10. 清理数据库 root.db
+drop database root.db;<<NULL;

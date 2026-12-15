@@ -1,0 +1,259 @@
+
+-- [1]6:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]15:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]23:create database db
+STRICT{
+PASS
+}
+
+-- [1]25:create user test 'Pass@123456789'
+STRICT{
+PASS
+}
+
+-- [1]27:grant all on db.v1 to user test
+STRICT{
+PASS
+}
+
+-- [1]29:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]31:grant READ_SCHEMA, READ_DATA on root.** to user test
+STRICT{
+PASS
+}
+
+-- [1]35:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]39:create view db.v1() as **
+STRICT{
+SQLSTATE : 700: line 1:24: mismatched input '**'. Expecting: 'ROOT'
+}
+
+-- [1]42:create view db.v1() as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]44:select * from db.v1
+STRICT{
+time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]46:show create view db.v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME) WITH|
+                | (ttl='INF') AS root."|
+                |db".**                 |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]50:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]52:insert into root.db(time,s0) values(1000,1.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.190
+
+-- [1]54:insert into root.db(time,s1) values(2000,X'abcd')
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]56:show devices root.db.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]58:show devices root.db
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.db           |false                |null                |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]62:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]64:select * from db.v1
+STRICT{
+time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.5
+
+-- [1]66:show create view db.v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME) WITH|
+                | (ttl='INF') AS root."|
+                |db".**                 |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]68:create or replace view db.v1() as root.**
+STRICT{
+SQLSTATE : 701: Cannot specify view pattern to match more than one tree database.
+}
+
+-- [1]71:create or replace view db.v1() as root.**.db
+STRICT{
+SQLSTATE : 701: The last node must be '**'
+}
+
+-- [1]74:create or replace view db.v1() as root.*.db.**
+STRICT{
+SQLSTATE : 701: The wildCard is not permitted to set before the last node
+}
+
+-- [1]77:show create view db.v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME) WITH|
+                | (ttl='INF') AS root."|
+                |db".**                 |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]79:select * from db.v1
+STRICT{
+time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]82:create or replace view db.v1() as root.db
+STRICT{
+SQLSTATE : 701: The last node must be '**'
+}
+
+-- [1]85:create or replace view db.v1() as root."中文"
+STRICT{
+SQLSTATE : 701: The last node must be '**'
+}
+
+-- [1]88:create or replace view db.v1() as root.*.db
+STRICT{
+SQLSTATE : 701: The last node must be '**'
+}
+
+-- [1]91:create or replace view db.v1() as root.*."中文"
+STRICT{
+SQLSTATE : 701: The last node must be '**'
+}
+
+-- [1]94:create or replace view db.v1() as root.**.**
+STRICT{
+SQLSTATE : 509: root.**** is not a legal path
+}
+
+-- [1]97:create or replace view db.v1() as root.*.**
+STRICT{
+SQLSTATE : 509: root.*** is not a legal path
+}
+
+-- [1]100:create or replace view db.v1() as root.db.***
+STRICT{
+SQLSTATE : 700: line 1:45: mismatched input '*'. Expecting: '.', <EOF>
+}
+
+-- [1]103:create or replace view db.v1() as root."中文".***
+STRICT{
+SQLSTATE : 700: line 1:47: mismatched input '*'. Expecting: '.', <EOF>
+}
+
+-- [1]106:create or replace view db.v1() as db.**
+STRICT{
+SQLSTATE : 700: line 1:35: mismatched input 'db'. Expecting: 'ROOT'
+}
+
+-- [1]109:create or replace view db.v1() as "中文".**
+STRICT{
+SQLSTATE : 700: line 1:35: mismatched input '"中文"'. Expecting: 'ROOT'
+}
+
+-- [1]113:create or replace view db.v1() as db
+STRICT{
+SQLSTATE : 700: line 1:35: mismatched input 'db'. Expecting: 'ROOT'
+}
+
+-- [1]116:create or replace view db.v1(device_id string tag) as root.**
+STRICT{
+SQLSTATE : 701: Cannot specify view pattern to match more than one tree database.
+}
+
+-- [1]119:select * from db.v1
+STRICT{
+time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.3
+
+-- [1]124:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]127:drop database root.db
+STRICT{
+PASS
+}
+
+-- [1]131:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]133:select * from db.v1
+STRICT{
+time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]138:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]140:drop database db
+STRICT{
+PASS
+}

@@ -1,0 +1,459 @@
+
+-- [1]2:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]3:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]4:insert into root.db.DCS_PIT_02105A(time,value) values(1000,1.2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.267
+
+-- [1]5:insert into root.db.DCS_PIT_02105B(time,value) values(1000,2.2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.10
+
+-- [1]6:insert into root.db.DCS_PIT_02105C(time,value) values(2000,3.2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.4
+
+-- [1]7:insert into root.db.DCS_XI_02716A(time, value) aligned values(2000,99.2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.4
+
+-- [1]8:insert into root.db.DCS_XI_02716A(time, value) values(3000,99.2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]9:select value from root.** align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |value(DOUBLE)      |
+----------------------------------------------------------
+1000                 |root.db.DCS_PIT_02|1.2                |
+                     |105A              |                   |
+----------------------------------------------------------
+1000                 |root.db.DCS_PIT_02|2.2                |
+                     |105B              |                   |
+----------------------------------------------------------
+2000                 |root.db.DCS_PIT_02|3.2                |
+                     |105C              |                   |
+----------------------------------------------------------
+2000                 |root.db.DCS_XI_027|99.2               |
+                     |16A               |                   |
+----------------------------------------------------------
+3000                 |root.db.DCS_XI_027|99.2               |
+                     |16A               |                   |
+总数目：5
+}
+Elapsed Time: 0.0.5
+
+-- [1]10:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]12:create database viewdb
+STRICT{
+PASS
+}
+
+-- [1]13:use viewdb
+STRICT{
+PASS
+}
+
+-- [1]18:CREATE VIEW viewdb.machine   (    sensor_id STRING TAG,    value DOUBLE FIELD    )  AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]20:select * from machine order by time,value
+STRICT{
+time(TIMESTAMP)      |sensor_id(STRING)      |value(DOUBLE)      |
+---------------------------------------------------------------
+1970-01-01T08:00:01.0|DCS_PIT_02105A         |1.2                |
+00+08:00             |                       |                   |
+---------------------------------------------------------------
+1970-01-01T08:00:01.0|DCS_PIT_02105B         |2.2                |
+00+08:00             |                       |                   |
+---------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_PIT_02105C         |3.2                |
+00+08:00             |                       |                   |
+---------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |99.2               |
+00+08:00             |                       |                   |
+---------------------------------------------------------------
+1970-01-01T08:00:03.0|DCS_XI_02716A          |99.2               |
+00+08:00             |                       |                   |
+总数目：5
+}
+Elapsed Time: 0.0.7
+
+-- [1]21:select value from machine order by time,value
+STRICT{
+value(DOUBLE)      |
+-------------------
+1.2                |
+-------------------
+2.2                |
+-------------------
+3.2                |
+-------------------
+99.2               |
+-------------------
+99.2               |
+总数目：5
+}
+Elapsed Time: 0.0.6
+
+-- [1]22:select count(*) from machine where sensor_id like 'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A' and time=2000
+STRICT{
+_col0(INT64)      |
+------------------
+2                 |
+总数目：1
+}
+Elapsed Time: 0.0.39
+
+-- [1]23:select * from machine where sensor_id like 'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A' and time=2000
+STRICT{
+time(TIMESTAMP)      |sensor_id(STRING)      |value(DOUBLE)      |
+---------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |99.2               |
+00+08:00             |                       |                   |
+---------------------------------------------------------------
+1970-01-01T08:00:03.0|DCS_XI_02716A          |99.2               |
+00+08:00             |                       |                   |
+总数目：2
+}
+Elapsed Time: 0.0.19
+
+-- [1]24:select * from machine where (sensor_id like  'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A') and time=2000
+STRICT{
+time(TIMESTAMP)      |sensor_id(STRING)      |value(DOUBLE)      |
+---------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |99.2               |
+00+08:00             |                       |                   |
+总数目：1
+}
+Elapsed Time: 0.0.12
+
+-- [1]25:select * from machine where sensor_id like 'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A' or time=2000 order by time,sensor_id,value
+STRICT{
+time(TIMESTAMP)      |sensor_id(STRING)      |value(DOUBLE)      |
+---------------------------------------------------------------
+1970-01-01T08:00:01.0|DCS_PIT_02105A         |1.2                |
+00+08:00             |                       |                   |
+---------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_PIT_02105C         |3.2                |
+00+08:00             |                       |                   |
+---------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |99.2               |
+00+08:00             |                       |                   |
+---------------------------------------------------------------
+1970-01-01T08:00:03.0|DCS_XI_02716A          |99.2               |
+00+08:00             |                       |                   |
+总数目：4
+}
+Elapsed Time: 0.0.14
+
+-- [1]26:select count(value) from machine where sensor_id like 'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A' or time=2000
+STRICT{
+_col0(INT64)      |
+------------------
+4                 |
+总数目：1
+}
+Elapsed Time: 0.0.15
+
+-- [1]27:drop database viewdb
+STRICT{
+PASS
+}
+
+-- [1]28:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]29:drop database root.db
+STRICT{
+PASS
+}
+
+-- [1]30:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]31:insert into root.db.DCS_PIT_02105A(time,value) values(1000,1.2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.287
+
+-- [1]32:insert into root.db.DCS_PIT_02105B(time,value) values(1000,true)
+STRICT{
+0
+}
+Elapsed Time: 0.0.9
+
+-- [1]33:insert into root.db.DCS_PIT_02105C(time,value) values(2000,X'abcd')
+STRICT{
+0
+}
+Elapsed Time: 0.0.9
+
+-- [1]34:insert into root.db.DCS_XI_02716A(time, value) aligned values(2000,64)
+STRICT{
+0
+}
+Elapsed Time: 0.0.5
+
+-- [1]35:insert into root.db.DCS_XI_02716B(time, value) values(3000,"hello")
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]36:show timeseries root.db.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.DCS_PIT_02105B|null             |root.db             |BOOLEAN             |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+.value                |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.DCS_PIT_02105A|null             |root.db             |DOUBLE              |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+.value                |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.DCS_XI_02716B.|null             |root.db             |TEXT                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+value                 |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.DCS_PIT_02105C|null             |root.db             |BLOB                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+.value                |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.DCS_XI_02716A.|null             |root.db             |DOUBLE              |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+value                 |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+总数目：5
+}
+Elapsed Time: 0.0.1
+
+-- [1]37:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]39:create database viewdb
+STRICT{
+PASS
+}
+
+-- [1]40:use viewdb
+STRICT{
+PASS
+}
+
+-- [1]45:CREATE VIEW viewdb.machine_bool   (    sensor_id STRING TAG,    value boolean FIELD    ) AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]51:CREATE VIEW viewdb.machine_blob   (    sensor_id STRING TAG,    value blob FIELD    ) AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]57:CREATE VIEW viewdb.machine_double   (    sensor_id STRING TAG,    value double FIELD    ) AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]63:CREATE VIEW viewdb.machine_text   (    sensor_id STRING TAG,    value text FIELD    ) AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]69:CREATE VIEW viewdb.machine_int64   (    sensor_id STRING TAG,    value int64 FIELD    ) AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]71:select * from machine_bool order by time,sensor_id
+STRICT{
+time(TIMESTAMP)      |sensor_id(STRING)      |value(BOOLEAN)      |
+----------------------------------------------------------------
+1970-01-01T08:00:01.0|DCS_PIT_02105B         |true                |
+00+08:00             |                       |                    |
+----------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |null                |
+00+08:00             |                       |                    |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]72:select * from machine_blob order by time,sensor_id
+STRICT{
+time(TIMESTAMP)      |sensor_id(STRING)      |value(BLOB)      |
+-------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_PIT_02105C         |0xabcd           |
+00+08:00             |                       |                 |
+-------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |null             |
+00+08:00             |                       |                 |
+-------------------------------------------------------------
+1970-01-01T08:00:03.0|DCS_XI_02716B          |0x68656c6c6f     |
+00+08:00             |                       |                 |
+总数目：3
+}
+Elapsed Time: 0.0.5
+
+-- [1]73:select * from machine_double order by time,sensor_id
+STRICT{
+time(TIMESTAMP)      |sensor_id(STRING)      |value(DOUBLE)      |
+---------------------------------------------------------------
+1970-01-01T08:00:01.0|DCS_PIT_02105A         |1.2                |
+00+08:00             |                       |                   |
+---------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |64.0               |
+00+08:00             |                       |                   |
+总数目：2
+}
+Elapsed Time: 0.0.5
+
+-- [1]74:select count(*) from machine_int64
+STRICT{
+_col0(INT64)      |
+------------------
+1                 |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]75:select * from machine_bool inner join machine_blob using(time) inner join machine_double using(time) inner join machine_text using(time) inner join machine_int64 using (time) order by time,machine_bool.sensor_id,machine_blob.value
+STRICT{
+time(TIMESTAMP)      |sensor_id(STRING)      |value(BOOLEAN)      |sensor_id(STRING)      |value(BLOB)      |sensor_id(STRING)      |value(DOUBLE)      |sensor_id(STRING)      |value(TEXT)      |sensor_id(STRING)      |value(INT64)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |null                |DCS_PIT_02105C         |0xabcd           |DCS_XI_02716A          |64.0               |DCS_XI_02716A          |64.0             |DCS_XI_02716A          |null              |
+00+08:00             |                       |                    |                       |                 |                       |                   |                       |                 |                       |                  |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |null                |DCS_PIT_02105C         |0xabcd           |DCS_XI_02716A          |64.0               |DCS_PIT_02105C         |��               |DCS_XI_02716A          |null              |
+00+08:00             |                       |                    |                       |                 |                       |                   |                       |                 |                       |                  |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |null                |DCS_XI_02716A          |null             |DCS_XI_02716A          |64.0               |DCS_XI_02716A          |64.0             |DCS_XI_02716A          |null              |
+00+08:00             |                       |                    |                       |                 |                       |                   |                       |                 |                       |                  |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|DCS_XI_02716A          |null                |DCS_XI_02716A          |null             |DCS_XI_02716A          |64.0               |DCS_PIT_02105C         |��               |DCS_XI_02716A          |null              |
+00+08:00             |                       |                    |                       |                 |                       |                   |                       |                 |                       |                  |
+总数目：4
+}
+Elapsed Time: 0.0.34
+
+-- [1]80:CREATE or replace VIEW viewdb.DCS_PIT_02105A   (    value double FIELD    ) AS root.db.DCS_PIT_02105A.**
+STRICT{
+PASS
+}
+
+-- [1]85:CREATE or replace VIEW viewdb.DCS_PIT_02105B   (    value boolean FIELD    ) AS root.db.DCS_PIT_02105B.**
+STRICT{
+PASS
+}
+
+-- [1]90:CREATE or replace VIEW viewdb.DCS_PIT_02105C   (    value blob FIELD    ) AS root.db.DCS_PIT_02105C.**
+STRICT{
+PASS
+}
+
+-- [1]95:CREATE or replace VIEW viewdb.DCS_XI_02716A   (    value int64 FIELD    ) AS root.db.DCS_XI_02716A.**
+STRICT{
+PASS
+}
+
+-- [1]100:CREATE or replace VIEW viewdb.DCS_XI_02716B   (    value text FIELD    ) AS root.db.DCS_XI_02716B.**
+STRICT{
+PASS
+}
+
+-- [1]101:select * from viewdb.DCS_PIT_02105A
+STRICT{
+time(TIMESTAMP)      |value(DOUBLE)      |
+----------------------------------------
+1970-01-01T08:00:01.0|1.2                |
+00+08:00             |                   |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]102:select * from viewdb.DCS_PIT_02105B
+STRICT{
+time(TIMESTAMP)      |value(BOOLEAN)      |
+-----------------------------------------
+1970-01-01T08:00:01.0|true                |
+00+08:00             |                    |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]103:select count(*) from viewdb.DCS_PIT_02105C
+STRICT{
+_col0(INT64)      |
+------------------
+1                 |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]104:select * from viewdb.DCS_XI_02716B
+STRICT{
+time(TIMESTAMP)      |value(TEXT)      |
+--------------------------------------
+1970-01-01T08:00:03.0|hello            |
+00+08:00             |                 |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]105:select * from machine_bool inner join machine_blob using(time) inner join machine_double using(time) inner join machine_text using(time) inner join machine_int64 using (time) inner join DCS_PIT_02105A using(time) inner join DCS_PIT_02105B using(time) inner join DCS_PIT_02105C using(time) inner join DCS_XI_02716A using (time) inner join DCS_XI_02716B using (time)
+STRICT{
+time(TIMESTAMP)      |sensor_id(STRING)      |value(BOOLEAN)      |sensor_id(STRING)      |value(BLOB)      |sensor_id(STRING)      |value(DOUBLE)      |sensor_id(STRING)      |value(TEXT)      |sensor_id(STRING)      |value(INT64)      |value(DOUBLE)      |value(BOOLEAN)      |value(BLOB)      |value(INT64)      |value(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.39
+
+-- [1]106:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]107:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]108:drop database viewdb
+STRICT{
+PASS
+}
+
+-- [1]109:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]110:drop database root.db
+STRICT{
+PASS
+}

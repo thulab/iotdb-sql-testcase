@@ -1,0 +1,438 @@
+
+-- [1]5:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]8:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]9:create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double)
+STRICT{
+PASS
+}
+
+-- [1]10:insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(1000,0,1,2,3,4,5,6,7,8,9,10)
+STRICT{
+0
+}
+Elapsed Time: 0.0.70
+
+-- [1]11:create timeseries root.db.d1.s0 double
+STRICT{
+PASS
+}
+
+-- [1]12:create timeseries root.db.d1.s1 double
+STRICT{
+PASS
+}
+
+-- [1]15:CREATE DEVICE TEMPLATE t1(     c0 FLOAT encoding=RLE compression=SNAPPY,     c1 FLOAT encoding=RLE compression=SNAPPY,     c2 blob  compression=SNAPPY,     c3 text  compression=SNAPPY )
+STRICT{
+PASS
+}
+
+-- [1]19:set device template t1 to root.db.d3
+STRICT{
+PASS
+}
+
+-- [1]20:set device template t1 to root.db.d4
+STRICT{
+PASS
+}
+
+-- [1]22:select s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3 from root.db.** order by time asc align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |root.db.d2        |0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |
+总数目：1
+}
+Elapsed Time: 0.0.19
+
+-- [1]24:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]26:create database db
+STRICT{
+PASS
+}
+
+-- [1]27:use db
+STRICT{
+PASS
+}
+
+-- [1]28:create or replace view v1("device_id" STRING TAG COMMENT 'this is tag',"time" TIMESTAMP TIME COMMENT 'this is time column',"s3" DOUBLE FIELD,"s4" DOUBLE FIELD,"s5" DOUBLE FIELD,"s6" DOUBLE FIELD,"s7" DOUBLE FIELD,"s8" DOUBLE FIELD,"s9" DOUBLE FIELD,"c0" FLOAT FIELD,"c1" FLOAT FIELD,"c2" BLOB FIELD,"c3" TEXT FIELD,"s10" DOUBLE FIELD,"s0" DOUBLE FIELD,"s1" DOUBLE FIELD,"s2" DOUBLE FIELD) comment 'this is a view' restrict as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]29:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("devi|
+                |ce_id" STRING TAG COMM|
+                |ENT 'this is tag',"tim|
+                |e" TIMESTAMP TIME COMM|
+                |ENT 'this is time colu|
+                |mn',"s3" DOUBLE FIELD,|
+                |"s4" DOUBLE FIELD,"s5"|
+                | DOUBLE FIELD,"s6" DOU|
+                |BLE FIELD,"s7" DOUBLE |
+                |FIELD,"s8" DOUBLE FIEL|
+                |D,"s9" DOUBLE FIELD,"c|
+                |0" FLOAT FIELD,"c1" FL|
+                |OAT FIELD,"c2" BLOB FI|
+                |ELD,"c3" TEXT FIELD,"s|
+                |10" DOUBLE FIELD,"s0" |
+                |DOUBLE FIELD,"s1" DOUB|
+                |LE FIELD,"s2" DOUBLE F|
+                |IELD) COMMENT 'this is|
+                | a view' RESTRICT WITH|
+                | (ttl='INF') AS root."|
+                |db".**                 |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]30:alter view v1 add column c0 blob field
+STRICT{
+SQLSTATE : 552: Column 'c0' already exists or its source measurement is already mapped
+}
+
+-- [1]31:alter view v1 add column c_add blob field
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]32:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("devi|
+                |ce_id" STRING TAG COMM|
+                |ENT 'this is tag',"tim|
+                |e" TIMESTAMP TIME COMM|
+                |ENT 'this is time colu|
+                |mn',"s3" DOUBLE FIELD,|
+                |"s4" DOUBLE FIELD,"s5"|
+                | DOUBLE FIELD,"s6" DOU|
+                |BLE FIELD,"s7" DOUBLE |
+                |FIELD,"s8" DOUBLE FIEL|
+                |D,"s9" DOUBLE FIELD,"c|
+                |0" FLOAT FIELD,"c1" FL|
+                |OAT FIELD,"c2" BLOB FI|
+                |ELD,"c3" TEXT FIELD,"s|
+                |10" DOUBLE FIELD,"s0" |
+                |DOUBLE FIELD,"s1" DOUB|
+                |LE FIELD,"s2" DOUBLE F|
+                |IELD,"c_add" BLOB FIEL|
+                |D) COMMENT 'this is a |
+                |view' RESTRICT WITH (t|
+                |tl='INF') AS root."db"|
+                |.**                    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]33:select device_id from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |
+-----------------------
+d2                     |
+总数目：1
+}
+Elapsed Time: 0.0.33
+
+-- [1]34:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3 from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c0(FLOAT)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null           |null           |null          |null          |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |
+总数目：1
+}
+Elapsed Time: 0.0.12
+
+-- [1]35:select device_id,time s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |s0(TIMESTAMP)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c0(FLOAT)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |c_add(BLOB)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01|1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null           |null           |null          |null          |null             |
+                       |.000+08:00         |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+总数目：1
+}
+Elapsed Time: 0.0.17
+
+-- [1]36:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]37:create aligned timeseries root.db.d2(c_add blob)
+STRICT{
+PASS
+}
+
+-- [1]38:insert into root.db.d2(time,c_add) values (11000,X'adef')
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]39:insert into root.db.d1(time,c_add) values (11000,'text')
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]40:show timeseries root.db.*.c_add
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d1.c_add      |null             |root.db             |TEXT                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d2.c_add      |null             |root.db             |BLOB                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：2
+}
+Elapsed Time: 0.0.8
+
+-- [1]41:select c_add from root.db.* order by time asc
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.c_add(TEXT)      |root.db.d2.c_add(BLOB)      |
+-----------------------------------------------------------------------------
+11000                |text                        |0xadef                      |
+总数目：1
+}
+Elapsed Time: 0.0.9
+
+-- [1]42:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]43:use db
+STRICT{
+PASS
+}
+
+-- [1]44:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c0(FLOAT)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |c_add(BLOB)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d1                     |1970-01-01T08:00:11.0|null            |null            |null            |null            |null            |null            |null            |null            |null            |null            |null             |null           |null           |null          |null          |0x74657874       |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null           |null           |null          |null          |null             |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:11.0|null            |null            |null            |null            |null            |null            |null            |null            |null            |null            |null             |null           |null           |null          |null          |0xadef           |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+总数目：3
+}
+Elapsed Time: 0.0.12
+
+-- [1]45:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]47:delete timeseries root.db.d2.c_add
+STRICT{
+0
+}
+Elapsed Time: 0.0.23
+
+-- [1]48:create aligned timeseries root.db.d2(c_add INT32)
+STRICT{
+PASS
+}
+
+-- [1]49:insert into root.db.d2(time,c_add) values (11000,98)
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]50:show timeseries root.db.*.c_add
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d1.c_add      |null             |root.db             |TEXT                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d2.c_add      |null             |root.db             |INT32               |TS_2DIFF            |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]51:select c_add from root.db.* order by time asc
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.c_add(TEXT)      |root.db.d2.c_add(INT32)      |
+------------------------------------------------------------------------------
+11000                |text                        |98                           |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]52:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]53:use db
+STRICT{
+PASS
+}
+
+-- [1]54:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c0(FLOAT)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |c_add(BLOB)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d1                     |1970-01-01T08:00:11.0|null            |null            |null            |null            |null            |null            |null            |null            |null            |null            |null             |null           |null           |null          |null          |0x74657874       |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null           |null           |null          |null          |null             |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:11.0|null            |null            |null            |null            |null            |null            |null            |null            |null            |null            |null             |null           |null           |null          |null          |null             |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+总数目：3
+}
+Elapsed Time: 0.0.12
+
+-- [1]56:alter view v1 rename column c_add to add_c
+STRICT{
+0
+}
+Elapsed Time: 0.0.34
+
+-- [1]57:alter view v1 rename column c_add to add_c
+STRICT{
+SQLSTATE : 616: Column 'c_add' does not exist
+}
+
+-- [1]58:alter view v1 rename column if exists c_add to add_c
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]59:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add,add_c from v1 order by device_id, time
+STRICT{
+SQLSTATE : 616: Column 'c_add' cannot be resolved
+}
+
+-- [1]60:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,add_c from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c0(FLOAT)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |add_c(BLOB)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d1                     |1970-01-01T08:00:11.0|null            |null            |null            |null            |null            |null            |null            |null            |null            |null            |null             |null           |null           |null          |null          |0x74657874       |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null           |null           |null          |null          |null             |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:11.0|null            |null            |null            |null            |null            |null            |null            |null            |null            |null            |null             |null           |null           |null          |null          |null             |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |                 |
+总数目：3
+}
+Elapsed Time: 0.0.11
+
+-- [1]62:alter view v1 drop column c_add
+STRICT{
+SQLSTATE : 616: Column c_add in table 'db.v1' does not exist.
+}
+
+-- [1]63:alter view v1 drop column if exists c_add
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]64:alter view v1 drop column if exists add_c
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]65:alter view v1 drop column if exists add_c
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]66:alter view v1 drop column s0,s1
+STRICT{
+SQLSTATE : 700: line 1:29: mismatched input ','. Expecting: <EOF>
+}
+
+-- [1]67:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add,add_c from v1 order by device_id, time
+STRICT{
+SQLSTATE : 616: Column 'c_add' cannot be resolved
+}
+
+-- [1]68:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3 from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c0(FLOAT)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null           |null           |null          |null          |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:11.0|null            |null            |null            |null            |null            |null            |null            |null            |null            |null            |null             |null           |null           |null          |null          |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |               |              |              |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]69:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("devi|
+                |ce_id" STRING TAG COMM|
+                |ENT 'this is tag',"tim|
+                |e" TIMESTAMP TIME COMM|
+                |ENT 'this is time colu|
+                |mn',"s3" DOUBLE FIELD,|
+                |"s4" DOUBLE FIELD,"s5"|
+                | DOUBLE FIELD,"s6" DOU|
+                |BLE FIELD,"s7" DOUBLE |
+                |FIELD,"s8" DOUBLE FIEL|
+                |D,"s9" DOUBLE FIELD,"c|
+                |0" FLOAT FIELD,"c1" FL|
+                |OAT FIELD,"c2" BLOB FI|
+                |ELD,"c3" TEXT FIELD,"s|
+                |10" DOUBLE FIELD,"s0" |
+                |DOUBLE FIELD,"s1" DOUB|
+                |LE FIELD,"s2" DOUBLE F|
+                |IELD) COMMENT 'this is|
+                | a view' RESTRICT WITH|
+                | (ttl='INF') AS root."|
+                |db".**                 |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]70:drop database db
+STRICT{
+PASS
+}
+
+-- [1]72:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]73:drop database root.db
+STRICT{
+PASS
+}

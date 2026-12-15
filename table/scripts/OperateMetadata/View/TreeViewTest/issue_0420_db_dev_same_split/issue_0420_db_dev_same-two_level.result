@@ -1,0 +1,127 @@
+
+-- [1]5:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]21:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]23:insert into root.db(time,s0) values(1000,1.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.198
+
+-- [1]25:insert into root.db(time,s1) values(2000,X'abcd')
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]27:show devices root.db
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.db           |false                |null                |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]29:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]33:create database db
+STRICT{
+PASS
+}
+
+-- [1]35:use db
+STRICT{
+PASS
+}
+
+-- [1]37:create or replace view db.v1(device_id string tag) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]39:select * from db.v1 order by time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |s0(DOUBLE)      |s1(BLOB)      |
+--------------------------------------------------------------------------
+1970-01-01T08:00:01.0|null                   |1.1             |null          |
+00+08:00             |                       |                |              |
+--------------------------------------------------------------------------
+1970-01-01T08:00:02.0|null                   |null            |0xabcd        |
+00+08:00             |                       |                |              |
+总数目：2
+}
+Elapsed Time: 0.0.5
+
+-- [1]41:count devices from db.v1
+STRICT{
+count(devices)(INT64)      |
+---------------------------
+1                          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]43:create or replace view db.v1() as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]45:select * from db.v1 order by time
+STRICT{
+time(TIMESTAMP)      |s0(DOUBLE)      |s1(BLOB)      |
+---------------------------------------------------
+1970-01-01T08:00:01.0|1.1             |null          |
+00+08:00             |                |              |
+---------------------------------------------------
+1970-01-01T08:00:02.0|null            |0xabcd        |
+00+08:00             |                |              |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]47:count devices from db.v1
+STRICT{
+count(devices)(INT64)      |
+---------------------------
+1                          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]49:drop view v1
+STRICT{
+PASS
+}
+
+-- [1]51:drop database db
+STRICT{
+PASS
+}
+
+-- [1]53:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]55:select * from root.db.* order by time,s0,s1
+STRICT{
+Time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]57:drop database root.db
+STRICT{
+PASS
+}

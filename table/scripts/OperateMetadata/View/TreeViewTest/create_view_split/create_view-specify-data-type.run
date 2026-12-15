@@ -1,0 +1,37 @@
+connect root/TimechoDB@2021;
+// specify data type
+// 场景说明：创建显式指定字段类型的视图并查询视图数据。
+// 独立运行初始化：清理并重建本用例所需对象。
+// 执行顺序：步骤1：初始化隔离测试对象；步骤2：创建 v1 并指定 region_num 为 BLOB；步骤3：按时间和省份查询视图；步骤4：执行结束后清理本用例创建的数据库和测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.d1.region_num
+create timeseries root.db.d1.region_num int32;
+-- 4. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,region_num) values(1000,1);
+-- 5. 切换到表模型方言
+set sql_dialect=table;
+-- 6. 清理数据库 db
+drop database db;<<NULL;
+-- 7. 创建数据库 db
+create database db;
+-- 8. 切换到数据库 db
+use db;
+-- 9. 创建视图 v1
+create view v1(province STRING TAG,region_num blob ) AS root.db.**;
+-- 10. 查询 v1 并验证结果
+select time,province,region_num from v1 order by time,province;
+
+
+-- 11. 切换到表模型方言
+set sql_dialect=table;
+-- 12. 清理数据库 db
+drop database db;<<NULL;
+-- 13. 切换到树模型方言
+set sql_dialect=tree;
+-- 14. 清理数据库 root.db
+drop database root.db;<<NULL;

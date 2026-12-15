@@ -1,0 +1,47 @@
+// 树转表视图：验证树路径数据映射到表视图及视图列动态扩展
+connect root/TimechoDB@2021;
+
+-- 1. 在树方言下清理测试路径，创建不同层级、不同类型的树模型时序。
+set sql_dialect=tree;
+drop database root.vehicle;<<null;
+create timeseries root.vehicle.重庆.九龙坡.西厂.current INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red);
+create timeseries root.vehicle.重庆.九龙坡.current INT64 ENCODING=RLE COMPRESSOR=LZ4 tags(restrict=chongqing, description='this is current of jiulongpo') attributes(speed=999, color=blue);
+create timeseries root.vehicle.重庆.current string  COMPRESSOR=LZ4 tags(string=chongqing, description='this is current of chongqing') attributes(speed=9988, color=green);
+
+-- 2. 写入多层级非对齐时序数据，并创建、写入对齐时序数据。
+insert into root.vehicle.重庆.九龙坡.西厂(time,current) values(2000,2000);
+insert into root.vehicle.重庆.九龙坡(time,current) values(3000,3000);
+insert into root.vehicle.重庆(time,current) values(4000,'string row 1');
+create aligned timeseries root.vehicle.chongqing(current string,money double );
+insert into root.vehicle.chongqing(time,current,money)values(1000,'aligned current row 1',1000.99),(2000,'aligned current row 2',1900.09);
+
+-- 3. 查询树模型源数据及通配路径下的设备，确认视图数据源准备完成。
+select current from root.vehicle.重庆.九龙坡.西厂;
+select current from root.vehicle.重庆.九龙坡;
+select current from root.vehicle.重庆;
+select current from root.vehicle.**;
+show devices root.vehicle.**;
+
+-- 4. 切换表方言，通过树路径通配符创建视图，检查自动推导出的列定义和映射数据。
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+create or replace view v1(device_id string tag) restrict as root.vehicle.**;
+show create view v1;
+select * from v1 order by time,money;
+
+-- 5. 替换为空列视图定义，检查视图定义及无业务列时的查询结果。
+create or replace view v1() restrict as root.vehicle.**; 
+show create view v1;
+select * from v1;
+
+-- 6. 向视图添加 device_id 标签列，验证树设备路径到表标签值的映射。
+alter view v1 add column device_id string tag;
+show create view v1;
+select * from v1;
+
+-- 7. 删除表数据库并切回树方言，清理本用例创建的树模型数据。
+drop database db;
+set sql_dialect=tree;
+drop database root.vehicle;

@@ -1,0 +1,144 @@
+
+-- [1]6:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]10:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]14:create database db
+STRICT{
+PASS
+}
+
+-- [1]16:create or replace view db.v1(device_id string tag) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]18:use db
+STRICT{
+PASS
+}
+
+-- [1]20:select * from v1
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]22:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]24:insert into root.db.d1(time,s0) values(1000,1.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.257
+
+-- [1]26:insert into root.db.d2(time,s1) aligned values(2000,X'abcd')
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]28:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]30:use db
+STRICT{
+PASS
+}
+
+-- [1]32:select * from v1
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |
+--------------------------------------------
+1970-01-01T08:00:02.0|d2                     |
+00+08:00             |                       |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]34:flush
+STRICT{
+PASS
+}
+
+-- [1]36:select * from v1
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |
+--------------------------------------------
+1970-01-01T08:00:02.0|d2                     |
+00+08:00             |                       |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]38:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"devi|
+                |ce_id" STRING TAG) WIT|
+                |H (ttl='INF') AS root.|
+                |"db".**                |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]40:create or replace view db.v1(device_id string tag) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]42:select * from v1 order by time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |s0(DOUBLE)      |s1(BLOB)      |
+--------------------------------------------------------------------------
+1970-01-01T08:00:01.0|d1                     |1.1             |null          |
+00+08:00             |                       |                |              |
+--------------------------------------------------------------------------
+1970-01-01T08:00:02.0|d2                     |null            |0xabcd        |
+00+08:00             |                       |                |              |
+总数目：2
+}
+Elapsed Time: 0.0.5
+
+-- [1]44:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"devi|
+                |ce_id" STRING TAG,"s0"|
+                | DOUBLE FIELD,"s1" BLO|
+                |B FIELD) WITH (ttl='IN|
+                |F') AS root."db".**    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]46:drop database db
+STRICT{
+PASS
+}
+
+-- [1]48:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]50:drop database root.**
+STRICT{
+PASS
+}

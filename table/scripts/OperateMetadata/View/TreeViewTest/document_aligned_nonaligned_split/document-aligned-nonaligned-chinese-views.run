@@ -1,0 +1,68 @@
+connect root/TimechoDB@2021;
+-- 风机表
+set sql_dialect=tree;
+drop database root.db;<<null;
+create database root.db;
+CREATE TIMESERIES root.db.风机.风机组1.风机1.电压 with datatype=DOUBLE ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+CREATE TIMESERIES root.db.风机.风机组1.风机1.电流 with datatype=DOUBLE ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+CREATE TIMESERIES root.db.风机.风机组1.风机2.电压 with datatype=DOUBLE ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+CREATE TIMESERIES root.db.风机.风机组1.风机2.电流 with datatype=DOUBLE ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+
+CREATE TIMESERIES root.db.电机.电机组1.电机1.功率 with datatype=FLOAT ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+CREATE TIMESERIES root.db.电机.电机组1.电机1.电量 with datatype=FLOAT ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+CREATE TIMESERIES root.db.电机.电机组1.电机1.温度 with datatype=float ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+CREATE TIMESERIES root.db.电机.电机组1.电机2.功率 with datatype=FLOAT ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+CREATE TIMESERIES root.db.电机.电机组1.电机2.电量 with datatype=FLOAT ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+CREATE TIMESERIES root.db.电机.电机组1.电机2.温度 with datatype=float ENCODING=RLE ,compressor=LZ4 tags(s1_tag1=s1_tag1, s1_tag2=s1_tag2) attributes(s1_attr1=s1_attr1, s1_attr2=s1_attr2);
+
+set sql_dialect=table;
+drop database viewdb;<<null;
+create database viewdb;
+use viewdb;
+
+CREATE VIEW viewdb."风机表"
+  ("风机组" TAG, 
+   "风机号" TAG, 
+   "电压" DOUBLE FIELD, 
+   "电流" DOUBLE FIELD
+   ) 
+AS root.db."风机".**;
+
+// 电机表
+CREATE VIEW viewdb."电机表"
+  ("电机组" TAG, 
+   "电机号" TAG, 
+   "功率" FLOAT FIELD, 
+   "电量" FLOAT FIELD,
+   "温度" FLOAT FIELD
+   ) 
+AS root.db."电机".**;
+select "风机组","风机号", "电压","电流" from "风机表" order by time, "风机组", "风机号";
+select time, "风机组","风机号", "电压","电流" from "风机表" order by time, "风机组", "风机号";
+select count(*) from "风机表";
+select "电机组","电机号", "功率","电量","温度" from "电机表" order by time, "电机组", "电机号";
+select time, "电机组","电机号", "功率","电量","温度" from "电机表" order by time, "电机组", "电机号";
+select count(*) from "电机表";
+select count(*) from "电机表" inner join "风机表" using (time);<<NULL;
+set sql_dialect=tree;
+insert into root.db.风机.风机组1.风机1(time,电压,电流) values(10000,2.2,3.4);
+insert into root.db.风机.风机组1.风机2(time,电压,电流) values(10000,12.2,13.4);
+insert into root.db.风机.风机组1.风机2(time,电压,电流) values(20000,null,13.4);
+insert into root.db.电机.电机组1.电机1(time,功率,电量,温度) values(10000,8.9,7.7,6.6);
+insert into root.db.电机.电机组1.电机1(time,功率,电量,温度) values(20000,18.9,17.7,16.6);
+insert into root.db.电机.电机组1.电机2(time,功率,电量,温度) values(30000,null,17.7,16.6);
+set sql_dialect=table;
+use viewdb;
+select "风机组","风机号", "电压","电流" from "风机表" order by time,"风机组","风机号", "电压","电流";
+select time, "风机组","风机号", "电压","电流" from "风机表" order by time,"风机组","风机号", "电压","电流";
+select count(*) from "风机表";
+select "电机组","电机号", "功率","电量","温度" from "电机表" order by time,"电机组","电机号", "功率","电量","温度";
+select time, "电机组","电机号", "功率","电量","温度" from "电机表" order by time,"电机组","电机号", "功率","电量","温度";
+select count(*) from "电机表";
+select count(*) from "电机表" inner join "风机表" using (time);<<NULL;
+select count(*) from "电机表" inner join "风机表" using (time) where time>30000;<<NULL;
+select * from "电机表" inner join "风机表" using (time) where time>30000;<<NULL;
+select count(*) from "电机表" inner join "风机表" using (time) where time>10000 and time<30000 and "电机组"='电机组1';<<NULL;
+drop database viewdb;
+set sql_dialect=tree;
+drop database root.db;

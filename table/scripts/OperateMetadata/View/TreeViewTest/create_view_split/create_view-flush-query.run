@@ -1,0 +1,41 @@
+connect root/TimechoDB@2021;
+// flush ,query 
+// 场景说明：验证 flush 后视图查询结果。
+// 独立运行初始化：清理并重建本用例所需对象。
+// 执行顺序：步骤1：初始化隔离测试对象；步骤2：刷新数据；步骤3：查询 v1 中的时间、省份和字段值；步骤4：执行结束后清理本用例创建的数据库和测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.d1.region_num
+create timeseries root.db.d1.region_num int32;
+-- 4. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,region_num) values(1000,1);
+-- 5. 切换到表模型方言
+set sql_dialect=table;
+-- 6. 清理数据库 db
+drop database db;<<NULL;
+-- 7. 创建数据库 db
+create database db;
+-- 8. 切换到数据库 db
+use db;
+-- 9. 创建或替换视图 v1
+create or replace view v1(province string tag,region_num int32) as root.db.**;
+-- 10. 创建或替换视图 v2
+create or replace view v2(province string tag,region_num int32) as root.db.**;
+-- 11. 刷新缓冲数据
+flush;
+-- 12. 查询 v1 并验证结果
+select time,province,region_num from v1 order by time,province;
+
+
+-- 13. 切换到表模型方言
+set sql_dialect=table;
+-- 14. 清理数据库 db
+drop database db;<<NULL;
+-- 15. 切换到树模型方言
+set sql_dialect=tree;
+-- 16. 清理数据库 root.db
+drop database root.db;<<NULL;

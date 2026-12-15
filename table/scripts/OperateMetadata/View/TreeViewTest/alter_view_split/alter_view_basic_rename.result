@@ -1,0 +1,380 @@
+
+-- [1]5:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]8:create database db
+STRICT{
+PASS
+}
+
+-- [1]9:use db
+STRICT{
+PASS
+}
+
+-- [1]10:alter view v1 rename to v1_new_name
+STRICT{
+SQLSTATE : 550: Table 'db.v1' does not exist
+}
+
+-- [1]12:alter view v1 add column col int32 field
+STRICT{
+SQLSTATE : 550: Table 'db.v1' does not exist
+}
+
+-- [1]14:alter view v1 add column col string tag
+STRICT{
+SQLSTATE : 550: Table 'db.v1' does not exist
+}
+
+-- [1]16:alter view v1 rename column col to col_new_name
+STRICT{
+SQLSTATE : 550: Table 'db.v1' does not exist
+}
+
+-- [1]18:drop database db
+STRICT{
+PASS
+}
+
+-- [1]20:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]23:create timeseries root.vehicle.重庆.九龙坡.西厂.current INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red)
+STRICT{
+PASS
+}
+
+-- [1]24:create timeseries root.vehicle.重庆.九龙坡.current INT64 ENCODING=RLE COMPRESSOR=LZ4 tags(restrict=chongqing, description='this is current of jiulongpo') attributes(speed=999, color=blue)
+STRICT{
+PASS
+}
+
+-- [1]25:create timeseries root.vehicle.重庆.current string  COMPRESSOR=LZ4 tags(string=chongqing, description='this is current of chongqing') attributes(speed=9988, color=green)
+STRICT{
+PASS
+}
+
+-- [1]26:insert into root.vehicle.重庆.九龙坡.西厂(time,current) values(2000,2000)
+STRICT{
+0
+}
+Elapsed Time: 0.0.64
+
+-- [1]27:insert into root.vehicle.重庆.九龙坡(time,current) values(3000,3000)
+STRICT{
+0
+}
+Elapsed Time: 0.0.8
+
+-- [1]28:insert into root.vehicle.重庆(time,current) values(4000,'string row 1')
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]29:create aligned timeseries root.vehicle.chongqing(current string,money double )
+STRICT{
+PASS
+}
+
+-- [1]30:insert into root.vehicle.chongqing(time,current,money)values(1000,'aligned current row 1',1000.99),(2000,'aligned current row 2',1900.09)
+STRICT{
+0
+}
+Elapsed Time: 0.0.6
+
+-- [1]31:select current from root.vehicle.重庆.九龙坡.西厂 order by time asc
+STRICT{
+Time(TIMESTAMP)      |root.vehicle.重庆.九龙坡.西厂.current(INT32)      |
+----------------------------------------------------------------
+2000                 |2000                                       |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]32:select current from root.vehicle.重庆.九龙坡 order by time asc
+STRICT{
+Time(TIMESTAMP)      |root.vehicle.重庆.九龙坡.current(INT64)      |
+-------------------------------------------------------------
+3000                 |3000                                    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]33:select current from root.vehicle.重庆 order by time asc
+STRICT{
+Time(TIMESTAMP)      |root.vehicle.重庆.current(STRING)      |
+----------------------------------------------------------
+4000                 |string row 1                         |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]35:select current from root.vehicle.** order by time asc
+STRICT{
+Time(TIMESTAMP)      |root.vehicle.重庆.current(STRING)      |root.vehicle.重庆.九龙坡.current(INT64)      |root.vehicle.重庆.九龙坡.西厂.current(INT32)      |root.vehicle.chongqing.current(STRING)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |null                                 |null                                    |null                                       |aligned current row 1                       |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |null                                 |null                                    |2000                                       |aligned current row 2                       |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+3000                 |null                                 |3000                                    |null                                       |null                                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+4000                 |string row 1                         |null                                    |null                                       |null                                        |
+总数目：4
+}
+Elapsed Time: 0.0.4
+
+-- [1]36:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]38:create database db
+STRICT{
+PASS
+}
+
+-- [1]39:use db
+STRICT{
+PASS
+}
+
+-- [1]41:create or replace view v1(device_id string tag) restrict as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]42:create or replace view "视图"(device_id string tag,region string tag) restrict as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]43:select * from v1 order by time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |current(STRING)      |money(DOUBLE)      |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:01.0|chongqing              |aligned current row 1|1000.99            |
+00+08:00             |                       |                     |                   |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|chongqing              |aligned current row 2|1900.09            |
+00+08:00             |                       |                     |                   |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:04.0|重庆                     |string row 1         |null               |
+00+08:00             |                       |                     |                   |
+总数目：3
+}
+Elapsed Time: 0.0.11
+
+-- [1]44:select * from "视图" order by time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |region(STRING)      |current(INT64)      |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:03.0|重庆                     |九龙坡                 |3000                |
+00+08:00             |                       |                    |                    |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]45:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"devi|
+                |ce_id" STRING TAG,"cur|
+                |rent" STRING FIELD,"mo|
+                |ney" DOUBLE FIELD) RES|
+                |TRICT WITH (ttl='INF')|
+                | AS root."vehicle".**  |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]46:show create view "视图"
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+视图              |CREATE VIEW "视图" ("time|
+                |" TIMESTAMP TIME,"devi|
+                |ce_id" STRING TAG,"reg|
+                |ion" STRING TAG,"curre|
+                |nt" INT64 FIELD) RESTR|
+                |ICT WITH (ttl='INF') A|
+                |S root."vehicle".**    |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]48:alter view v1 rename to "视图"
+STRICT{
+SQLSTATE : 551: Table 'db.视图' already exists.
+}
+
+-- [1]50:alter view "视图" rename to v1
+STRICT{
+SQLSTATE : 551: Table 'db.v1' already exists.
+}
+
+-- [1]53:create table t1(device_id string tag,name string field)
+STRICT{
+PASS
+}
+
+-- [1]54:insert into t1(time,device_id,name)values(1000,'d1','name1'),(2000,'d2','name2')
+STRICT{
+0
+}
+Elapsed Time: 0.0.312
+
+-- [1]55:select time,device_id,name from t1 order by time,device_id
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |name(STRING)      |
+--------------------------------------------------------------
+1970-01-01T08:00:01.0|d1                     |name1             |
+00+08:00             |                       |                  |
+--------------------------------------------------------------
+1970-01-01T08:00:02.0|d2                     |name2             |
+00+08:00             |                       |                  |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]56:alter view v1 rename to t1
+STRICT{
+SQLSTATE : 551: Table 'db.t1' already exists.
+}
+
+-- [1]58:select time,device_id,name from t1 order by time,device_id
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |name(STRING)      |
+--------------------------------------------------------------
+1970-01-01T08:00:01.0|d1                     |name1             |
+00+08:00             |                       |                  |
+--------------------------------------------------------------
+1970-01-01T08:00:02.0|d2                     |name2             |
+00+08:00             |                       |                  |
+总数目：2
+}
+Elapsed Time: 0.0.5
+
+-- [1]59:drop view "视图"
+STRICT{
+PASS
+}
+
+-- [1]60:alter view v1 rename to "视图"
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]61:show create view "视图"
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+视图              |CREATE VIEW "视图" ("time|
+                |" TIMESTAMP TIME,"devi|
+                |ce_id" STRING TAG,"cur|
+                |rent" STRING FIELD,"mo|
+                |ney" DOUBLE FIELD) RES|
+                |TRICT WITH (ttl='INF')|
+                | AS root."vehicle".**  |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]62:select time,device_id,region from "视图" order by time
+STRICT{
+SQLSTATE : 616: Column 'region' cannot be resolved
+}
+
+-- [1]64:select * from "视图" order by time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |current(STRING)      |money(DOUBLE)      |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:01.0|chongqing              |aligned current row 1|1000.99            |
+00+08:00             |                       |                     |                   |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|chongqing              |aligned current row 2|1900.09            |
+00+08:00             |                       |                     |                   |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:04.0|重庆                     |string row 1         |null               |
+00+08:00             |                       |                     |                   |
+总数目：3
+}
+Elapsed Time: 0.0.6
+
+-- [1]65:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+t1                   |INF                |USING             |null               |BASE TABLE           |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+视图                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]66:select * from v1 order by time
+STRICT{
+SQLSTATE : 550: Table 'db.v1' does not exist.
+}
+
+-- [1]68:alter view "视图" rename to v1
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]69:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+t1                   |INF                |USING             |null               |BASE TABLE           |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v1                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]70:select * from v1 order by time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |current(STRING)      |money(DOUBLE)      |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:01.0|chongqing              |aligned current row 1|1000.99            |
+00+08:00             |                       |                     |                   |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|chongqing              |aligned current row 2|1900.09            |
+00+08:00             |                       |                     |                   |
+------------------------------------------------------------------------------------
+1970-01-01T08:00:04.0|重庆                     |string row 1         |null               |
+00+08:00             |                       |                     |                   |
+总数目：3
+}
+Elapsed Time: 0.0.5
+
+-- [1]71:select * from "视图" order by time
+STRICT{
+SQLSTATE : 550: Table 'db.视图' does not exist.
+}
+
+-- [1]73:drop database db
+STRICT{
+PASS
+}
+
+-- [1]74:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]76:drop database root.vehicle
+STRICT{
+PASS
+}

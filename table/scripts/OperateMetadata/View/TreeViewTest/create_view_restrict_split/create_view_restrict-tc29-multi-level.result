@@ -1,0 +1,362 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]11:create database root.vehicle
+STRICT{
+PASS
+}
+
+-- [1]13:create timeseries root.vehicle.重庆.region1.地铁.region2.沙坪坝.region3.s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red)
+STRICT{
+PASS
+}
+
+-- [1]15:create timeseries root.vehicle.北京.region4.学区.region5.通州.region6.s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red)
+STRICT{
+PASS
+}
+
+-- [1]17:create aligned timeseries root.vehicle.上海.region7.闵行.region8.东方明珠.region9(s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red))
+STRICT{
+PASS
+}
+
+-- [1]19:insert into root.vehicle.重庆.region1.地铁.region2.沙坪坝.region3(time,s01) values(1000,11)
+STRICT{
+0
+}
+Elapsed Time: 0.0.62
+
+-- [1]21:insert into root.vehicle.重庆.region1.地铁.region2.沙坪坝.region3(time,s01) values(2000,null)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]23:insert into root.vehicle.重庆.region1.地铁.region2.沙坪坝.region3(time,s01) values(3000,33)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]25:insert into root.vehicle.北京.region4.学区.region5.通州.region6(time,s01) values(3000,22)
+STRICT{
+0
+}
+Elapsed Time: 0.0.13
+
+-- [1]27:insert into root.vehicle.北京.region4.学区.region5.通州.region6(time,s01) values(4000,null)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]29:insert into root.vehicle.北京.region4.学区.region5.通州.region6(time,s01) values(10000,10)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]31:insert into root.vehicle.上海.region7.闵行.region8.东方明珠.region9(time,s01) values(5000,55)
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]33:insert into root.vehicle.上海.region7.闵行.region8.东方明珠.region9(time,s01) values(6000,null)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]35:insert into root.vehicle.上海.region7.闵行.region8.东方明珠.region9(time,s01) values(7000,77)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]37:select * from root.vehicle.** align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |s01(INT32)      |
+-------------------------------------------------------
+5000                 |root.vehicle.上海.re|55              |
+                     |gion7.闵行.region8.|                |
+                     |东方明珠.region9      |                |
+-------------------------------------------------------
+7000                 |root.vehicle.上海.re|77              |
+                     |gion7.闵行.region8.|                |
+                     |东方明珠.region9      |                |
+-------------------------------------------------------
+3000                 |root.vehicle.北京.re|22              |
+                     |gion4.学区.region5.|                |
+                     |通州.region6        |                |
+-------------------------------------------------------
+10000                |root.vehicle.北京.re|10              |
+                     |gion4.学区.region5.|                |
+                     |通州.region6        |                |
+-------------------------------------------------------
+1000                 |root.vehicle.重庆.re|11              |
+                     |gion1.地铁.region2.|                |
+                     |沙坪坝.region3       |                |
+-------------------------------------------------------
+3000                 |root.vehicle.重庆.re|33              |
+                     |gion1.地铁.region2.|                |
+                     |沙坪坝.region3       |                |
+总数目：6
+}
+Elapsed Time: 0.0.2
+
+-- [1]39:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]41:create database db
+STRICT{
+PASS
+}
+
+-- [1]43:use db
+STRICT{
+PASS
+}
+
+-- [1]45:create or replace view v1(city string tag,region string tag,subway string tag,"区" string tag,another_region string tag) restrict as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]47:create or replace view v2(city string tag,region string tag,subway string tag,"区" string tag,another_region string tag) as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]49:create or replace view v3(city string tag,region string tag,subway string tag,"区" string tag) restrict as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]51:create or replace view v4(city string tag,region string tag,subway string tag,"区" string tag)  as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]53:create or replace view v5(city string tag,region string tag,subway string tag)  as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]55:create or replace view v6(city string tag,region string tag)  as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]57:create or replace view v7(city string tag)  as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]59:create or replace view v8(device_id string tag)  as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]61:create view v9 (device_id string field) as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]63:create view v10 () as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]65:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v1                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v10                  |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v2                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v3                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v4                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v5                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v6                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v7                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v8                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v9                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：10
+}
+Elapsed Time: 0.0.1
+
+-- [1]68:select * from v1  order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |区(STRING)      |another_region(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.5
+
+-- [1]70:select * from v2  order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |区(STRING)      |another_region(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]72:select * from v3  order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |区(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.3
+
+-- [1]74:select * from v4  order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |区(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]76:select * from v5  order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]78:select * from v6  order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]80:select * from v7  order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]82:select * from v8  order by time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]84:select * from v9  order by time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]86:select * from v10  order by time
+STRICT{
+time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]88:select * from v1
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |区(STRING)      |another_region(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]90:select * from v2
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |区(STRING)      |another_region(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]92:select * from v3
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |区(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]94:select * from v4
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |区(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]96:select * from v5
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |subway(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]98:select * from v6
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]100:select * from v7
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]102:select * from v8
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]104:select * from v9
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]106:select * from v10
+STRICT{
+time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]108:drop database db
+STRICT{
+PASS
+}
+
+-- [1]110:show tables
+STRICT{
+SQLSTATE : 701: database is not specified
+}
+
+-- [1]112:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]114:drop database root.vehicle
+STRICT{
+PASS
+}

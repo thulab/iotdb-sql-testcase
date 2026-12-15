@@ -1,0 +1,89 @@
+connect root/TimechoDB@2021;
+
+// 树转表视图：删除列、重新添加列和 TTL
+-- 1. 准备视图列并按顺序删除普通列，验证系统列不能删除。
+set sql_dialect=tree;
+drop database root.db;<<null;
+drop schema template t1;<<null;
+create database root.db;
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(1000,0,1,2,3,4,5,6,7,8,9,10);
+create timeseries root.db.d1.s0 double ;
+create timeseries root.db.d1.s1 double ;
+CREATE DEVICE TEMPLATE t1(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+set device template t1 to root.db.d3;
+set device template t1 to root.db.d4;
+
+select s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3 from root.db.** order by time asc align by device;
+
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+create or replace view v1("device_id" STRING TAG COMMENT 'this is tag',"time" TIMESTAMP TIME COMMENT 'this is time column',"s3" DOUBLE FIELD,"s4" DOUBLE FIELD,"s5" DOUBLE FIELD,"s6" DOUBLE FIELD,"s7" DOUBLE FIELD,"s8" DOUBLE FIELD,"s9" DOUBLE FIELD,"c0" FLOAT FIELD,"c1" FLOAT FIELD,"c2" BLOB FIELD,"c3" TEXT FIELD,"s10" DOUBLE FIELD,"s0" DOUBLE FIELD,"s1" DOUBLE FIELD,"s2" DOUBLE FIELD) comment 'this is a view' restrict as root.db.**;
+show create view v1;
+alter view v1 drop column c0;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by device_id, time;
+alter view v1 drop column c1;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c2,c3 from v1 order by device_id, time;
+alter view v1 drop column c2;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c3 from v1 order by device_id, time;
+alter view v1 drop column c3;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10 from v1 order by device_id, time;
+alter view v1 drop column s0;
+alter view v1 drop column s1;
+alter view v1 drop column s2;
+
+alter view v1 drop column s3;
+alter view v1 drop column s4;
+alter view v1 drop column s5;
+
+alter view v1 drop column s6;
+alter view v1 drop column s7;
+alter view v1 drop column s8;
+
+alter view v1 drop column s9;
+select device_id,time,s10 from v1 order by device_id, time;
+alter view v1 drop column s10;
+
+select device_id,time from v1 order by device_id, time;
+select * from v1 order by device_id, time;
+alter view v1 drop column time;<<sqlstate;
+alter view v1 drop column device_id;<<sqlstate;
+select * from v1 order by device_id, time;
+show create view v1;
+-- 2. 验证已删除列可重新添加及 IF NOT EXISTS 的重复执行行为。
+alter view v1 add column if not exists s0 double;
+alter view v1 add column if not exists s0 double;
+alter view v1 add column if not exists s1 double;
+select device_id,time,s0,s1 from v1 order by time,device_id;
+show create view v1;
+drop view if exists v1;
+drop view if exists v1;
+show create view v1;<<sqlstate;
+-- 3. 验证不存在视图和有效视图的 TTL 设置，并检查查询结果。
+alter view v1 set properties ttl='INF';<<sqlstate;
+alter view if exists v1 set properties ttl=3600000;
+create or replace view v1("device_id" STRING TAG COMMENT 'this is tag',"time" TIMESTAMP TIME COMMENT 'this is time column',"s3" DOUBLE FIELD,"s4" DOUBLE FIELD,"s5" DOUBLE FIELD,"s6" DOUBLE FIELD,"s7" DOUBLE FIELD,"s8" DOUBLE FIELD,"s9" DOUBLE FIELD,"c0" FLOAT FIELD,"c1" FLOAT FIELD,"c2" BLOB FIELD,"c3" TEXT FIELD,"s10" DOUBLE FIELD,"s0" DOUBLE FIELD,"s1" DOUBLE FIELD,"s2" DOUBLE FIELD) comment 'this is a view' restrict as root.db.**;
+show create view v1;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+alter view if exists v1 set properties ttl=3600000;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+set sql_dialect=tree;
+-- 此处使用 now() 写入 TTL 窗口内的新数据，保持该动态时间验证的相对语义。
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),9987,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d3(time,c0,c1,c2,c3) values(now(),0,1,X'd3','3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now(),110,2,X'd4','3,4,5,6,7,8,9,10');
+set sql_dialect=table;
+use db;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by device_id;
+show create view v1;
+drop database db;
+-- 4. 清理表视图及树模型数据。
+set sql_dialect=tree;
+drop database root.db;

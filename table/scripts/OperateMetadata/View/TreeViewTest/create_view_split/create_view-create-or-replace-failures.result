@@ -1,0 +1,116 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]13:create timeseries root.db.d1.region_num int32
+STRICT{
+PASS
+}
+
+-- [1]15:insert into root.db.d1(time,region_num) values(1000,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.53
+
+-- [1]17:create timeseries root.db.d1.add_new_column int32
+STRICT{
+PASS
+}
+
+-- [1]19:insert into root.db.d1(time,add_new_column) values(1000,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]21:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]25:create database db
+STRICT{
+PASS
+}
+
+-- [1]27:use db
+STRICT{
+PASS
+}
+
+-- [1]29:create or replace view v1(province string tag,region_num text,add_new_column int32) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]31:create or replace view v1(province STRING TAG,region_num text) AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]33:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"prov|
+                |ince" STRING TAG,"regi|
+                |on_num" TEXT FIELD) WI|
+                |TH (ttl='INF') AS root|
+                |."db".**               |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]35:select time,province,region_num,add_new_column from v1 order by time,province
+STRICT{
+SQLSTATE : 616: Column 'add_new_column' cannot be resolved
+}
+
+-- [1]37:create or replace view v1(province STRING TAG) AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]39:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"prov|
+                |ince" STRING TAG,"add_|
+                |new_column" INT32 FIEL|
+                |D,"region_num" INT32 F|
+                |IELD) WITH (ttl='INF')|
+                | AS root."db".**       |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]41:select time,province,region_num from v1 order by time,province
+STRICT{
+time(TIMESTAMP)      |province(STRING)      |region_num(INT32)      |
+------------------------------------------------------------------
+1970-01-01T08:00:01.0|d1                    |1                      |
+00+08:00             |                      |                       |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]45:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]49:set sql_dialect=tree
+STRICT{
+PASS
+}

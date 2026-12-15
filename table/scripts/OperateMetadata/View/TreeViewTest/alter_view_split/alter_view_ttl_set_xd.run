@@ -1,0 +1,111 @@
+connect root/TimechoDB@2021;
+
+// 树转表视图：不同设备 TTL 设置和视图 TTL
+-- 1. 准备多个设备及多个时间点的数据，覆盖树模型与表视图 TTL 组合。
+set sql_dialect=tree;
+drop database root.db;<<null;
+drop schema template t1;<<null;
+unset ttl from root.db.d1;<<null;
+unset ttl from root.db.d2;<<null;
+unset ttl from root.db.d3;<<null;
+unset ttl from root.db.d4;<<null;
+create database root.db;
+-- 使用 now() 和相对天数构造 TTL 窗口数据；时间需随执行时刻变化以保持近期/过期边界。
+
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-8d,-8888,-31,42,53,46,57,68,79,80,91,-1111.11);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-7d,-7777,-31,42,53,46,57,68,79,80,91,-1111.11);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-6d,-6666,-31,42,53,46,57,68,79,80,91,-1111.11);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-4d,-4444,-31,42,53,46,57,68,79,80,91,-1111.11);
+CREATE DEVICE TEMPLATE t1(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+set device template t1 to root.db.d3;
+set device template t1 to root.db.d4;
+create timeseries root.db.d1.s0 double ;
+create timeseries root.db.d1.s1 double ;
+create timeseries root.db.d1.s2 double ;
+create timeseries root.db.d1.s3 double ;
+create timeseries root.db.d1.s4 double ;
+create timeseries root.db.d1.s5 double ;
+create timeseries root.db.d1.s6 double ;
+create timeseries root.db.d1.s7 double ;
+create timeseries root.db.d1.s8 double ;
+create timeseries root.db.d1.s9 double ;
+create timeseries root.db.d1.s10 double ;
+insert into root.db.d1(time,s1) values(now(),1);
+insert into root.db.d1(time,s2,s3) values(now()-8d,-8888,-6678);
+insert into root.db.d1(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-7d,-7777,-31,42,53,46,57,68,79,80,91,-1111.11);
+insert into root.db.d1(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-8d,-8888,-31,42,53,46,57,68,79,80,91,-1111.11);
+insert into root.db.d1(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-6d,-6666,-31,42,53,46,57,68,79,80,91,-1111.11);
+insert into root.db.d1(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-4d,-4444,-31,42,53,46,57,68,79,80,91,-1111.11);
+insert into root.db.d3(time,c0,c1,c2,c3) values(now(),0,1,X'd3','now');
+insert into root.db.d3(time,c0,c1,c2,c3) values(now()-8d,0,1,X'd3','d3 now - 8d');
+insert into root.db.d3(time,c0,c1,c2,c3) values(now()-7d,0,1,X'd3','d3 now - 7d');
+insert into root.db.d3(time,c0,c1,c2,c3) values(now()-6d,0,1,X'd3','d3 now - 6d');
+insert into root.db.d3(time,c0,c1,c2,c3) values(now()-4d,0,1,X'd3','d3 now - 4d');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now(),110,2,X'd4','d4 now');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now()-8d,110,2,X'd4','d4 now - 8d');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now()-7d,110,2,X'd4','d4 now - 7d');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now()-6d,110,2,X'd4','d4 now - 6d');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now()-4d,110,2,X'd4','d4 now - 4d');
+select count(s0),count(c1) from root.db.**;
+
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+-- 2. 创建表视图，比较视图 TTL 与各源设备 TTL 的查询效果。
+create or replace view v1(device_id string tag comment 'this is tag',time timestamp time comment 'this is time column') comment 'this is a view' restrict as root.db.**;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+-- 3. 逐步调整视图 TTL，并分别设置源设备 TTL 进行对照。
+alter view if exists v1 set properties ttl=777600000;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+alter view if exists v1 set properties ttl=604800000;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+alter view if exists v1 set properties ttl=172800000;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+set sql_dialect=tree;
+set ttl to root.db.d1 864000000;
+set sql_dialect=table;
+use db;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+set sql_dialect=tree;
+set ttl to root.db.d2 604800000;
+set sql_dialect=table;
+use db;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+set sql_dialect=tree;
+set ttl to root.db.d3 259200000;
+set sql_dialect=table;
+use db;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+set sql_dialect=tree;
+set ttl to root.db.d4 86400000;
+set sql_dialect=table;
+use db;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+-- 4. 验证恢复默认和无限 TTL 后的视图定义及数据可见性。
+alter view if exists v1 set properties ttl=default;
+show create view v1;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+alter view if exists v1 set properties ttl='INF';
+show create view v1;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 where device_id='d1' order by device_id, time;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 where device_id='d2' order by device_id, time;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 where device_id='d3' order by device_id, time;
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 where device_id='d4' order by device_id, time;
+drop view v1;
+-- 5. 清理视图、设备 TTL 和源数据库。
+drop database db;
+set sql_dialect=tree;
+unset ttl from root.db.d1;
+unset ttl from root.db.d2;
+unset ttl from root.db.d3;
+unset ttl from root.db.d4;
+drop database root.db;

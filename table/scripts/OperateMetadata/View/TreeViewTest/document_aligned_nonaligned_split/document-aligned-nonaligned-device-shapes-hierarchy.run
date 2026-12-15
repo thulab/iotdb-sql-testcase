@@ -1,0 +1,99 @@
+-- 树转表视图：对齐方式及多层级限制视图验证
+connect root/TimechoDB@2021;
+set sql_dialect=tree;
+create database root.db;
+insert into root.db(time,DCS_PIT_02105A) values(1000,1.2);
+insert into root.db(time,DCS_PIT_02105B) values(1000,2.2);
+insert into root.db(time,DCS_PIT_02105C) values(2000,3.2);
+insert into root.db(time, DCS_XI_02716A) aligned values(2000,99.2);
+insert into root.db(time, DCS_XI_02716A) values(2000,99.2);
+select DCS_PIT_02105A,DCS_PIT_02105B,DCS_PIT_02105C,DCS_XI_02716A from root.** order by time, Device align by device;
+select DCS_PIT_02105A,DCS_PIT_02105B,DCS_PIT_02105C,DCS_XI_02716A from root.** ;
+set sql_dialect=table;
+drop database viewdb;<<null;
+create database viewdb;
+use viewdb;
+CREATE VIEW viewdb.machine
+  (DCS_PIT_02105A DOUBLE FIELD, 
+   DCS_PIT_02105B DOUBLE FIELD,
+   DCS_PIT_02105C DOUBLE FIELD,
+   DCS_XI_02716A DOUBLE FIELD
+   ) 
+AS root.db.**;
+select DCS_PIT_02105A,DCS_PIT_02105B,DCS_PIT_02105C,DCS_XI_02716A from machine;
+select time, DCS_PIT_02105A,DCS_PIT_02105B,DCS_PIT_02105C,DCS_XI_02716A from machine;
+drop database viewdb;
+set sql_dialect=tree;
+drop database root.db;
+create database root.db;
+insert into root.db.电池站1.电池舱1(time,电压,电流) values(10000,1.1,1.2);
+insert into root.db.电池站1.电池舱1(time,电压,电流) values(20000,2.1,2.2);
+insert into root.db.电池站1.电池舱1.电池堆1(time,电压,电流) values(30000,3.1,3.2);
+insert into root.db.电池站1.电池舱1.电池堆1(time,电压,电流) values(10000,11.1,11.111);
+insert into root.db.电池站1.电池舱1.电池堆1.电池簇1(time,电压,电流) values(11000,11.1,11.111);
+insert into root.db.电池站1.电池舱1.电池堆1.电池簇1.电芯1(time,电压,电流) values(12000,11.1,11.111);
+insert into root.db.电池站1.电池舱1.电池堆1.电池簇1.电芯2(time,电压,电流) values(13000,11.1,11.111);
+select 电压,电流 from root.db.** order by time, Device align by device;
+set sql_dialect=table;
+drop database viewdb;<<null;
+create database viewdb;
+use viewdb;
+
+// 电池舱表
+CREATE VIEW viewdb."电池舱表"
+  ("电池站" TAG, 
+   "电池舱" TAG, 
+   "电压" DOUBLE FIELD, 
+   "电流" DOUBLE FIELD
+   ) 
+RESTRICT
+AS root.db.**;
+
+// 电池堆表
+CREATE VIEW viewdb."电池堆表"
+  ("电池站" TAG, 
+   "电池舱" TAG, 
+   "电池堆" TAG, 
+   "电压" DOUBLE FIELD, 
+   "电流" DOUBLE FIELD
+   ) 
+RESTRICT
+AS root.db.**;
+
+// 电池簇表
+CREATE VIEW viewdb."电池簇表"
+  ("电池站" TAG, 
+   "电池舱" TAG, 
+   "电池堆" TAG, 
+   "电池簇" TAG,
+   "电压" DOUBLE FIELD, 
+   "电流" DOUBLE FIELD
+   ) 
+RESTRICT
+AS root.db.**;
+
+// 电芯表
+CREATE VIEW viewdb."电芯表"
+  ("电池站" TAG, 
+   "电池舱" TAG, 
+   "电池堆" TAG, 
+   "电池簇" TAG,
+   "电芯" TAG,
+   "电压" DOUBLE FIELD, 
+   "电流" DOUBLE FIELD
+   )
+RESTRICT
+AS root.db.**;
+select * from "电池舱表"; 
+select * from "电池堆表"; 
+select * from "电池簇表"; 
+select * from "电芯表" order by time,"电池站","电池舱","电池堆","电池簇","电芯","电压","电流";
+select count(*) from "电池舱表" inner join "电池堆表" using (time) inner join "电池簇表" using (time) inner join "电芯表" using(time);
+drop view "电池舱表";
+drop view "电池堆表";
+select count(*) from "电池舱表" inner join "电池堆表" using (time) inner join "电池簇表" using (time) inner join "电芯表" using(time);<<SQLSTATE;
+drop view "电池簇表";
+drop view "电芯表";
+drop database viewdb;
+set sql_dialect=tree;
+drop database root.db;

@@ -1,0 +1,59 @@
+connect root/TimechoDB@2021;
+-- 0. 连接 IoTDB 测试实例
+//tc 【TIMECHODB-0420】  [ 树转表 ] tree 的db 与device 名称相同，创建view成功，查询view报错: 301: tree db name should at least be two level: root (预期查询成功）
+-- 1. 切换到树模型方言
+set sql_dialect=tree;
+-- 2. 清理可能残留的数据库
+drop database root.db;<<NULL;
+-- 3. 清理可能残留的数据库
+drop database root.db;<<NULL;
+-- 4. 清理可能残留的设备模板
+drop device template t1;<<NULL;
+-- 5. 清理可能残留的设备模板
+drop device template t2;<<NULL;
+-- 6. 清理可能残留的 TTL 配置
+unset ttl to root.db.**;<<NULL;
+-- 7. 清理可能残留的 TTL 配置
+unset ttl to root.**;<<NULL;
+-- 8. 清理可能残留的 TTL 配置
+unset ttl to root.db;<<NULL;
+-- 9. 创建树模型测试数据库
+create database root.db;
+-- 10. 写入测试字段数据
+insert into root.db(time,s0) values(1000,1.1);
+-- 11. 写入测试字段数据
+insert into root.db(time,s1) values(2000,X'abcd');
+-- 12. 查看树模型源数据库中的设备
+show devices root.db;
+-- 13. 切换到表模型方言
+set sql_dialect=table;
+-- 14. 清理可能残留的数据库
+drop database db;<<NULL;
+-- 15. 创建树模型测试数据库
+create database db;
+-- 16. 使用表模型目标数据库
+use db;
+-- 17. 创建或替换树视图，验证指定源路径和列定义
+create or replace view db.v1(device_id string tag) as root.db.**;
+-- 18. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 19. 统计树视图映射出的设备数量
+count devices from db.v1;
+-- 20. 创建或替换树视图，验证指定源路径和列定义
+create or replace view db.v1() as root.db.**;
+-- 21. 查询树视图，验证查询结果
+select * from db.v1 order by time;
+-- 22. 统计树视图映射出的设备数量
+count devices from db.v1;
+-- 23. 删除测试视图
+drop view v1;
+-- 24. 清理可能残留的数据库
+drop database db;
+-- 25. 切换到树模型方言
+set sql_dialect=tree;
+-- 26. 查询树模型源数据，检查数据状态
+select * from root.db.* order by time,s0,s1;
+-- 27. 清理可能残留的数据库
+drop database root.db;
+
+

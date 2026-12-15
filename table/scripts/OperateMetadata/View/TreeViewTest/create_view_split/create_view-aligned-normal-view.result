@@ -1,0 +1,429 @@
+
+-- [1]6:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]10:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create timeseries root.db.d1.s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red)
+STRICT{
+PASS
+}
+
+-- [1]14:create timeseries root.db.d1.s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue)
+STRICT{
+PASS
+}
+
+-- [1]16:create timeseries root.db.d1.s03 boolean
+STRICT{
+PASS
+}
+
+-- [1]18:create timeseries root.db.d1.s04 float
+STRICT{
+PASS
+}
+
+-- [1]20:create timeseries root.db.d1.s05 double
+STRICT{
+PASS
+}
+
+-- [1]22:create timeseries root.db.d1.s06 text
+STRICT{
+PASS
+}
+
+-- [1]24:create timeseries root.db.d1.s07 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10)
+STRICT{
+PASS
+}
+
+-- [1]26:create timeseries root.db.d1.s08 date
+STRICT{
+PASS
+}
+
+-- [1]28:create timeseries root.db.d1.s09 timestamp
+STRICT{
+PASS
+}
+
+-- [1]30:create timeseries root.db.d1.s10 string
+STRICT{
+PASS
+}
+
+-- [1]32:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,88,99,true,7.67,9.97,"text timeseries",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'string timeseries')
+STRICT{
+0
+}
+Elapsed Time: 0.0.66
+
+-- [1]34:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s01(INT32)      |root.db.d1.s02(INT64)      |root.db.d1.s03(BOOLEAN)      |root.db.d1.s04(FLOAT)      |root.db.d1.s05(DOUBLE)      |root.db.d1.s06(TEXT)      |root.db.d1.s07(BLOB)      |root.db.d1.s08(DATE)      |root.db.d1.s09(TIMESTAMP)      |root.db.d1.s10(STRING)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |88                         |99                         |true                         |7.67                       |9.97                        |text timeseries           |0xabcd                    |1970-01-01                |1970-01-01T08:00:00.010+08:00  |string timeseries           |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]37:create aligned timeseries root.db.d2(s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red),s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue),s03 boolean,s04 float,s05 double,s06 text,s07 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10),s08 date,s09 timestamp,s10 string)
+STRICT{
+PASS
+}
+
+-- [1]39:insert into root.db.d2(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,188,299,false,87.67,109.97,"algined text timeseries",X'aabbccdd','1970-02-02',1970-03-31T08:00:00.01+08:00,'aligned string timeseries')
+STRICT{
+0
+}
+Elapsed Time: 0.0.8
+
+-- [1]41:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s01(INT32)      |root.db.d1.s02(INT64)      |root.db.d1.s03(BOOLEAN)      |root.db.d1.s04(FLOAT)      |root.db.d1.s05(DOUBLE)      |root.db.d1.s06(TEXT)      |root.db.d1.s07(BLOB)      |root.db.d1.s08(DATE)      |root.db.d1.s09(TIMESTAMP)      |root.db.d1.s10(STRING)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |88                         |99                         |true                         |7.67                       |9.97                        |text timeseries           |0xabcd                    |1970-01-01                |1970-01-01T08:00:00.010+08:00  |string timeseries           |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]43:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d2
+STRICT{
+Time(TIMESTAMP)      |root.db.d2.s01(INT32)      |root.db.d2.s02(INT64)      |root.db.d2.s03(BOOLEAN)      |root.db.d2.s04(FLOAT)      |root.db.d2.s05(DOUBLE)      |root.db.d2.s06(TEXT)      |root.db.d2.s07(BLOB)      |root.db.d2.s08(DATE)      |root.db.d2.s09(TIMESTAMP)      |root.db.d2.s10(STRING)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |188                        |299                        |false                        |87.67                      |109.97                      |algined text timeseries   |0xaabbccdd                |1970-02-02                |1970-03-31T08:00:00.010+08:00  |aligned string timeseries   |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]45:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.** align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |root.db.d1        |88              |99              |true              |7.67            |9.97             |text timeseries|0xabcd         |1970-01-01     |1970-01-01T08:00:00.|string timeseries|
+                     |                  |                |                |                  |                |                 |               |               |               |010+08:00           |                 |
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |root.db.d2        |188             |299             |false             |87.67           |109.97           |algined text ti|0xaabbccdd     |1970-02-02     |1970-03-31T08:00:00.|aligned string ti|
+                     |                  |                |                |                  |                |                 |meseries       |               |               |010+08:00           |meseries         |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]47:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]51:create database db
+STRICT{
+PASS
+}
+
+-- [1]53:use db
+STRICT{
+PASS
+}
+
+-- [1]55:create or replace view v1(device_id string tag) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]57:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d1'
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+88              |99              |true              |7.67            |9.97             |text timeseries|0xabcd         |1970-01-01     |1970-01-01T08:00:00.|string timeseries|
+                |                |                  |                |                 |               |               |               |010+08:00           |                 |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]59:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d2'
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+188             |299             |false             |87.67           |109.97           |algined text ti|0xaabbccdd     |1970-02-02     |1970-03-31T08:00:00.|aligned string ti|
+                |                |                  |                |                 |meseries       |               |               |010+08:00           |meseries         |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]70:SELECT * FROM     (SELECT time,          device_id AS device1,          s07 AS blob1     FROM v1     WHERE device_id='d1') AS t1 FULL OUTER JOIN     (SELECT time,          device_id AS device2,          s07 AS blob2     FROM v1     WHERE device_id='d2') AS t2 USING(time)
+STRICT{
+time(TIMESTAMP)      |device1(STRING)      |blob1(BLOB)      |device2(STRING)      |blob2(BLOB)      |
+-------------------------------------------------------------------------------------------------
+1970-01-01T08:00:01.0|d1                   |0xabcd           |d2                   |0xaabbccdd       |
+00+08:00             |                     |                 |                     |                 |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]76:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]78:delete timeseries root.db.**
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]80:show timeseries root.db.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]82:show devices root.db.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]84:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]86:create timeseries root.db.d1.s10 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red)
+STRICT{
+PASS
+}
+
+-- [1]88:create timeseries root.db.d1.s09 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue)
+STRICT{
+PASS
+}
+
+-- [1]90:create timeseries root.db.d1.s08 boolean
+STRICT{
+PASS
+}
+
+-- [1]92:create timeseries root.db.d1.s07 float
+STRICT{
+PASS
+}
+
+-- [1]94:create timeseries root.db.d1.s06 double
+STRICT{
+PASS
+}
+
+-- [1]96:create timeseries root.db.d1.s05 text
+STRICT{
+PASS
+}
+
+-- [1]98:create timeseries root.db.d1.s04 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10)
+STRICT{
+PASS
+}
+
+-- [1]100:create timeseries root.db.d1.s03 date
+STRICT{
+PASS
+}
+
+-- [1]102:create timeseries root.db.d1.s02 timestamp
+STRICT{
+PASS
+}
+
+-- [1]104:create timeseries root.db.d1.s01 string
+STRICT{
+PASS
+}
+
+-- [1]106:insert into root.db.d1(time,s10,s09,s08,s07,s06,s05,s04,s03,s02,s01) values(1000,88,99,true,7.67,9.97,"text timeseries",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'string timeseries')
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]108:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s01(STRING)      |root.db.d1.s02(TIMESTAMP)      |root.db.d1.s03(DATE)      |root.db.d1.s04(BLOB)      |root.db.d1.s05(TEXT)      |root.db.d1.s06(DOUBLE)      |root.db.d1.s07(FLOAT)      |root.db.d1.s08(BOOLEAN)      |root.db.d1.s09(INT64)      |root.db.d1.s10(INT32)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |string timeseries           |1970-01-01T08:00:00.010+08:00  |1970-01-01                |0xabcd                    |text timeseries           |9.97                        |7.67                       |true                         |99                         |88                         |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]111:create aligned timeseries root.db.d2(s10 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red),s09 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue),s08 boolean,s07 float,s06 double,s05 text,s04 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10),s03 date,s02 timestamp,s01 string)
+STRICT{
+PASS
+}
+
+-- [1]113:insert into root.db.d2(time,s10,s09,s08,s07,s06,s05,s04,s03,s02,s01) values(2000,188,299,false,87.67,109.97,"algined text timeseries",X'aabbccdd','1970-02-02',1970-03-31T08:00:00.01+08:00,'aligned string timeseries')
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]115:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s01(STRING)      |root.db.d1.s02(TIMESTAMP)      |root.db.d1.s03(DATE)      |root.db.d1.s04(BLOB)      |root.db.d1.s05(TEXT)      |root.db.d1.s06(DOUBLE)      |root.db.d1.s07(FLOAT)      |root.db.d1.s08(BOOLEAN)      |root.db.d1.s09(INT64)      |root.db.d1.s10(INT32)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |string timeseries           |1970-01-01T08:00:00.010+08:00  |1970-01-01                |0xabcd                    |text timeseries           |9.97                        |7.67                       |true                         |99                         |88                         |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]117:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d2
+STRICT{
+Time(TIMESTAMP)      |root.db.d2.s01(STRING)      |root.db.d2.s02(TIMESTAMP)      |root.db.d2.s03(DATE)      |root.db.d2.s04(BLOB)      |root.db.d2.s05(TEXT)      |root.db.d2.s06(DOUBLE)      |root.db.d2.s07(FLOAT)      |root.db.d2.s08(BOOLEAN)      |root.db.d2.s09(INT64)      |root.db.d2.s10(INT32)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |aligned string timeseries   |1970-03-31T08:00:00.010+08:00  |1970-02-02                |0xaabbccdd                |algined text timeseries   |109.97                      |87.67                      |false                        |299                        |188                        |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]119:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.** align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |s01(STRING)      |s02(TIMESTAMP)      |s03(DATE)      |s04(BLOB)      |s05(TEXT)      |s06(DOUBLE)      |s07(FLOAT)      |s08(BOOLEAN)      |s09(INT64)      |s10(INT32)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |root.db.d1        |string timeseries|1970-01-01T08:00:00.|1970-01-01     |0xabcd         |text timeseries|9.97             |7.67            |true              |99              |88              |
+                     |                  |                 |010+08:00           |               |               |               |                 |                |                  |                |                |
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.db.d2        |aligned string ti|1970-03-31T08:00:00.|1970-02-02     |0xaabbccdd     |algined text ti|109.97           |87.67           |false             |299             |188             |
+                     |                  |meseries         |010+08:00           |               |               |meseries       |                 |                |                  |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]121:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]123:use db
+STRICT{
+PASS
+}
+
+-- [1]125:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d1'
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+null            |10              |null              |null            |null             |9.97           |null           |null           |1970-01-01T08:00:00.|88               |
+                |                |                  |                |                 |               |               |               |099+08:00           |                 |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]127:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d2'
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+null            |7689600010      |null              |null            |null             |109.97         |null           |null           |1970-01-01T08:00:00.|188              |
+                |                |                  |                |                 |               |               |               |299+08:00           |                 |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]138:SELECT * FROM     (SELECT time,          device_id AS device1,          s07 AS blob1     FROM v1     WHERE device_id='d1') AS t1 FULL OUTER JOIN     (SELECT time,          device_id AS device2,          s07 AS blob2     FROM v1     WHERE device_id='d2') AS t2 USING(time)
+STRICT{
+time(TIMESTAMP)      |device1(STRING)      |blob1(BLOB)      |device2(STRING)      |blob2(BLOB)      |
+-------------------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|null                 |null             |d2                   |null             |
+00+08:00             |                     |                 |                     |                 |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]143:flush
+STRICT{
+PASS
+}
+
+-- [1]145:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d1'
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+null            |10              |null              |null            |null             |9.97           |null           |null           |1970-01-01T08:00:00.|88               |
+                |                |                  |                |                 |               |               |               |099+08:00           |                 |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]147:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d2'
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+null            |7689600010      |null              |null            |null             |109.97         |null           |null           |1970-01-01T08:00:00.|188              |
+                |                |                  |                |                 |               |               |               |299+08:00           |                 |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]158:SELECT * FROM     (SELECT time,          device_id AS device1,          s07 AS blob1     FROM v1     WHERE device_id='d1') AS t1 FULL OUTER JOIN     (SELECT time,          device_id AS device2,          s07 AS blob2     FROM v1     WHERE device_id='d2') AS t2 USING(time)
+STRICT{
+time(TIMESTAMP)      |device1(STRING)      |blob1(BLOB)      |device2(STRING)      |blob2(BLOB)      |
+-------------------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|null                 |null             |d2                   |null             |
+00+08:00             |                     |                 |                     |                 |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]163:flush
+STRICT{
+PASS
+}
+
+-- [1]165:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d1'
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+null            |10              |null              |null            |null             |9.97           |null           |null           |1970-01-01T08:00:00.|88               |
+                |                |                  |                |                 |               |               |               |099+08:00           |                 |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]167:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1 where device_id='d2'
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+null            |7689600010      |null              |null            |null             |109.97         |null           |null           |1970-01-01T08:00:00.|188              |
+                |                |                  |                |                 |               |               |               |299+08:00           |                 |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]178:SELECT * FROM     (SELECT time,          device_id AS device1,          s07 AS blob1     FROM v1     WHERE device_id='d1') AS t1 FULL OUTER JOIN     (SELECT time,          device_id AS device2,          s07 AS blob2     FROM v1     WHERE device_id='d2') AS t2 USING(time)
+STRICT{
+time(TIMESTAMP)      |device1(STRING)      |blob1(BLOB)      |device2(STRING)      |blob2(BLOB)      |
+-------------------------------------------------------------------------------------------------
+1970-01-01T08:00:02.0|null                 |null             |d2                   |null             |
+00+08:00             |                     |                 |                     |                 |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]183:drop database db
+STRICT{
+PASS
+}
+
+-- [1]185:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]187:drop database root.db
+STRICT{
+PASS
+}

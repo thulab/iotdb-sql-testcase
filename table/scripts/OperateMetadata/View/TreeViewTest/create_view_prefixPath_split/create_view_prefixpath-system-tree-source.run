@@ -1,0 +1,77 @@
+// 场景6：验证 root.__system.** 系统路径作为表视图数据源的查询行为。
+//tc root.__system.**
+-- 0. 连接到 root 用户会话。
+connect root/TimechoDB@2021;
+-- 1. 切换到树模型方言。
+set sql_dialect=tree;
+-- 2. 清理树模型下的测试数据库。
+drop database root.**;<<null;
+-- 3. 切换到表模型方言。
+set sql_dialect=table;
+-- 4. 清理表模型下的测试数据库。
+drop database db;<<null;
+-- 5. 创建表模型测试数据库。
+create database db;
+-- 6. 创建或替换前缀路径视图。
+create or replace view db.v1(metric string tag,clustername string tag,nodetype string tag,nodeid string tag,point string tag,database string tag,type string tag,region string tag) as root.__system.**;
+-- 7. 切换到目标数据库。
+use db;
+-- 8. 查询前缀路径视图的数据。
+select * from v1;
+-- 9. 切换到树模型方言。
+set sql_dialect=tree;
+-- 10. 向树模型路径写入测试数据。
+insert into root.db.d1(time,s0) values(1000,1.1);
+-- 11. 向树模型路径写入测试数据。
+insert into root.db.d2(time,s1) aligned values(2000,X'abcd');
+-- 12. 检查树模型数据库元数据。
+show databases;
+-- 13. 检查树模型设备元数据。
+show devices root.db.**;
+-- 14. 切换到表模型方言。
+set sql_dialect=table;
+-- 15. 切换到目标数据库。
+use db;
+-- 16. 刷新数据以验证视图查询结果。
+flush;
+-- 17. 等待后台数据刷新完成。
+sleep 100;
+-- 18. 查询前缀路径视图的数据。
+select * from v1;
+-- 19. 刷新数据以验证视图查询结果。
+flush;
+-- 20. 刷新数据以验证视图查询结果。
+flush;
+-- 21. 刷新数据以验证视图查询结果。
+flush;
+-- 22. 刷新数据以验证视图查询结果。
+flush;
+-- 23. 刷新数据以验证视图查询结果。
+flush;
+-- 24. 验证视图中的记录数量。
+select count(*) from v1 having count(*)>2;
+-- 25. 等待后台数据刷新完成。
+sleep 100;
+-- 26. 创建或替换前缀路径视图。
+create or replace view db.v1(metric string tag,clustername string tag,nodetype string tag,nodeid string tag,point string tag,database string tag,type string tag,region string tag) as root.__system.**;
+-- 27. 验证视图中的记录数量。
+select count(*) from v1 having count(*)>4;
+-- 28. 清理表模型下的测试数据库。
+drop database db;
+-- 29. 清理测试用户。
+-- 30. 切换到树模型方言。
+set sql_dialect=tree;
+-- 31. 清理树模型下的测试数据库。
+drop database root.**;
+-- 32. 清除树路径上的 TTL 设置。
+unset ttl from root.**;<<null;
+-- 33. 清除树路径上的 TTL 设置。
+unset ttl from root.db1;<<null;
+-- 34. 清除树路径上的 TTL 设置。
+unset ttl from root.db1.**;<<null;
+-- 35. 清除树路径上的 TTL 设置。
+unset ttl from root.db2;<<null;
+-- 36. 清除树路径上的 TTL 设置。
+unset ttl from root.db2.**;<<null;
+
+

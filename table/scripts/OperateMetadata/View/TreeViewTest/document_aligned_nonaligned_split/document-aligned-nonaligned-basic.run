@@ -1,0 +1,86 @@
+-- 树转表视图：对齐、非对齐时序查询及视图替换验证
+-- 1. 初始化会话并清理树模型数据
+connect root/TimechoDB@2021;
+set sql_dialect=tree;
+drop database root.db;
+<<null;
+-- 2. 切换表模型并创建视图
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+-- 2.1 创建 battery_id、voltage、current 视图
+CREATE VIEW view1 (battery_id TAG, voltage INT32 FIELD, current FLOAT FIELD) as root.db.battery.**;
+select * from view1 order by battery_id;
+set sql_dialect=tree;
+drop database root.db;<<null;
+-- 3. 创建对齐时序并写入测试数据
+CREATE ALIGNED TIMESERIES root.db.battery.b1(voltage INT32, current FLOAT);
+INSERT INTO root.db.battery.b1(time, voltage, current) aligned values (1, 1, 1);
+INSERT INTO root.db.battery.b1(time, voltage, current) aligned values (2, null, 1);
+select voltage, current from root.db.battery.** order by time, device align by device;
+select voltage, current from root.db.battery.** order by time;
+select voltage from root.db.battery.** order by time;
+set sql_dialect=table;
+use db;
+select * from view1 order by battery_id;
+select voltage from view1 order by battery_id;
+select voltage,current from view1 order by battery_id;
+select battery_id from view1 order by battery_id;
+select time from view1 order by battery_id;
+select time,voltage from view1 order by battery_id;
+set sql_dialect=tree;
+drop database root.db;
+-- 4. 重建非对齐时序并写入测试数据
+CREATE TIMESERIES root.db.battery.b1.voltage INT32;
+CREATE TIMESERIES root.db.battery.b1.current FLOAT;
+INSERT INTO root.db.battery.b1(time, voltage, current) values (1, 1, 1);
+INSERT INTO root.db.battery.b1(time, voltage, current) values (2, null, 1);
+select voltage, current from root.db.battery.** order by time, device align by device;
+select voltage, current from root.db.battery.** order by time;
+select voltage from root.db.battery.** order by time;
+select count(voltage) from root.db.battery.** ;
+set sql_dialect=table;
+use db;
+select * from view1 order by battery_id;
+select voltage from view1 order by battery_id;
+select battery_id,count(voltage) from view1 group by battery_id order by battery_id;
+select voltage,current from view1 order by battery_id;
+select battery_id from view1 order by battery_id;
+select time from view1 order by battery_id;
+select time,voltage from view1 order by battery_id;
+set sql_dialect=tree;
+-- 5. 新增第二个设备并验证视图覆盖范围
+CREATE ALIGNED TIMESERIES root.db.battery.b2(voltage INT32, current FLOAT);
+INSERT INTO root.db.battery.b2(time, voltage, current) aligned values (1, 1, 1);
+INSERT INTO root.db.battery.b2(time, voltage, current) aligned values (2, null, 1);
+select voltage, current from root.db.battery.** order by time, device align by device;
+select voltage, current from root.db.battery.** order by time;
+select voltage from root.db.battery.** order by time;
+set sql_dialect=table;
+use db;
+select * from view1 order by battery_id;
+select voltage from view1 order by battery_id;
+select battery_id,count(voltage) from view1 group by battery_id order by battery_id;
+select voltage,current from view1 order by battery_id;
+select battery_id from view1 order by battery_id;
+select time from view1 order by battery_id;
+select time,voltage from view1 order by battery_id;
+-- 6. 替换视图定义并验证查询、分组和计数
+CREATE or replace VIEW view1 (battery_id TAG, voltage INT32 FIELD, current FLOAT FIELD) as root.db.battery.**;
+select * from view1 order by battery_id;
+select voltage from view1 order by battery_id;
+select battery_id, count(voltage) from view1 group by battery_id order by battery_id;
+select battery_id,count(*) as count from view1 group by battery_id order by battery_id;
+select voltage,current from view1 order by battery_id;
+select battery_id from view1 order by battery_id;
+select time from view1 order by battery_id;
+select time,voltage from view1 order by battery_id;
+-- 6.1 查看视图定义
+show create view view1;
+-- 6.2 删除视图
+drop view view1;
+-- 7. 清理表模型数据库并恢复树模型方言
+drop database db;
+set sql_dialect=tree;
+drop database root.db;

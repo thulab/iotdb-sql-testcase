@@ -1,0 +1,107 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]13:create aligned timeseries root.db.d1(abc blob,ABC date,ABc timestamp,aBc string)
+STRICT{
+PASS
+}
+
+-- [1]15:insert into root.db.d1(time,abc,ABC,ABc,aBc) values(1000,X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'text')
+STRICT{
+0
+}
+Elapsed Time: 0.0.96
+
+-- [1]17:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]21:create database db
+STRICT{
+PASS
+}
+
+-- [1]23:use db
+STRICT{
+PASS
+}
+
+-- [1]25:create or replace view v1(device_id string tag,D1 date field from ABC,a1 blob field from abc,a2 timestamp field from ABc,a3 string field from aBc ) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]27:show tables
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |
+----------------------------------------
+v1                   |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]29:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v1                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]31:show create table v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"devi|
+                |ce_id" STRING TAG,"d1"|
+                | DATE FIELD FROM "ABC"|
+                |,"a1" BLOB FIELD FROM |
+                |"abc","a2" TIMESTAMP F|
+                |IELD FROM "ABc","a3" S|
+                |TRING FIELD FROM "aBc"|
+                |) WITH (ttl='INF') AS |
+                |root."db".**           |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]33:select device_id,D1,d1 a1,a2,a3 from v1
+STRICT{
+device_id(STRING)      |D1(DATE)      |a1(DATE)      |a2(TIMESTAMP)      |a3(STRING)      |
+--------------------------------------------------------------------------------------
+d1                     |1970-01-01    |1970-01-01    |1970-01-01T08:00:00|text            |
+                       |              |              |.010+08:00         |                |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]35:select device_id,D1,d1,a1,a2,a3 from v1
+STRICT{
+device_id(STRING)      |D1(DATE)      |d1(DATE)      |a1(BLOB)      |a2(TIMESTAMP)      |a3(STRING)      |
+----------------------------------------------------------------------------------------------------
+d1                     |1970-01-01    |1970-01-01    |0xabcd        |1970-01-01T08:00:00|text            |
+                       |              |              |              |.010+08:00         |                |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]39:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]43:set sql_dialect=tree
+STRICT{
+PASS
+}

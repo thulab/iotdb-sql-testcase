@@ -1,0 +1,141 @@
+// 场景1：普通用户创建视图，并校验前缀路径的合法性、查询和权限行为。
+-- 0. 连接到指定用户会话。
+connect root/TimechoDB@2021;
+//tc normal user create view no tree db
+-- 1. 切换到树模型方言。
+set sql_dialect=tree;
+-- 2. 清理树模型下的测试数据库。
+drop database root.**;
+<<null;
+-- 3. 清除树路径上的 TTL 设置。
+unset ttl from root.db.d1;<<null;
+-- 4. 清除树路径上的 TTL 设置。
+unset ttl from root.db.d2;<<null;
+-- 5. 切换到表模型方言。
+set sql_dialect=table;
+-- 6. 清理表模型下的测试数据库。
+drop database db;
+<<null;
+-- 7. 清理测试用户。
+drop user test;
+<<null;
+-- 8. 创建表模型测试数据库。
+create database db;
+-- 9. 创建用于权限验证的普通用户。
+create user test 'Pass@123456789';
+-- 10. 授予视图或树路径访问权限。
+grant all on db.v1 to user test;
+-- 11. 切换到树模型方言。
+set sql_dialect=tree;
+-- 12. 授予视图或树路径访问权限。
+grant READ_SCHEMA, READ_DATA on root.** to user test;
+-- 13. 连接到指定用户会话。
+connect test/Pass@123456789;
+-- 14. 切换到表模型方言。
+set sql_dialect=table;
+-- 15. 清理待测视图。
+drop view v1;<<null;
+-- 16. 验证非法前缀路径的视图创建行为。
+create view db.v1() as **;
+<<sqlstate;
+-- 17. 验证非法前缀路径的视图创建行为。
+create view db.v1() as root.db.**;
+-- 18. 查询前缀路径视图的数据。
+select * from db.v1;
+-- 19. 检查视图定义。
+show create view db.v1;
+-- 20. 连接到指定用户会话。
+connect root/TimechoDB@2021;
+-- 21. 切换到树模型方言。
+set sql_dialect=tree;
+-- 22. 向树模型路径写入测试数据。
+insert into root.db(time,s0) values(1000,1.1);
+-- 23. 向树模型路径写入测试数据。
+insert into root.db(time,s1) values(2000,X'abcd');
+-- 24. 检查树模型设备元数据。
+show devices root.db.**;
+-- 25. 检查树模型设备元数据。
+show devices root.db;
+-- 26. 连接到指定用户会话。
+connect test/Pass@123456789;
+-- 27. 切换到表模型方言。
+set sql_dialect=table;
+-- 28. 查询前缀路径视图的数据。
+select * from db.v1;
+-- 29. 检查视图定义。
+show create view db.v1;
+-- 30. 创建或替换前缀路径视图。
+create or replace view db.v1() as root.**;
+<<sqlstate;
+-- 31. 创建或替换前缀路径视图。
+create or replace view db.v1() as root.**.db;
+<<sqlstate;
+-- 32. 创建或替换前缀路径视图。
+create or replace view db.v1() as root.*.db.**;
+<<sqlstate;
+-- 33. 检查视图定义。
+show create view db.v1;
+-- 34. 查询前缀路径视图的数据。
+select * from db.v1;
+
+-- 35. 创建或替换前缀路径视图。
+create or replace view db.v1() as root.db;
+<<sqlstate;
+-- 36. 创建或替换前缀路径视图。
+create or replace view db.v1() as root."中文";
+<<sqlstate;
+-- 37. 创建或替换前缀路径视图。
+create or replace view db.v1() as root.*.db;
+<<sqlstate;
+-- 38. 创建或替换前缀路径视图。
+create or replace view db.v1() as root.*."中文";
+<<sqlstate;
+-- 39. 创建或替换前缀路径视图。
+create or replace view db.v1() as root.**.**;
+<<sqlstate;
+-- 40. 创建或替换前缀路径视图。
+create or replace view db.v1() as root.*.**;
+<<sqlstate;
+-- 41. 创建或替换前缀路径视图。
+create or replace view db.v1() as root.db.***;
+<<sqlstate;
+-- 42. 创建或替换前缀路径视图。
+create or replace view db.v1() as root."中文".***;
+<<sqlstate;
+-- 43. 创建或替换前缀路径视图。
+create or replace view db.v1() as db.**;
+<<sqlstate;
+-- 44. 创建或替换前缀路径视图。
+create or replace view db.v1() as "中文".**;
+<<sqlstate;
+
+-- 45. 创建或替换前缀路径视图。
+create or replace view db.v1() as db;
+<<sqlstate;
+-- 46. 创建或替换前缀路径视图。
+create or replace view db.v1(device_id string tag) as root.**;
+<<sqlstate;
+-- 47. 查询前缀路径视图的数据。
+select * from db.v1;
+
+-- 48. 连接到指定用户会话。
+connect root/TimechoDB@2021;
+-- 49. 切换到树模型方言。
+set sql_dialect=tree;
+// drop tree db ,query view
+-- 50. 删除指定树模型数据库。
+drop database root.db;
+-- 51. 连接到指定用户会话。
+connect test/Pass@123456789;
+-- 52. 切换到表模型方言。
+set sql_dialect=table;
+-- 53. 查询前缀路径视图的数据。
+select * from db.v1;
+
+-- 54. 连接到指定用户会话。
+connect root/TimechoDB@2021;
+-- 55. 切换到表模型方言。
+set sql_dialect=table;
+-- 56. 清理表模型下的测试数据库。
+drop database db;
+

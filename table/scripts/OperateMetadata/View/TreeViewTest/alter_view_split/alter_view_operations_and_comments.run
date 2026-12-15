@@ -1,0 +1,117 @@
+connect root/TimechoDB@2021;
+
+// 树转表视图：重命名、增列和注释管理
+-- 1. 准备树模型源数据和表视图。
+set sql_dialect=tree;
+drop database root.db;<<null;
+create database root.db;
+insert into root.db.风机组.风机号1(time,电压,current) aligned values(10000,99.09,88.07);
+insert into root.db.风机组.风机号2(time,电压,电流) values(20000,99.09,88.07);
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+CREATE OR REPLACE VIEW "风机表"
+  ("风机组" TAG,
+   "风机号" TAG,
+   "电压" DOUBLE FIELD,
+   "电流" DOUBLE FIELD
+  )
+with (ttl='INF')
+AS root.db.**;
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+select * from "风机表" order by time;
+-- 2. 验证重命名成功、重名失败以及表元数据更新。
+ALTER VIEW IF EXISTS "风机表" RENAME TO "风机表";<<sqlstate;
+select * from "风机表" order by time;
+ALTER VIEW IF EXISTS "风机表" RENAME TO "风机表_new";
+select * from "风机表" order by time;<<sqlstate;
+select * from "风机表_new" order by time;
+show tables details;
+show create view "风机表_new";
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+ALTER VIEW "风机表_new" RENAME TO "风机表";
+select * from "风机表" order by time;
+select * from "风机表_new" order by time;<<sqlstate;
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+show tables details;
+show create view "风机表";
+-- 3. 验证增列语法、列类型约束、重复列处理及列来源映射。
+ALTER VIEW IF EXISTS viewName ADD COLUMN IF NOT EXISTS tag_add tag;
+show tables details;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN IF NOT EXISTS "风机组" TAG;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" TAG;<<sqlstate;
+select * from "风机表" order by time;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN IF NOT EXISTS "风机组" string;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" string;<<sqlstate;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" string tag;<<sqlstate;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" time tag;<<sqlstate;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" time;<<sqlstate;
+select * from "风机表" order by time;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN IF NOT EXISTS "风机组" ;<<sqlstate;
+select * from "风机表" order by time;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" ;<<sqlstate;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN if exists "风机组" ;<<sqlstate;
+select * from "风机表" order by time;
+show create view "风机表" ;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists "风机组" field;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists "风机组" double field;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists "电流" DOUBLE FIELD ;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN "电流" DOUBLE FIELD ;<<sqlstate;
+select * from "风机表" order by time;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists "电流" DOUBLE FIELD from current ;
+select * from "风机表" order by time;
+show create view "风机表" ;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists current field;
+select * from "风机表" order by time;
+show create view "风机表" ;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN  current double field from current;<<sqlstate;
+ALTER VIEW IF EXISTS "风机表" drop column if  EXISTS not_exist;
+ALTER VIEW IF EXISTS "风机表" drop column if  EXISTS current;
+ALTER VIEW IF EXISTS "风机表" drop column if  EXISTS current;
+ALTER VIEW IF EXISTS "风机表" drop column  current;<<sqlstate;
+ALTER VIEW IF EXISTS "风机表" ADD COLUMN current double field from current;
+select * from "风机表" order by time;
+show create view "风机表" ;
+-- 4. 设置、更新和清除视图及列注释，并检查元数据。
+comment on view "风机表" is '风机表';
+show tables details;
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+comment on view "风机表" is '';
+show tables details;
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+select * from "风机表" order by time,"风机号";
+COMMENT ON COLUMN "风机表"."风机组" IS 'tag风机组';
+show tables details;
+show create view "风机表";
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+select * from "风机表" order by time,"风机号";
+comment on view "风机表" is '风机表';
+comment on view "风机表" is '风机表 agagin comment';
+show tables details;
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+select * from "风机表" order by time,"风机号";
+comment on view "风机表" is '';
+show tables details;
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+comment on view "风机表" is null;
+select * from "风机表" order by time,"风机号";
+COMMENT ON COLUMN "风机表"."风机组" IS '';
+show tables details;
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+COMMENT ON COLUMN "风机表"."风机组" IS null;
+show tables details;
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+select * from "风机表" order by time,"风机号";
+-- 5. 删除视图并确认删除后的查询错误，随后清理数据库。
+drop view if exists  "风机表1";
+drop view if exists "风机表";
+drop view if exists  "风机表";
+drop view "风机表";<<sqlstate;
+show tables details;
+select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name;
+select * from "风机表" order by time,"风机组","风机号";
+<<sqlstate;
+drop database db;
+set sql_dialect=tree;
+drop database root.db;

@@ -1,0 +1,43 @@
+connect root/TimechoDB@2021;
+// create another view with specify data type
+// 场景说明：创建第二个指定字段类型的视图，并对比两个视图的查询结果。
+// 独立运行初始化：清理并重建源数据和基础视图 v1，本用例负责创建 v2。
+// 执行顺序：步骤1：初始化树模型源数据和基础视图 v1；步骤2：创建指定字段类型的视图 v2；步骤3：分别查询 v2 与 v1；步骤4：清理表模型和树模型数据库。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.d1.region_num
+create timeseries root.db.d1.region_num int32;
+-- 4. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,region_num) values(1000,1);
+-- 5. 切换到表模型方言
+set sql_dialect=table;
+-- 6. 清理数据库 db
+drop database db;<<NULL;
+-- 7. 创建数据库 db
+create database db;
+-- 8. 切换到数据库 db
+use db;
+-- 9. 创建或替换视图 v1
+create or replace view v1(province string tag,region_num int32) as root.db.**;
+-- 10. 创建或替换基础视图 v1
+create or replace view v1(province string tag,region_num int32) as root.db.**;
+-- 11. 创建视图 v2
+create view v2(province STRING TAG,region_num double) AS root.db.**;
+-- 12. 查询 v2 并验证结果
+select time,province,region_num from v2 order by time,province;
+-- 13. 查询 v1 并验证结果
+select time,province,region_num from v1 order by time,province;
+
+
+-- 14. 切换到表模型方言
+set sql_dialect=table;
+-- 15. 清理数据库 db
+drop database db;<<NULL;
+-- 16. 切换到树模型方言
+set sql_dialect=tree;
+-- 17. 清理数据库 root.db
+drop database root.db;<<NULL;

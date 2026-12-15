@@ -1,0 +1,149 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]13:create aligned timeseries root.db.nation.prov.county.town.village(headcount int32,w int32,m int32,name string,avg_age int32)
+STRICT{
+PASS
+}
+
+-- [1]15:insert into root.db.nation.prov.county.town.village(time,headcount,w,m,name,avg_age) values(2000,200,111,89,'liu',50)
+STRICT{
+0
+}
+Elapsed Time: 0.0.64
+
+-- [1]17:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]21:create database db
+STRICT{
+PASS
+}
+
+-- [1]23:use db
+STRICT{
+PASS
+}
+
+-- [1]25:create or replace view v1(prov string tag) as root.db.nation.prov.county.town.**
+STRICT{
+PASS
+}
+
+-- [1]27:delete from v1 where time=2000
+STRICT{
+SQLSTATE : 701: The table db.v1 is a view from tree, cannot be written or deleted from
+}
+
+-- [1]29:select headcount,w,m,name,avg_age from v1 order by time
+STRICT{
+headcount(INT32)      |w(INT32)      |m(INT32)      |name(STRING)      |avg_age(INT32)      |
+----------------------------------------------------------------------------------------
+200                   |111           |89            |liu               |50                  |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]31:delete devices from v1 where prov='d1' or prov='d2'
+STRICT{
+SQLSTATE : 701: The table db.v1 is a view from tree, cannot be written or deleted from
+}
+
+-- [1]33:show devices from v1
+STRICT{
+prov(STRING)      |
+------------------
+village           |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]35:delete from v1 where prov='d1' and prov='d2'
+STRICT{
+SQLSTATE : 701: The table db.v1 is a view from tree, cannot be written or deleted from
+}
+
+-- [1]37:show devices from v1
+STRICT{
+prov(STRING)      |
+------------------
+village           |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]39:select headcount,w,m,name,avg_age from v1 order by time
+STRICT{
+headcount(INT32)      |w(INT32)      |m(INT32)      |name(STRING)      |avg_age(INT32)      |
+----------------------------------------------------------------------------------------
+200                   |111           |89            |liu               |50                  |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]42:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]44:select headcount,w,m,name,avg_age from root.db.nation.prov.county.town.village
+STRICT{
+Time(TIMESTAMP)      |root.db.nation.prov.county.town.village.headcount(INT32)      |root.db.nation.prov.county.town.village.w(INT32)      |root.db.nation.prov.county.town.village.m(INT32)      |root.db.nation.prov.county.town.village.name(STRING)      |root.db.nation.prov.county.town.village.avg_age(INT32)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |200                                                           |111                                                   |89                                                    |liu                                                       |50                                                          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]46:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]48:use db
+STRICT{
+PASS
+}
+
+-- [1]50:select headcount,w,m,name,avg_age from v1 where w+m=headcount order by time
+STRICT{
+headcount(INT32)      |w(INT32)      |m(INT32)      |name(STRING)      |avg_age(INT32)      |
+----------------------------------------------------------------------------------------
+200                   |111           |89            |liu               |50                  |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]52:drop database db
+STRICT{
+PASS
+}
+
+-- [1]54:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]56:select headcount,w,m,name,avg_age from root.db.nation.prov.county.town.village
+STRICT{
+Time(TIMESTAMP)      |root.db.nation.prov.county.town.village.headcount(INT32)      |root.db.nation.prov.county.town.village.w(INT32)      |root.db.nation.prov.county.town.village.m(INT32)      |root.db.nation.prov.county.town.village.name(STRING)      |root.db.nation.prov.county.town.village.avg_age(INT32)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |200                                                           |111                                                   |89                                                    |liu                                                       |50                                                          |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]58:drop database root.db
+STRICT{
+PASS
+}

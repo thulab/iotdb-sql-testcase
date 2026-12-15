@@ -1,0 +1,50 @@
+// 场景3：视图映射 root.db.**，验证插入树数据后的查询、替换与视图定义。
+// tc ,create view root.db.**,create insert tree ,query view only device_id ,create or replace ,view all could be 
+-- 0. 连接到指定用户会话。
+connect root/TimechoDB@2021;
+-- 1. 切换到树模型方言。
+set sql_dialect=tree;
+-- 2. 清理树模型下的测试数据库。
+drop database root.**;<<null;
+-- 3. 切换到表模型方言。
+set sql_dialect=table;
+-- 4. 清理表模型下的测试数据库。
+drop database db;<<null;
+-- 5. 创建表模型测试数据库。
+create database db;
+-- 6. 创建或替换前缀路径视图。
+create or replace view db.v1(device_id string tag) as root.db.**;
+-- 7. 切换到目标数据库。
+use db;
+-- 8. 查询前缀路径视图的数据。
+select * from v1;
+-- 9. 切换到树模型方言。
+set sql_dialect=tree;
+-- 10. 向树模型路径写入测试数据。
+insert into root.db.d1(time,s0) values(1000,1.1);
+-- 11. 向树模型路径写入测试数据。
+insert into root.db.d2(time,s1) aligned values(2000,X'abcd');
+-- 12. 切换到表模型方言。
+set sql_dialect=table;
+-- 13. 切换到目标数据库。
+use db;
+-- 14. 查询前缀路径视图的数据。
+select * from v1;
+-- 15. 刷新数据以验证视图查询结果。
+flush;
+-- 16. 查询前缀路径视图的数据。
+select * from v1;
+-- 17. 检查视图定义。
+show create view v1;
+-- 18. 创建或替换前缀路径视图。
+create or replace view db.v1(device_id string tag) as root.db.**;
+-- 19. 查询前缀路径视图的数据。
+select * from v1 order by time;
+-- 20. 检查视图定义。
+show create view v1;
+-- 21. 清理表模型下的测试数据库。
+drop database db;
+-- 22. 切换到树模型方言。
+set sql_dialect=tree;
+-- 23. 清理树模型下的测试数据库。
+drop database root.**;

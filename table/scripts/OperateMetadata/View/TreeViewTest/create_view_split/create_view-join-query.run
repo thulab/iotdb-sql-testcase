@@ -1,0 +1,95 @@
+connect root/TimechoDB@2021;
+// join query
+// 场景说明：验证两个视图在不同连接条件下的查询结果及非法条件处理。
+// 独立运行初始化：清理并重建本用例所需对象。
+// 执行顺序：步骤1：初始化隔离测试对象；步骤2：依次执行时间键和多列键的左右/全外连接；步骤3：检查非法 USING 与 ON 条件；步骤4：验证多重连接、视图元数据和删除行为；步骤5：执行结束后清理本用例创建的数据库和测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;
+<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.d1.region_num
+create timeseries root.db.d1.region_num int32;
+-- 4. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,region_num) values(1000,1);
+-- 5. 切换到表模型方言
+set sql_dialect=table;
+-- 6. 清理数据库 db
+drop database db;
+<<NULL;
+-- 7. 创建数据库 db
+create database db;
+-- 8. 切换到数据库 db
+use db;
+-- 9. 创建或替换视图 v1
+create or replace view v1(province string tag,region_num int32) as root.db.**;
+-- 10. 创建或替换视图 v2
+create or replace view v2(province string tag,region_num int32) as root.db.**;
+-- 11. 查询 v1 并验证结果
+select v1.province as v1_prov,v2.province as v2_prov,v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 using (time) order by v1_prov,v2_prov;
+-- 12. 查询 v1 并验证结果
+select v1.province as v1_prov,v2.province as v2_prov,v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 using (time) order by v1_prov,v2_prov;
+-- 13. 查询 v1 并验证结果
+select v1.province as v1_prov,v2.province as v2_prov,v1.region_num as v1_region,v2.region_num as v2_region from v1 full outer join v2 using (time) order by v1_prov,v2_prov;
+-- 14. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 using (time,province) order by v1_region;
+-- 15. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 using (time,province) order by v2_region;
+-- 16. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 full outer join v2 using (time,province) order by v1_region,v2_region ;
+-- 17. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 using (time,province,region_num);<<SQLSTATE;
+-- 18. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 using (province) order by v1_region;
+-- 19. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 using (province) order by v2_region;
+-- 20. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 full outer join v2 using (province) order by v1_region,v2_region;
+-- 21. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 using (not_exist);<<SQLSTATE;
+-- 22. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 on v1.time=1000;<<SQLSTATE;
+-- 23. 查询 v1 并验证结果
+select v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 on v1.time=1000;<<SQLSTATE;
+-- 24. 查询 v1 并验证结果
+select * from v1 full outer join v2 using(time) left outer join v1 using (time) left outer join v2 using (time) order by time desc;
+-- 25. 查询 v1 并验证结果
+select * from v1 left outer join v1 using(time) left outer join v1 using (time) left outer join v1 using (time) order by time;
+-- 26. 查询 v1 并验证结果
+select * from v1 left outer join v1 using(time) left outer join v1 using (time) left outer join v1 using (time)  order by time limit 2 offset 100;
+-- 27. 切换到树模型方言
+set sql_dialect=tree;
+-- 28. 查看视图 v1 的定义
+show create view v1;<<SQLSTATE;
+-- 29. 删除视图 v1
+drop view v1;<<SQLSTATE;
+-- 30. 切换到表模型方言
+set sql_dialect=table;
+-- 31. 切换到数据库 db
+use db;
+-- 32. 查看视图 v1 的定义
+show create view v1;
+-- 33. 删除视图 v1
+drop view v1;
+-- 34. 查看视图 v1 的定义
+show create view v1;<<SQLSTATE;
+-- 35. 查询 v1 并验证结果
+select * from v1 full outer join v2 using(time) left outer join v1 using (time) left outer join v2 using (time) order by time desc;<<SQLSTATE;
+-- 36. 查看视图 v2 的定义
+show create view v2;
+-- 37. 删除视图 v2
+drop view v2;
+-- 38. 查看视图 v2 的定义
+show create view v2;<<SQLSTATE;
+-- 39. 清理数据库 db
+drop database db;
+<<NULL;
+
+
+-- 40. 切换到树模型方言
+set sql_dialect=tree;
+-- 41. 清理数据库 root.db
+drop database root.db;
+<<NULL;

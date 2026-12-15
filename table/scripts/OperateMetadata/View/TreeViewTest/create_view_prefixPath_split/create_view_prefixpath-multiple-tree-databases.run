@@ -1,0 +1,41 @@
+// 场景2：树侧存在多个数据库时，验证 root.** 前缀视图的创建结果。
+// tc ,tree 2db ,view root.** ,create failed,pass
+
+-- 0. 连接到指定用户会话。
+connect root/TimechoDB@2021;
+-- 1. 切换到树模型方言。
+set sql_dialect=tree;
+-- 2. 清理树模型下的测试数据库。
+drop database root.**;<<null;
+-- 3. 清除树路径上的 TTL 设置。
+unset ttl from root.**;<<null;
+-- 4. 清除树路径上的 TTL 设置。
+unset ttl from root.db1;<<null;
+-- 5. 清除树路径上的 TTL 设置。
+unset ttl from root.db1.**;<<null;
+-- 6. 清除树路径上的 TTL 设置。
+unset ttl from root.db2;<<null;
+-- 7. 清除树路径上的 TTL 设置。
+unset ttl from root.db2.**;<<null;
+-- 8. 向树模型路径写入测试数据。
+insert into root.db1(time,s0) values(1000,1.1);
+-- 9. 向树模型路径写入测试数据。
+insert into root.db2(time,s1) values(2000,X'abcd');
+-- 10. 切换到表模型方言。
+set sql_dialect=table;
+-- 11. 清理表模型下的测试数据库。
+drop database db;<<null;
+-- 12. 创建表模型测试数据库。
+create database db;
+-- 13. 创建或替换前缀路径视图。
+create or replace view db.v1(device_id string tag) as root.**;
+<<sqlstate;
+-- 14. 查询前缀路径视图的数据。
+select * from db.v1;
+<<sqlstate;
+-- 15. 清理表模型下的测试数据库。
+drop database db;
+-- 16. 切换到树模型方言。
+set sql_dialect=tree;
+-- 17. 清理树模型下的测试数据库。
+drop database root.**;

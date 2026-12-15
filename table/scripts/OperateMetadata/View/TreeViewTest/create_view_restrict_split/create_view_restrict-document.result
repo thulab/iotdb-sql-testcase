@@ -1,0 +1,230 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]13:create database root.car
+STRICT{
+PASS
+}
+
+-- [1]15:create database root.vehicle
+STRICT{
+PASS
+}
+
+-- [1]17:insert into root.vehicle.重庆(time,current)values(10000,X'abcd')
+STRICT{
+0
+}
+Elapsed Time: 0.0.238
+
+-- [1]19:insert into root.vehicle.重庆.九龙坡(time,current)values(20000,X'abcd')
+STRICT{
+0
+}
+Elapsed Time: 0.0.25
+
+-- [1]21:insert into root.vehicle.重庆.九龙坡.西厂(time,current)values(30000,X'abcd')
+STRICT{
+0
+}
+Elapsed Time: 0.0.4
+
+-- [1]23:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]27:create database db
+STRICT{
+PASS
+}
+
+-- [1]29:use db
+STRICT{
+PASS
+}
+
+-- [1]31:create or replace view v1(city string tag,region string tag) as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]33:create or replace view v2(city string tag,region string tag) restrict as root.vehicle.**
+STRICT{
+PASS
+}
+
+-- [1]35:select * from v1 order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |current(BLOB)      |
+------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|重庆                |null                |0xabcd             |
+00+08:00             |                  |                    |                   |
+------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|重庆                |九龙坡                 |0xabcd             |
+00+08:00             |                  |                    |                   |
+总数目：2
+}
+Elapsed Time: 0.0.6
+
+-- [1]37:select * from v2 order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |current(BLOB)      |
+------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|重庆                |九龙坡                 |0xabcd             |
+00+08:00             |                  |                    |                   |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]39:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"city|
+                |" STRING TAG,"region" |
+                |STRING TAG,"current" B|
+                |LOB FIELD) WITH (ttl='|
+                |INF') AS root."vehicle|
+                |".**                   |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]41:show create view v2
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v2              |CREATE VIEW "v2" ("time|
+                |" TIMESTAMP TIME,"city|
+                |" STRING TAG,"region" |
+                |STRING TAG,"current" B|
+                |LOB FIELD) RESTRICT WI|
+                |TH (ttl='INF') AS root|
+                |."vehicle".**          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]43:show devices from v1
+STRICT{
+city(STRING)      |region(STRING)      |
+--------------------------------------
+重庆                |null                |
+--------------------------------------
+重庆                |九龙坡                 |
+总数目：2
+}
+Elapsed Time: 0.0.0
+
+-- [1]45:show devices from v2
+STRICT{
+city(STRING)      |region(STRING)      |
+--------------------------------------
+重庆                |九龙坡                 |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]47:count devices from v1
+STRICT{
+count(devices)(INT64)      |
+---------------------------
+2                          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]49:count devices from v2
+STRICT{
+count(devices)(INT64)      |
+---------------------------
+1                          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]51:select * from v1 inner join v2 using (time) order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |current(BLOB)      |city(STRING)      |region(STRING)      |current(BLOB)      |
+---------------------------------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|重庆                |九龙坡                 |0xabcd             |重庆                |九龙坡                 |0xabcd             |
+00+08:00             |                  |                    |                   |                  |                    |                   |
+总数目：1
+}
+Elapsed Time: 0.0.9
+
+-- [1]53:select * from v1 inner join v2 using (time,city) order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |current(BLOB)      |region(STRING)      |current(BLOB)      |
+---------------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|重庆                |九龙坡                 |0xabcd             |九龙坡                 |0xabcd             |
+00+08:00             |                  |                    |                   |                    |                   |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]55:select * from v1 inner join v2 using (time,city,region) order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |current(BLOB)      |current(BLOB)      |
+-------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|重庆                |九龙坡                 |0xabcd             |0xabcd             |
+00+08:00             |                  |                    |                   |                   |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]57:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]59:drop database root.car
+STRICT{
+PASS
+}
+
+-- [1]61:drop database root.vehicle
+STRICT{
+PASS
+}
+
+-- [1]83:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]85:use db
+STRICT{
+PASS
+}
+
+-- [1]87:select * from v1 inner join v2 using (time) order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |current(BLOB)      |city(STRING)      |region(STRING)      |current(BLOB)      |
+总数目：0
+}
+Elapsed Time: 0.0.6
+
+-- [1]89:select * from v1 inner join v2 using (time,city) order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |current(BLOB)      |region(STRING)      |current(BLOB)      |
+总数目：0
+}
+Elapsed Time: 0.0.6
+
+-- [1]91:select * from v1 inner join v2 using (time,city,region) order by time
+STRICT{
+time(TIMESTAMP)      |city(STRING)      |region(STRING)      |current(BLOB)      |current(BLOB)      |
+总数目：0
+}
+Elapsed Time: 0.0.5
+
+-- [1]93:drop database db
+STRICT{
+PASS
+}

@@ -1,0 +1,68 @@
+connect root/TimechoDB@2021;
+// tables join
+// 场景说明：验证普通表之间基于时间键的全外连接结果。
+// 独立运行初始化：创建专用表模型数据库 db。
+// 执行顺序：步骤1：切换表模型并清理、重建数据库 db；步骤2：创建两张含 BLOB 字段的表；步骤3：写入数据；步骤4：依次查询不同设备组合的全外连接；步骤5：清理数据库 db。
+
+-- 0. 切换到表模型方言
+set sql_dialect=table;
+-- 1. 清理数据库 db
+drop database db;<<NULL;
+-- 2. 创建数据库 db
+create database db;
+-- 3. 切换到数据库 db
+use db;
+-- 4. 创建表 t1
+create table t1(device_id string tag,s07 blob field);
+-- 5. 创建表 t2
+create table t2(device_id string tag,s07 blob field);
+-- 6. 向 t1 写入测试数据
+insert into t1(time,device_id,s07)values(1000,'d1',X'ab0101');
+-- 7. 向 t2 写入测试数据
+insert into t2(time,device_id,s07)values(1000,'d1',X'ca2266');
+-- 8. 查询 t1 并验证结果
+SELECT *
+FROM
+    (SELECT time,
+         device_id AS device1,
+         s07 AS blob1
+    FROM t1
+    WHERE device_id='d_not_exist_1') AS t1
+FULL OUTER JOIN
+    (SELECT time,
+         device_id AS device2,
+         s07 AS blob2
+    FROM t2
+    WHERE device_id='d1') AS t2 USING(time);
+-- 9. 查询 t1 并验证结果
+SELECT *
+FROM
+    (SELECT time,
+         device_id AS device1,
+         s07 AS blob1
+    FROM t1
+    WHERE device_id='d_not_exist_1') AS t1
+FULL OUTER JOIN
+    (SELECT time,
+         device_id AS device2,
+         s07 AS blob2
+    FROM t2
+    WHERE device_id='d_not_exist_1') AS t2 USING(time);
+-- 10. 查询 t1 并验证结果
+SELECT *
+FROM
+    (SELECT time,
+         device_id AS device1,
+         s07 AS blob1
+    FROM t1
+    WHERE device_id='d1') AS t1
+FULL OUTER JOIN
+    (SELECT time,
+         device_id AS device2,
+         s07 AS blob2
+    FROM t2
+    WHERE device_id='d_not_exist_1') AS t2 USING(time);
+
+
+-- 11. 清理数据库 db
+drop database db;<<NULL;

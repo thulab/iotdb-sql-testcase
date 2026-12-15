@@ -1,0 +1,82 @@
+connect root/TimechoDB@2021;
+// tree 10 types 
+// 场景说明：树模型创建十种数据类型的时序并切换到表模型创建视图。
+// 执行顺序：步骤1：清理旧数据；步骤2：创建树数据库和十种类型时序；步骤3：写入并查询数据；步骤4：切换表模型；步骤5：创建视图并验证结果；步骤6：执行结束后清理本用例创建的数据库和测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清除 root.db.** 的 TTL
+unset ttl to root.db.**;<<NULL;
+-- 2. 清除 root.db.d1.** 的 TTL
+unset ttl to root.db.d1.**;<<NULL;
+-- 3. 清理数据库 root.**
+drop database root.db;<<NULL;
+-- 4. 查看当前 SQL 方言
+show CURRENT_SQL_DIALECT;
+-- 5. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 6. 创建数据库 root.db
+create database root.db;
+-- 7. 创建时序 root.db.shanghai.region_num
+create timeseries root.db.shanghai.region_num  datatype=INT32;
+-- 8. 创建时序 root.db.beijing.region_num
+create timeseries root.db.beijing.region_num  datatype=INT64;
+-- 9. 创建时序 root.db.chongqing.region_num
+create timeseries root.db.chongqing.region_num  datatype=boolean;
+-- 10. 创建时序 root.db.shandong.region_num
+create timeseries root.db.shandong.region_num  datatype=float;
+-- 11. 创建时序 root.db.hebei.region_num
+create timeseries root.db.hebei.region_num  datatype=double;
+-- 12. 创建时序 root.db.zhejiang.region_num
+create timeseries root.db.zhejiang.region_num  datatype=text;
+-- 13. 创建时序 root.db.jiangxi.region_num
+create timeseries root.db.jiangxi.region_num  datatype=string;
+-- 14. 创建时序 root.db.hubei.region_num
+create timeseries root.db.hubei.region_num  datatype=blob;
+-- 15. 创建时序 root.db.hunan.region_num
+create timeseries root.db.hunan.region_num  datatype=timestamp;
+-- 16. 创建时序 root.db.xinjiang.region_num
+create timeseries root.db.xinjiang.region_num  datatype=date;
+-- 17. 向 root.db.shanghai 写入测试数据
+insert into root.db.shanghai(time,region_num)values (1,1);
+-- 18. 向 root.db.beijing 写入测试数据
+insert into root.db.beijing(time,region_num)values (2,2);
+-- 19. 向 root.db.chongqing 写入测试数据
+insert into root.db.chongqing(time,region_num)values (3,true);
+-- 20. 向 root.db.shandong 写入测试数据
+insert into root.db.shandong(time,region_num)values (4,2.23);
+-- 21. 向 root.db.hebei 写入测试数据
+insert into root.db.hebei(time,region_num)values (5,2.88);
+-- 22. 向 root.db.zhejiang 写入测试数据
+insert into root.db.zhejiang(time,region_num)values (6,"I love zhe jiang");
+-- 23. 向 root.db.jiangxi 写入测试数据
+insert into root.db.jiangxi(time,region_num)values (7,"I like jiang xi");
+-- 24. 向 root.db.hubei 写入测试数据
+insert into root.db.hubei(time,region_num)values (8,X'abcdef');
+-- 25. 向 root.db.hunan 写入测试数据
+insert into root.db.hunan(time,region_num)values (9,1970-01-01T08:00:00.01+08:00);
+-- 26. 向 root.db.xinjiang 写入测试数据
+insert into root.db.xinjiang(time,region_num)values (10,'1970-01-02');
+-- 27. 查询 root.db.** 并验证结果
+select region_num from root.db.** order by time;
+-- 28. 切换到表模型方言
+set sql_dialect=table;
+-- 29. 查看当前 SQL 方言
+show CURRENT_SQL_DIALECT;
+-- 30. 清理数据库 db
+drop database db;<<NULL;
+-- 31. 创建数据库 db
+create database db;
+-- 32. 切换到数据库 db
+use db;
+-- 33. 创建视图 v1
+create view v1(province STRING TAG ) AS root.db.**;<<SQLSTATE;
+
+
+-- 34. 切换到表模型方言
+set sql_dialect=table;
+-- 35. 清理数据库 db
+drop database db;<<NULL;
+-- 36. 切换到树模型方言
+set sql_dialect=tree;
+-- 37. 清理数据库 root.db
+drop database root.db;<<NULL;

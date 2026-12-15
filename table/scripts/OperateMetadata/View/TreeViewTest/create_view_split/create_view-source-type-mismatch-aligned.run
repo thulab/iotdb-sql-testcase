@@ -1,0 +1,55 @@
+connect root/TimechoDB@2021;
+// create orig timeseries datatype dismatch v1
+// 场景说明：验证对齐源时序的数据类型与既有视图字段不一致时的查询行为。
+// 独立运行初始化：创建基线树时序及表视图后，再重建字段类型顺序不同的源时序。
+// 执行顺序：建立基线源数据和 v1/v2 → 删除并重建类型顺序不同的对齐时序 → 查询源数据与既有视图 → 清理测试数据库。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建初始对齐时序，定义 v1/v2 的原始字段类型
+create aligned timeseries root.db.d1(s01 int32,s02 int64,s03 boolean,s04 float,s05 double,s06 text,s07 blob,s08 date,s09 timestamp,s10 string);
+-- 4. 写入初始对齐时序数据
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,1,2,true,1.0,2.0,'base',X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'base');
+-- 5. 切换到表模型方言
+set sql_dialect=table;
+-- 6. 清理数据库 db
+drop database db;<<NULL;
+-- 7. 创建数据库 db
+create database db;
+-- 8. 切换到数据库 db
+use db;
+-- 9. 创建基线视图 v1
+create or replace view v1(device_id string tag) as root.db.**;
+-- 10. 创建基线视图 v2
+create or replace view v2(device_id string tag) as root.db.**;
+-- 11. 切换到树模型方言
+set sql_dialect=tree;
+-- 12. 删除基线源时序，保留表视图定义
+delete timeseries root.db.**;
+-- 13. 清除 root.db.** 的 TTL
+unset ttl to root.db.**;<<NULL;
+-- 14. 清除 root.db.d1.** 的 TTL
+unset ttl to root.db.d1.**;<<NULL;
+-- 15. 创建字段类型顺序不同的对齐时序
+create aligned timeseries root.db.d1(s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red),s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue),s03 boolean,s04 float,s05 double,s06 text,s10 blob COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10),s09 date,s08 timestamp,s07 string);
+-- 16. 向重建后的对齐时序写入数据
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s10,s09,s08,s07) values(1000,88,99,true,7.67,9.97,"text timeseries",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'string timeseries');
+-- 17. 查询重建后的树模型时序
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1;
+-- 18. 切换到表模型方言
+set sql_dialect=table;
+-- 19. 切换到数据库 db
+use db;
+-- 20. 查询既有视图 v1，验证源字段类型顺序变化后的结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1;
+-- 21. 查询既有视图 v2，验证源字段类型顺序变化后的结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2;
+-- 22. 清理数据库 db
+drop database db;<<NULL;
+-- 23. 切换到树模型方言
+set sql_dialect=tree;
+-- 24. 清理数据库 root.db
+drop database root.db;<<NULL;

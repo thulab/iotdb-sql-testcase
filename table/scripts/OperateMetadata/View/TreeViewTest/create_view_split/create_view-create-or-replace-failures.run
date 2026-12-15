@@ -1,0 +1,51 @@
+connect root/TimechoDB@2021;
+// create or replace failed
+// 场景说明：验证 CREATE OR REPLACE 缺少必需字段或字段定义不兼容时的错误与原视图状态。
+// 独立运行初始化：清理并重建本用例所需对象。
+// 执行顺序：步骤1：初始化树模型源数据与表模型视图；步骤2：替换视图字段类型并查询被移除字段，验证预期 SQLSTATE；步骤3：尝试移除视图字段并检查视图定义和查询结果。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.d1.region_num
+create timeseries root.db.d1.region_num int32;
+-- 4. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,region_num) values(1000,1);
+-- 5. 创建时序 root.db.d1.add_new_column
+create timeseries root.db.d1.add_new_column int32;
+-- 6. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,add_new_column) values(1000,1);
+-- 7. 切换到表模型方言
+set sql_dialect=table;
+-- 8. 清理数据库 db
+drop database db;<<NULL;
+-- 9. 创建数据库 db
+create database db;
+-- 10. 切换到数据库 db
+use db;
+-- 11. 创建或替换视图 v1
+create or replace view v1(province string tag,region_num text,add_new_column int32) as root.db.**;
+-- 12. 创建或替换视图 v1
+create or replace view v1(province STRING TAG,region_num text) AS root.db.**;
+-- 13. 查看视图 v1 的定义
+show create view v1;
+-- 14. 查询 v1 并验证结果
+select time,province,region_num,add_new_column from v1 order by time,province;<<SQLSTATE;
+-- 15. 创建或替换视图 v1
+create or replace view v1(province STRING TAG) AS root.db.**;
+-- 16. 查看视图 v1 的定义
+show create view v1;
+-- 17. 查询 v1 并验证结果
+select time,province,region_num from v1 order by time,province;
+
+
+-- 18. 切换到表模型方言
+set sql_dialect=table;
+-- 19. 清理数据库 db
+drop database db;<<NULL;
+-- 20. 切换到树模型方言
+set sql_dialect=tree;
+-- 21. 清理数据库 root.db
+drop database root.db;<<NULL;

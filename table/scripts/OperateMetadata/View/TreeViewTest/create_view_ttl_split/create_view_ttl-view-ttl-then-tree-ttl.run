@@ -1,0 +1,157 @@
+connect root/TimechoDB@2021;
+// 树转表视图 TTL：先设置视图 TTL，再调整源树 TTL
+// 场景说明：验证视图 TTL 为 15 天、30 天、5 天和 INF 时的查询结果，以及缩短树模型源设备 TTL 后的视图查询结果。
+// 独立运行初始化：清理可能残留的树模型对象，并重新创建本用例所需数据。
+// 执行顺序：步骤1：清理树模型数据库、TTL 和模板；步骤2：创建并写入普通设备、对齐设备及模板设备数据；步骤3：依次调整视图 TTL 并查询；步骤4：缩短各类树模型源设备 TTL 并查询；步骤5：清理测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+drop database root.**;<<null;
+drop database root.db;<<null;
+unset ttl from root.db.d1;<<null;
+unset ttl from root.db.d2;<<null;
+unset ttl from root.db.d3;<<null;
+unset ttl from root.db.d4;<<null;
+unset ttl from root.db.对齐d3;<<null;
+unset ttl from root.db;<<null;
+unset ttl from root.db.**;<<null;
+drop schema template t1;<<null;
+drop schema template t2;<<null;
+
+-- 1. 创建树模型数据库及基础对齐设备，写入当前和历史数据
+create database root.db;
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-20d,1102,31,42,53,46,57,68,79,80,91,1111.11);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-10d,1102,31,42,53,46,57,68,79,80,91,1111.11);
+create aligned timeseries root.db.对齐d3(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+insert into root.db.对齐d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.对齐d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-10d,0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.对齐d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-20d,0,1,2,3,4,5,6,7,8,9,10);
+
+-- 2. 创建模板定义，为模板设备和普通设备准备多类型数据
+CREATE DEVICE TEMPLATE t1(
+    c0  text,
+    s1  double,
+    c2 int64 ,
+    c3 int32 ,
+    c4 boolean ,
+    c5 timestamp ,
+    c6 string,
+    c7 text,
+    c8 float,
+    c9 date,
+    c10 FLOAT encoding=RLE compression=SNAPPY,
+    c11 blob  compression=SNAPPY,
+    c12 text  compression=SNAPPY
+);
+CREATE DEVICE TEMPLATE t2 aligned(
+    cc0 blob ,
+    cc1 blob ,
+    cc2 int64 ,
+    cc3 int32 ,
+    cc4 boolean ,
+    cc5 timestamp ,
+    cc6 string,
+    cc7 text,
+    s8 double,
+    cc9 date,
+    cc10 blob ,
+    cc11 text  compression=SNAPPY
+);
+
+set device template t1 to root.db.d3;
+set device template t2 to root.db.d4;
+create timeseries root.db.d1.s0 double ;
+create timeseries root.db.d1.s1 double ;
+create timeseries root.db.d1.s2 double ;
+create timeseries root.db.d1.s3 double ;
+create timeseries root.db.d1.s4 double ;
+create timeseries root.db.d1.s5 double ;
+create timeseries root.db.d1.s6 double ;
+create timeseries root.db.d1.s7 double ;
+create timeseries root.db.d1.s8 double ;
+create timeseries root.db.d1.s9 double ;
+create timeseries root.db.d1.s10 double ;
+insert into root.db.d1(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d1(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-20d,0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d1(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-10d,0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d3(time,c0,s1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12) values(now(),'hi',2.45,121,231,true,now(),'string timeseries','text timeseries',2.34,'2025-07-08',3.14,X'd3','c3:3,4,5,6,7,8,9,10');
+insert into root.db.d3(time,c0,s1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12) values(now()-20d,'hi',2.45,121,231,true,now(),'string timeseries','text timeseries',2.34,'2025-07-08',3.14,X'd3','c3:3,4,5,6,7,8,9,10');
+insert into root.db.d3(time,c0,s1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12) values(now()-10d,'hi',2.45,121,231,true,now(),'string timeseries','text timeseries',2.34,'2025-07-08',3.14,X'd3','c3:3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,cc0,cc1,cc2,cc3,cc4,cc5,cc6,cc7,s8,cc9,cc10,cc11) aligned values(now(),X'bcad',X'ABCD',110,220,true,now(),'d4 string timeseries row 1','d4 text timeseries',2.34,'2025-07-08',X'd4','s10 text 3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,cc0,cc1,cc2,cc3,cc4,cc5,cc6,cc7,s8,cc9,cc10,cc11) aligned values(now()-10d,X'bcad',X'ABCD',110,220,true,now(),'d4 string timeseries row 1','d4 text timeseries',2.34,'2025-07-08',X'd4','s10 text 3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,cc0,cc1,cc2,cc3,cc4,cc5,cc6,cc7,s8,cc9,cc10,cc11) aligned values(now()-13d,X'bcad',X'ABCD',110,220,true,now(),'d4 string timeseries row 1','d4 text timeseries',2.34,'2025-07-08',X'd4','s10 text 3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,cc0,cc1,cc2,cc3,cc4,cc5,cc6,cc7,s8,cc9,cc10,cc11) aligned values(now()-20d,X'bcad',X'ABCD',110,220,true,now(),'d4 string timeseries row 1','d4 text timeseries',2.34,'2025-07-08',X'd4','s10 text 3,4,5,6,7,8,9,10');
+-- 3. 切换到表模型方言，创建数据库并开始验证视图 TTL
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+// 3.1 将视图 TTL 设为 15 天并查询
+create or replace view v1(device_id string tag) with (ttl=1296000000) as root.db.**;
+select device_id,count(*) from v1 group by device_id order by device_id;
+// 3.2 将视图 TTL 改为 30 天并查询
+create or replace view v1(device_id string tag) with (ttl=2592000000) as root.db.**;
+select device_id,count(*) from v1 group by device_id order by device_id;
+// 3.3 将视图 TTL 改为 5 天并查询
+create or replace view v1(device_id string tag) with (ttl=432000000) as root.db.**;
+select device_id,count(*) from v1 group by device_id order by device_id;
+// 3.4 将视图 TTL 改为 INF 并查询
+create or replace view v1(device_id string tag) with (ttl='INF') as root.db.**;
+select device_id,count(*) from v1 group by device_id order by device_id;
+// 4. 调整树模型源设备 TTL，并依次查询视图
+set sql_dialect=tree;
+// 4.1 普通设备 d1、模板设备 d3 设置为约 15 天 TTL
+set ttl to root.db.d1 1296000000;
+set ttl to root.db.d3 1296001000;
+// 4.2 对齐设备 d2、模板设备 d4 设置为约 30 天 TTL
+set ttl to root.db.d2 2592000000;
+set ttl to root.db.d4 2592001000;
+set ttl to root.db.对齐d3 2592001000;
+set sql_dialect=table;
+use db;
+select device_id,count(*) from v1 group by device_id order by device_id;
+set sql_dialect=tree;
+// 4.3 普通、模板和对齐设备 TTL 调整为约 1 天
+set ttl to root.db.d1 86400000;
+set ttl to root.db.d3 86401000;
+// 4.3（续）其余源设备 TTL 同步调整为约 1 天
+set ttl to root.db.d2 86402000;
+set ttl to root.db.d4 86403000;
+set ttl to root.db.对齐d3 86404000;
+set sql_dialect=table;
+use db;
+select device_id,count(*) from v1 group by device_id order by device_id;
+// 4.4 普通设备 d1、模板设备 d3 TTL 调整为 1 小时
+set sql_dialect=tree;
+set ttl to root.db.d1 3600000;
+set ttl to root.db.d3 3601000;
+// 4.4（续）对齐设备 d2、模板设备 d4 TTL 调整为 1 小时
+set ttl to root.db.d2 3602000;
+set ttl to root.db.d4 3603000;
+set ttl to root.db.对齐d3 3604000;
+set sql_dialect=table;
+use db;
+select device_id,count(*) as count from v1 group by device_id order by device_id;
+// 4.5 将各类源设备 TTL 调整为 100–140 毫秒，等待后查询过期效果
+set sql_dialect=tree;
+set ttl to root.db.d1 100;
+set ttl to root.db.d3 110;
+// 4.5（续）对齐设备 TTL 分别设为 120、130 和 140 毫秒
+set ttl to root.db.d2 120;
+set ttl to root.db.d4 130;
+set ttl to root.db.对齐d3 140;
+sleep 200;
+set sql_dialect=table;
+use db;
+select device_id,count(*) as count from v1 group by device_id order by device_id;
+-- 5. 删除表模型数据库并清理树模型 TTL 和数据
+drop database db;
+set sql_dialect=tree;
+unset ttl from root.db.d1;
+unset ttl from root.db.d2;
+unset ttl from root.db.d3;
+unset ttl from root.db.d4;
+unset ttl from root.db.对齐d3;
+drop database root.db;
+drop database root.**;<<null;

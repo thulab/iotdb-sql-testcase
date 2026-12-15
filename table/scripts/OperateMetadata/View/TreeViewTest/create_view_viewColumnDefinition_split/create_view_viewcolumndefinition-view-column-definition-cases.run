@@ -1,0 +1,452 @@
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+set sql_dialect=table;
+<<null;
+drop database db;
+<<null;
+set sql_dialect=tree;
+<<null;
+drop database root.db;
+<<null;
+drop database root.test;
+<<null;
+drop schema template t1;
+<<null;
+drop schema template t2;
+<<null;
+
+-- 1. 创建数据库 root.db
+create database root.db;
+
+-- 2. 创建对齐时序 root.db.d2
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 3. 在两个固定时间点写入 d2 的对齐数据
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(10000,0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(20000,1102,31,42,53,46,57,68,79,80,91,1111.11);
+
+-- 4. 创建带中文路径的对齐设备
+create aligned timeseries root.db.对齐d3(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 5. 写入第三个时间点
+insert into root.db.对齐d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(30000,0,1,2,3,4,5,6,7,8,9,10);
+
+-- 6. d3 提供唯一的 FLOAT 测点 c1，s10 为 BLOB
+CREATE DEVICE TEMPLATE t1(
+    s0  text,
+    s1  text,
+    s2 int64 ,
+    s3 int32 ,
+    s4 boolean ,
+    s5 timestamp ,
+    s6 string,
+    s7 text,
+    s8 float,
+    s9 date,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    s10 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+
+-- 7. 对齐设备 d4 提供小写 c2，s10 为 TEXT
+CREATE DEVICE TEMPLATE t2 aligned(
+    s0 blob ,
+    s1 blob ,
+    s2 int64 ,
+    s3 int32 ,
+    s4 boolean ,
+    s5 timestamp ,
+    s6 string,
+    s7 text,
+    s8 float,
+    s9 date,
+    c2 blob ,
+    s10 text  compression=SNAPPY
+);
+
+-- 8. 分别挂载非对齐和对齐模板
+set device template t1 to root.db.d3;
+set device template t2 to root.db.d4;
+
+-- 9. 为 d1 创建 DOUBLE 测点，与模板中的同名测点形成类型冲突
+create timeseries root.db.d1.s0 double ;
+create timeseries root.db.d1.s1 double ;
+create timeseries root.db.d1.s2 double ;
+create timeseries root.db.d1.s3 double ;
+create timeseries root.db.d1.s4 double ;
+create timeseries root.db.d1.s5 double ;
+create timeseries root.db.d1.s6 double ;
+create timeseries root.db.d1.s7 double ;
+create timeseries root.db.d1.s8 double ;
+create timeseries root.db.d1.s9 double ;
+create timeseries root.db.d1.s10 double ;
+
+-- 10. 写入 s1，保留 s0 为空
+insert into root.db.d1(time,s1) values(1751959383000,1);
+
+-- 11. 分别在两个时间点写入 s2
+insert into root.db.d1(time,s2) values(1751959384000,2222);
+insert into root.db.d1(time,s2) values(1751959385000,2);
+
+-- 12. 写入 d1.s3
+insert into root.db.d1(time,s3) values(1751959386000,3);
+
+-- 13. 写入 d1.s4
+insert into root.db.d1(time,s4) values(1751959387000,4);
+
+-- 14. 写入 d1.s5
+insert into root.db.d1(time,s5) values(1751959388000,5);
+
+-- 15. 写入 d1.s6
+insert into root.db.d1(time,s6) values(1751959389000,6);
+
+-- 16. 写入 d1.s7
+insert into root.db.d1(time,s7) values(1751959382000,7);
+
+-- 17. 写入 d1.s8
+insert into root.db.d1(time,s8) values(1751959381000,8);
+
+-- 18. 写入 d1.s9
+insert into root.db.d1(time,s9) values(1751959380000,9);
+
+-- 19. 写入 d1.s10
+insert into root.db.d1(time,s10) values(1751959373000,10);
+
+-- 20. 在 d3 写入第一条非对齐数据，c1 为 3.14
+insert into root.db.d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c3) values(1751959363000,'hi','lucy',121,231,true,now(),'string timeseries','text timeseries',2.34,'2025-07-08',X'd3',3.14,'c3:3,4,5,6,7,8,9,10');
+
+-- 21. 在 d3 写入第二条非对齐数据，c1 为 4.14
+insert into root.db.d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c3) values(1751959364000,'hello','lily',221,231,false,now()+1d,'string timeseries row 2','text timeseries row 2',5.34,'2025-07-08',X'd31234',4.14,'c3:3,4,5,6,7,8,9,10 row2');
+
+-- 22. 在 d4 写入小写 c2，后续在 d3 写入大写 C2 验证大小写
+insert into root.db.d4(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,c2,s10) aligned values(1751959383000,X'bcad',X'ABCD',110,220,true,now(),'d4 string timeseries row 1','d4 text timeseries',2.34,'2025-07-08',X'd4','s10 text 3,4,5,6,7,8,9,10');
+
+-- 23. 写入 d4 的第二条对齐数据
+insert into root.db.d4(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,c2,s10) aligned values(1751959382000,X'bcad0123',X'ABCD',110,220,false,now()-8d,'d4 string timeseries row 2','d4 text timeseries row 2',3.34,'2025-07-05',X'd4','s10 text 3,4,5,6,7,8,9,10 row 2');
+
+-- 24. 跨设备的同名测点类型不同，ALIGN BY DEVICE 预期报 701
+select * from root.db.** align by device ;
+<<sqlstate;
+
+-- 25. 切换到表模型
+set sql_dialect=table;
+
+-- 26. 重建表模型数据库 db
+drop database db;
+<<null;
+create database db;
+
+-- 27. 切换到数据库 db
+use db;
+
+-- 28. 与主用例一致，在列定义测试前将源数据落盘
+flush;
+
+-- 29. 预建 v1，显式将 FLOAT 源测点 c1 映射为 BLOB
+create or replace view v1(device_id string tag ,c1 blob from c1) as root.db.**;
+
+-- 30. 验证初始视图返回 5 行，c1 均为 NULL
+select device_id,c1 from v1 order by time,device_id;
+
+-- 31. 过滤 c1 的非空值，预期返回 0 行
+select * from v1 where c1 is not null;
+
+-- 32. 缺少列类型和来源，预期报 700
+create or replace view v1(device_id string tag ,c1,c2,c3 float field from c1) as root.db.**;
+<<sqlstate;
+
+-- 33. 将 FIELD 解析为未知类型，预期报 701
+create or replace view v1(device_id string tag ,c1 from c1,c2 field from c1,c3 float from c1,c4 float field from c1) as root.db.**;
+<<sqlstate;
+
+-- 34. 两次替换失败后，原视图仍返回 5 行
+select device_id,c1 from v1 order by time,device_id;
+
+-- 35. c1 仍无非空值
+select * from v1 where c1 is not null;
+
+-- 36. 确认 c1 仍为 BLOB FIELD FROM "c1"
+show create view v1;
+
+-- 37. 多列重复引用同一源测点 c1，预期报 701
+create or replace view v1(device_id string tag ,c1 from c1,c2 float field from c1,c3 float from c1,c4 float field from c1) as root.db.**;
+<<sqlstate;
+
+-- 38. 原视图保留原有的时间列、设备列和 5 行数据
+select * from v1 order by time,device_id;
+
+-- 39. c1 仍无非空值
+select * from v1 where c1 is not null;
+
+-- 40. 确认重复映射未改变视图定义
+show create view v1;
+
+-- 41. FROM 前缺少列名，预期报 700
+create or replace view v1(device_id string tag ,from c1) as root.db.**;
+<<sqlstate;
+
+-- 42. 语法错误后，原视图仍返回 5 行
+select device_id,c1 from v1 order by time,device_id;
+
+-- 43. c1 仍无非空值
+select * from v1 where c1 is not null;
+
+-- 44. 确认语法错误未改变视图定义
+show create view v1;
+
+-- 45. 将 c1 映射为 c1_not_same，由源测点推断 FLOAT 类型
+create or replace view v1(device_id string tag ,c1_not_same from c1) as root.db.**;
+
+-- 46. 查询并验证结果
+select * from v1 where c1 is not null;
+<<sqlstate;
+
+-- 47. 查询并验证结果
+select * from v1 where c1_not_same is not null;
+
+-- 48. 查询并验证结果
+select * from v1 where c1_not_same is not null or c1 is not null;
+<<sqlstate;
+
+-- 49. 查询并验证结果
+select device_id,c1_not_same from v1 order by time,device_id;
+
+-- 50. 查看视图 v1; 的定义
+show create view v1;
+
+-- 51. 创建或替换视图 v1
+create or replace view v1(device_id string tag ,c1_Not_Same from C1) as root.db.**;
+<<sqlstate;
+
+-- 52. 查询并验证结果
+select * from v1 where c1_not_same is not null;
+
+-- 53. 查询并验证结果
+select device_id,c1_not_same from v1 order by time,device_id;
+
+-- 54. 查看视图 v1; 的定义
+show create view v1;
+
+-- 55. 创建或替换视图 v1
+create or replace view v1(device_id string tag ,c1_Not_Same from c1) as root.db.**;
+
+-- 56. 查询并验证结果
+select * from v1 where c1_not_same is not null;
+select * from v1 where C1_not_same is not null;
+select * from v1 where c1_Not_Same is not null;
+
+-- 57. 查询并验证结果
+select device_id,c1_Not_Same from v1 order by time,device_id;
+
+-- 58. 查看视图 v1; 的定义
+show create view v1;
+
+-- 59. 创建或替换视图 v1
+create or replace view v1(device_id string tag ,c1_Not_Same blob,C2 blob field) as root.db.**;
+
+-- 60. 查询并验证结果
+select * from v1 where c1_not_same is not null;
+select * from v1 where C1_not_same is not null;
+select * from v1 where c1_Not_Same is not null;
+
+-- 61. 查询并验证结果
+select device_id,c1_Not_Same,c2 from v1 order by time,device_id;
+
+-- 62. 查看视图 v1; 的定义
+show create view v1;
+
+-- 63. 切换到tree模型方言
+set sql_dialect=tree;
+
+-- 64. 向 root.db.d3 写入测试数据
+insert into root.db.d3(time,C2) values(10000,X'abcd');
+
+-- 65. 切换到table模型方言
+set sql_dialect=table;
+
+-- 66. 切换到数据库 db;
+use db;
+
+-- 67. 查询并验证结果
+select * from v1 where C2 is not null;
+
+-- 68. 查询并验证结果
+select device_id,c1_Not_Same,c2 from v1 order by time,device_id;
+
+-- 69. 查看对象元数据
+show devices from v1;
+
+-- 70. 统计视图设备数量
+count devices from v1;
+
+-- 71. 执行SQL语句
+alter view v1 add column if not exists 'C2_相同测点' from C2;
+<<sqlstate;
+
+-- 72. 查询并验证结果
+select * from v1 where C2 is not null;
+
+-- 73. 查询并验证结果
+select device_id,c1_Not_Same,c2 from v1 order by time,device_id;
+
+-- 74. 执行SQL语句
+alter view v1 add column if not exists 'C2_相同测点' from C2_not_exist;
+<<sqlstate;
+
+-- 75. 查询并验证结果
+select * from v1 where C2 is not null;
+
+-- 76. 查询并验证结果
+select device_id,c1_Not_Same,c2 from v1 order by time,device_id;
+
+-- 77. 创建或替换视图 v1
+create or replace view v1(device_id string tag ,c1_Not_Same blob,C2 blob field from C2_NOT_EXIST) as root.db.**;
+
+-- 78. 查询并验证结果
+select * from v1 where C2 is not null;
+
+-- 79. 查询并验证结果
+select device_id,c1_Not_Same,c2 from v1 order by time,device_id;
+
+-- 80. 查看对象元数据
+show devices from v1;
+
+-- 81. 统计视图设备数量
+count devices from v1;
+
+-- 82. 查看视图 v1; 的定义
+show create view v1;
+
+-- 83. 创建或替换视图 v1
+create or replace view v1(device_id string tag ) as root.db.**;
+<<sqlstate;
+
+-- 84. 查询并验证结果
+select device_id,c1_Not_Same,c2 from v1 order by time,device_id;
+
+-- 85. 查看对象元数据
+show devices from v1;
+
+-- 86. 统计视图设备数量
+count devices from v1;
+
+-- 87. 查看视图 v1; 的定义
+show create view v1;
+
+-- 88. 切换到tree模型方言
+set sql_dialect=tree;
+
+-- 89. 创建数据库 root.test
+create database root.test;
+
+-- 90. 向 root.test.d1 写入测试数据
+insert into root.test.d1(time,c2) values(10000,'text');
+insert into root.test.d1(time,C2) values(20000,123);
+
+-- 91. 向 root.test.d2 写入测试数据
+insert into root.test.d2(time,c2) aligned values(50000,123);
+insert into root.test.d2(time,C2) aligned values(60000,'text');
+
+-- 92. 切换到table模型方言
+set sql_dialect=table;
+
+-- 93. 切换到数据库 db;
+use db;
+
+-- 94. 创建或替换视图 v1(device_id 并验证列定义
+create or replace view v1(device_id string tag ) as root.test.**;
+<<sqlstate;
+
+-- 95. 查询并验证结果
+select * from v1 order by time,device_id;
+
+-- 96. 查看对象元数据
+show devices from v1;
+
+-- 97. 统计视图设备数量
+count devices from v1;
+
+-- 98. 查看视图 v1; 的定义
+show create view v1;
+
+-- 99. 切换到tree模型方言
+set sql_dialect=tree;
+
+-- 100. 删除时序 root.test.d2.**
+delete timeseries root.test.d2.**;
+
+-- 101. 切换到table模型方言
+set sql_dialect=table;
+
+-- 102. 切换到数据库 db;
+use db;
+
+-- 103. 创建或替换视图 v1
+create or replace view v1(device_id string tag ) as root.test.**;
+<<sqlstate;
+
+-- 104. 查询并验证结果
+select device_id,c1_Not_Same,c2 from v1 order by time,device_id;
+
+-- 105. 查看对象元数据
+show devices from v1;
+
+-- 106. 统计视图设备数量
+count devices from v1;
+
+-- 107. 查看视图 v1
+show create view v1;
+
+-- 108. 切换到tree模型方言
+set sql_dialect=tree;
+
+-- 109. 删除树模型数据库 root.test
+drop database root.test;
+
+-- 110. 创建数据库 root.test
+create database root.test;
+
+-- 111. 向 root.test.d1 写入测试数据
+insert into root.test.d1(time,c2) values(10000,'text');
+
+-- 112. 向 root.test.d2 写入测试数据
+insert into root.test.d2(time,c2) aligned values(50000,123);
+
+-- 113. 切换到table模型方言
+set sql_dialect=table;
+
+-- 114. 切换到数据库 db;
+use db;
+
+-- 115. 创建视图v1
+create or replace view v1(device_id string tag,c2 field from c2 ) as root.test.**;
+<<sqlstate;
+
+-- 116. 查询并验证结果
+select device_id,c1_Not_Same,c2 from v1 order by time,device_id;
+
+-- 117. 查看对象元数据
+show devices from v1;
+
+-- 118. 统计视图设备数量
+count devices from v1;
+
+-- 119. 查看视图 v1
+show create view v1;
+
+-- 120. 清理环境
+set sql_dialect=table;
+<<null;
+drop database db;
+<<null;
+set sql_dialect=tree;
+<<null;
+drop database root.db;
+<<null;
+drop database root.test;
+<<null;
+drop schema template t1;
+<<null;
+drop schema template t2;
+<<null;

@@ -1,0 +1,77 @@
+connect root/TimechoDB@2021;
+
+// 树转表视图：字段定义与源列映射
+-- 1. 准备树模型样例数据。
+set sql_dialect=tree;
+drop database root.db;<<null;
+create database root.db;
+insert into root.db.风机组.风机号1(time,电压,current) aligned values(10000,99.09,88.07);
+insert into root.db.风机组.风机号2(time,电压,电流) values(20000,99.09,88.07);
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+-- 2. 创建多种字段映射定义，覆盖缺失字段、类型不匹配和 FROM 映射。
+CREATE OR REPLACE VIEW "风机表"
+  ("风机组" TAG,
+   "风机号" TAG,
+   "电压" DOUBLE FIELD,
+   "电流" DOUBLE FIELD
+  )
+with (ttl='INF')
+AS root.db.**;
+CREATE OR REPLACE VIEW "风机表2"
+  ("风机组" TAG,
+   "风机号" TAG,
+   "电压" DOUBLE FIELD,
+   "电流" DOUBLE FIELD,
+   "不存在" DOUBLE FIELD
+  )
+with (ttl='INF')
+AS root.db.**;
+CREATE OR REPLACE VIEW "风机表3"
+  ("风机组" TAG,
+   "风机号" TAG,
+   "电压" BLOB FIELD,
+   "电流" DOUBLE FIELD,
+   "不存在" DOUBLE FIELD
+  )
+with (ttl='INF')
+AS root.db.**;
+CREATE OR REPLACE VIEW "风机表4"
+  ("风机组" TAG,
+   "风机号" TAG,
+   "电流" DOUBLE FIELD
+  )
+with (ttl='INF')
+AS root.db.**;
+CREATE OR REPLACE VIEW "风机表5"
+  ("风机组" TAG,
+   "风机号" TAG,
+   "电压" DOUBLE FIELD,
+   "电流" DOUBLE FIELD from current
+  )
+with (ttl='INF')
+AS root.db.**;
+
+-- 3. 查询视图并检查各定义的设备展开结果。
+select * from "风机表" order by time,"风机组","风机号";
+select * from "风机表2" order by time,"风机组","风机号";
+select * from "风机表3" order by time,"风机组","风机号";
+select * from "风机表4" order by time,"风机组","风机号";
+select * from "风机表5" order by time,"风机组","风机号";
+show devices from "风机表";
+show devices from "风机表2";
+show devices from "风机表3";
+show devices from "风机表4";
+show devices from "风机表5";
+-- 4. 删除本场景创建的视图并清理表模型、树模型数据。
+drop view "风机表";
+drop view "风机表2";
+drop view "风机表3";
+drop view "风机表4";
+drop view "风机表5";
+show tables details;
+drop database db;
+set sql_dialect=tree;
+drop database root.db;

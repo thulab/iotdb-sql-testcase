@@ -1,0 +1,43 @@
+// 场景5：验证 root.db.** 映射到树侧单个设备路径时的行为。
+// tc tree not exist any db,create root.**,insert tree root.db.d1
+
+-- 0. 连接到指定用户会话。
+connect root/TimechoDB@2021;
+-- 1. 切换到树模型方言。
+set sql_dialect=tree;
+-- 2. 清理树模型下的测试数据库。
+drop database root.**;<<null;
+-- 3. 切换到表模型方言。
+set sql_dialect=table;
+-- 4. 清理表模型下的测试数据库。
+drop database db;<<null;
+-- 5. 创建表模型测试数据库。
+create database db;
+-- 6. 切换到目标数据库。
+use db;
+-- 7. 创建或替换前缀路径视图。
+create or replace view db.v1(device_id string tag) as root.db.**;
+-- 8. 查询前缀路径视图的数据。
+select * from v1;
+-- 9. 切换到树模型方言。
+set sql_dialect=tree;
+-- 10. 向树模型路径写入测试数据。
+insert into root.db.d1(time,s0) values(1000,1.1);
+-- 11. 切换到表模型方言。
+set sql_dialect=table;
+-- 12. 切换到目标数据库。
+use db;
+-- 13. 查询前缀路径视图的数据。
+select * from v1;
+-- 14. 检查视图定义。
+show create view v1;
+-- 15. 清理表模型下的测试数据库。
+drop database db;
+-- 16. 切换到树模型方言。
+set sql_dialect=tree;
+-- 17. 清除树路径上的 TTL 设置。
+unset ttl from root.db.d1;<<null;
+-- 18. 清除树路径上的 TTL 设置。
+unset ttl from root.db.d2;<<null;
+-- 19. 清理树模型下的测试数据库。
+drop database root.**;

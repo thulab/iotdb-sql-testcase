@@ -1,0 +1,257 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]14:create timeseries root.db.d1.region_num int32
+STRICT{
+PASS
+}
+
+-- [1]16:insert into root.db.d1(time,region_num) values(1000,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.61
+
+-- [1]18:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]23:create database db
+STRICT{
+PASS
+}
+
+-- [1]25:use db
+STRICT{
+PASS
+}
+
+-- [1]27:create or replace view v1(province string tag,region_num int32) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]29:create or replace view v2(province string tag,region_num int32) as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]31:select v1.province as v1_prov,v2.province as v2_prov,v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 using (time) order by v1_prov,v2_prov
+STRICT{
+v1_prov(STRING)      |v2_prov(STRING)      |v1_region(INT32)      |v2_region(INT32)      |
+--------------------------------------------------------------------------------------
+d1                   |d1                   |1                     |1                     |
+总数目：1
+}
+Elapsed Time: 0.0.9
+
+-- [1]33:select v1.province as v1_prov,v2.province as v2_prov,v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 using (time) order by v1_prov,v2_prov
+STRICT{
+v1_prov(STRING)      |v2_prov(STRING)      |v1_region(INT32)      |v2_region(INT32)      |
+--------------------------------------------------------------------------------------
+d1                   |d1                   |1                     |1                     |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]35:select v1.province as v1_prov,v2.province as v2_prov,v1.region_num as v1_region,v2.region_num as v2_region from v1 full outer join v2 using (time) order by v1_prov,v2_prov
+STRICT{
+v1_prov(STRING)      |v2_prov(STRING)      |v1_region(INT32)      |v2_region(INT32)      |
+--------------------------------------------------------------------------------------
+d1                   |d1                   |1                     |1                     |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]37:select v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 using (time,province) order by v1_region
+STRICT{
+v1_region(INT32)      |v2_region(INT32)      |
+--------------------------------------------
+1                     |1                     |
+总数目：1
+}
+Elapsed Time: 0.0.9
+
+-- [1]39:select v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 using (time,province) order by v2_region
+STRICT{
+v1_region(INT32)      |v2_region(INT32)      |
+--------------------------------------------
+1                     |1                     |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]41:select v1.region_num as v1_region,v2.region_num as v2_region from v1 full outer join v2 using (time,province) order by v1_region,v2_region
+STRICT{
+v1_region(INT32)      |v2_region(INT32)      |
+--------------------------------------------
+1                     |1                     |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]43:select v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 using (time,province,region_num)
+STRICT{
+SQLSTATE : 616: Column 'v1.region_num' cannot be resolved.
+}
+
+-- [1]45:select v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 using (province) order by v1_region
+STRICT{
+v1_region(INT32)      |v2_region(INT32)      |
+--------------------------------------------
+1                     |1                     |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]47:select v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 using (province) order by v2_region
+STRICT{
+v1_region(INT32)      |v2_region(INT32)      |
+--------------------------------------------
+1                     |1                     |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]49:select v1.region_num as v1_region,v2.region_num as v2_region from v1 full outer join v2 using (province) order by v1_region,v2_region
+STRICT{
+v1_region(INT32)      |v2_region(INT32)      |
+--------------------------------------------
+1                     |1                     |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]51:select v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 using (not_exist)
+STRICT{
+SQLSTATE : 701: Column 'not_exist' is missing from left side of join
+}
+
+-- [1]53:select v1.region_num as v1_region,v2.region_num as v2_region from v1 right outer join v2 on v1.time=1000
+STRICT{
+SQLSTATE : 701: Unsupported Join creteria [true] after predicate push down
+}
+
+-- [1]55:select v1.region_num as v1_region,v2.region_num as v2_region from v1 left outer join v2 on v1.time=1000
+STRICT{
+SQLSTATE : 701: Unsupported Join creteria [(1000 = "time")] after predicate push down
+}
+
+-- [1]57:select * from v1 full outer join v2 using(time) left outer join v1 using (time) left outer join v2 using (time) order by time desc
+STRICT{
+time(TIMESTAMP)      |province(STRING)      |region_num(INT32)      |province(STRING)      |region_num(INT32)      |province(STRING)      |region_num(INT32)      |province(STRING)      |region_num(INT32)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:01.0|d1                    |1                      |d1                    |1                      |d1                    |1                      |d1                    |1                      |
+00+08:00             |                      |                       |                      |                       |                      |                       |                      |                       |
+总数目：1
+}
+Elapsed Time: 0.0.12
+
+-- [1]59:select * from v1 left outer join v1 using(time) left outer join v1 using (time) left outer join v1 using (time) order by time
+STRICT{
+time(TIMESTAMP)      |province(STRING)      |region_num(INT32)      |province(STRING)      |region_num(INT32)      |province(STRING)      |region_num(INT32)      |province(STRING)      |region_num(INT32)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:01.0|d1                    |1                      |d1                    |1                      |d1                    |1                      |d1                    |1                      |
+00+08:00             |                      |                       |                      |                       |                      |                       |                      |                       |
+总数目：1
+}
+Elapsed Time: 0.0.12
+
+-- [1]61:select * from v1 left outer join v1 using(time) left outer join v1 using (time) left outer join v1 using (time)  order by time limit 2 offset 100
+STRICT{
+time(TIMESTAMP)      |province(STRING)      |region_num(INT32)      |province(STRING)      |region_num(INT32)      |province(STRING)      |region_num(INT32)      |province(STRING)      |region_num(INT32)      |
+总数目：0
+}
+Elapsed Time: 0.0.13
+
+-- [1]63:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]65:show create view v1
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:5 no viable alternative at input 'show create'
+}
+
+-- [1]67:drop view v1
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:10 mismatched input 'v1' expecting ROOT
+}
+
+-- [1]69:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]71:use db
+STRICT{
+PASS
+}
+
+-- [1]73:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"prov|
+                |ince" STRING TAG,"regi|
+                |on_num" INT32 FIELD) W|
+                |ITH (ttl='INF') AS roo|
+                |t."db".**              |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]75:drop view v1
+STRICT{
+PASS
+}
+
+-- [1]77:show create view v1
+STRICT{
+SQLSTATE : 550: Table 'db.v1' does not exist.
+}
+
+-- [1]79:select * from v1 full outer join v2 using(time) left outer join v1 using (time) left outer join v2 using (time) order by time desc
+STRICT{
+SQLSTATE : 550: Table 'db.v1' does not exist.
+}
+
+-- [1]81:show create view v2
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v2              |CREATE VIEW "v2" ("time|
+                |" TIMESTAMP TIME,"prov|
+                |ince" STRING TAG,"regi|
+                |on_num" INT32 FIELD) W|
+                |ITH (ttl='INF') AS roo|
+                |t."db".**              |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]83:drop view v2
+STRICT{
+PASS
+}
+
+-- [1]85:show create view v2
+STRICT{
+SQLSTATE : 550: Table 'db.v2' does not exist.
+}
+
+-- [1]92:set sql_dialect=tree
+STRICT{
+PASS
+}

@@ -1,0 +1,229 @@
+
+-- [1]5:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]7:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]8:insert into root.db.风机组.风机号1(time,电压,current) aligned values(10000,99.09,88.07)
+STRICT{
+0
+}
+Elapsed Time: 0.0.231
+
+-- [1]9:insert into root.db.风机组.风机号2(time,电压,电流) values(20000,99.09,88.07)
+STRICT{
+0
+}
+Elapsed Time: 0.0.20
+
+-- [1]10:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]12:create database db
+STRICT{
+PASS
+}
+
+-- [1]13:use db
+STRICT{
+PASS
+}
+
+-- [1]22:CREATE OR REPLACE VIEW "风机表"   ("风机组" TAG,    "风机号" TAG,    "电压" DOUBLE FIELD,    "电流" DOUBLE FIELD   ) with (ttl='INF') AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]31:CREATE OR REPLACE VIEW "风机表2"   ("风机组" TAG,    "风机号" TAG,    "电压" DOUBLE FIELD,    "电流" DOUBLE FIELD,    "不存在" DOUBLE FIELD   ) with (ttl='INF') AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]40:CREATE OR REPLACE VIEW "风机表3"   ("风机组" TAG,    "风机号" TAG,    "电压" BLOB FIELD,    "电流" DOUBLE FIELD,    "不存在" DOUBLE FIELD   ) with (ttl='INF') AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]47:CREATE OR REPLACE VIEW "风机表4"   ("风机组" TAG,    "风机号" TAG,    "电流" DOUBLE FIELD   ) with (ttl='INF') AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]55:CREATE OR REPLACE VIEW "风机表5"   ("风机组" TAG,    "风机号" TAG,    "电压" DOUBLE FIELD,    "电流" DOUBLE FIELD from current   ) with (ttl='INF') AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]58:select * from "风机表" order by time,"风机组","风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.11
+
+-- [1]59:select * from "风机表2" order by time,"风机组","风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |不存在(DOUBLE)      |
+--------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |null             |
+00+08:00             |                 |                 |                |                |                 |
+--------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |null             |
+00+08:00             |                 |                 |                |                |                 |
+总数目：2
+}
+Elapsed Time: 0.0.8
+
+-- [1]60:select * from "风机表3" order by time,"风机组","风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(BLOB)      |电流(DOUBLE)      |不存在(DOUBLE)      |
+------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |null          |null            |null             |
+00+08:00             |                 |                 |              |                |                 |
+------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |null          |88.07           |null             |
+00+08:00             |                 |                 |              |                |                 |
+总数目：2
+}
+Elapsed Time: 0.0.6
+
+-- [1]61:select * from "风机表4" order by time,"风机组","风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电流(DOUBLE)      |
+-----------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |null            |
+00+08:00             |                 |                 |                |
+-----------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |88.07           |
+00+08:00             |                 |                 |                |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]62:select * from "风机表5" order by time,"风机组","风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]63:show devices from "风机表"
+STRICT{
+风机组(STRING)      |风机号(STRING)      |
+----------------------------------
+风机组              |风机号2             |
+----------------------------------
+风机组              |风机号1             |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]64:show devices from "风机表2"
+STRICT{
+风机组(STRING)      |风机号(STRING)      |
+----------------------------------
+风机组              |风机号2             |
+----------------------------------
+风机组              |风机号1             |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]65:show devices from "风机表3"
+STRICT{
+风机组(STRING)      |风机号(STRING)      |
+----------------------------------
+风机组              |风机号2             |
+----------------------------------
+风机组              |风机号1             |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]66:show devices from "风机表4"
+STRICT{
+风机组(STRING)      |风机号(STRING)      |
+----------------------------------
+风机组              |风机号2             |
+----------------------------------
+风机组              |风机号1             |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]67:show devices from "风机表5"
+STRICT{
+风机组(STRING)      |风机号(STRING)      |
+----------------------------------
+风机组              |风机号2             |
+----------------------------------
+风机组              |风机号1             |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]69:drop view "风机表"
+STRICT{
+PASS
+}
+
+-- [1]70:drop view "风机表2"
+STRICT{
+PASS
+}
+
+-- [1]71:drop view "风机表3"
+STRICT{
+PASS
+}
+
+-- [1]72:drop view "风机表4"
+STRICT{
+PASS
+}
+
+-- [1]73:drop view "风机表5"
+STRICT{
+PASS
+}
+
+-- [1]74:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]75:drop database db
+STRICT{
+PASS
+}
+
+-- [1]76:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]77:drop database root.db
+STRICT{
+PASS
+}

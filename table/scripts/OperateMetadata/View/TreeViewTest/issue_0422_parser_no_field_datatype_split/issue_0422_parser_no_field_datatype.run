@@ -1,0 +1,27 @@
+connect root/TimechoDB@2021;
+//tc issue 0422
+-- 0. 切换到树模型方言，清理可能残留的测试对象
+set sql_dialect=tree;
+drop database root.db;<<NULL;
+drop dtabase root.**;<<NULL;
+drop device template t1;<<NULL;
+drop device template t2;<<NULL;
+unset ttl to root.db.**;<<NULL;
+unset ttl to root.**;<<NULL;
+unset ttl to root.db;<<NULL;
+-- 1. 向树模型数据源写入视图测试数据
+insert into root.db.d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c3) values(1751959363000,'hi','lucy',121,231,true,now(),'string timeseries','text timeseries',2.34,'2025-07-08',X'd3',3.14,'c3:3,4,5,6,7,8,9,10');
+-- 2. 切换到表模型方言并准备视图所在的数据库
+set sql_dialect=table;
+drop database db;<<NULL;
+create database db;
+use db;
+-- 3. 验证省略 field 数据类型时解析器返回错误
+create or replace view v1(device_id string tag,c1 field from c1)as root.db.**;<<sqlstate;
+-- 4. 确认创建失败后视图不存在
+select * from v1;<<sqlstate;
+-- 5. 清理表模型数据库
+drop database db;
+-- 6. 切回树模型方言并清理测试数据
+set sql_dialect=tree;
+drop database root.db;

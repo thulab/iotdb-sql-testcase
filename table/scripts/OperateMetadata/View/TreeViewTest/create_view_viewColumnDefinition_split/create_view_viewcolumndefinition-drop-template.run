@@ -1,0 +1,264 @@
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+set sql_dialect=table;
+<<null;
+drop database db;
+<<null;
+set sql_dialect=tree;
+<<null;
+drop database root.db;
+<<null;
+drop schema template t1;
+<<null;
+drop schema template t2;
+<<null;
+
+-- 1. 创建数据库 root.db
+create database root.db;
+
+-- 2. 创建对齐时序 root.db.d2
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 3. 向 root.db.d2 写入测试数据
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(1751959383000,0,1,2,3,4,5,6,7,8,9,10);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(1751872983000,1102,31,42,53,46,57,68,79,80,91,1111.11);
+
+-- 4. 创建对齐时序 root.db.对齐d3
+create aligned timeseries root.db.对齐d3(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 5. 向 root.db.对齐d3 写入测试数据
+insert into root.db.对齐d3(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(1751959383001,0,1,2,3,4,5,6,7,8,9,10);
+
+-- 6. 创建设备模板 t1(
+CREATE DEVICE TEMPLATE t1(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+
+-- 7. 创建设备模板 t2
+CREATE DEVICE TEMPLATE t2 aligned(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+
+-- 8. 挂载设备模板 
+-- 8.1 将设备模板 t1 绑定到 root.db.d3
+set device template t1 to root.db.d3;
+-- 8.2 将设备模板 t2 绑定到 root.db.d4
+set device template t2 to root.db.d4;
+
+-- 9.创建时序
+create timeseries root.db.d1.s0 double ;
+create timeseries root.db.d1.s1 double ;
+create timeseries root.db.d1.s2 double ;
+create timeseries root.db.d1.s3 double ;
+create timeseries root.db.d1.s4 double ;
+create timeseries root.db.d1.s5 double ;
+create timeseries root.db.d1.s6 double ;
+create timeseries root.db.d1.s7 double ;
+create timeseries root.db.d1.s8 double ;
+create timeseries root.db.d1.s9 double ;
+create timeseries root.db.d1.s10 double ;
+
+-- 10. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s1) values(1751959383002,1);
+insert into root.db.d1(time,s2) values(1751872983002,2222);
+insert into root.db.d1(time,s2) values(1751959383003,2);
+
+-- 11. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 12. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s3) values(1751959383004,3);
+
+-- 13. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 14. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s4) values(1751959383005,4);
+
+-- 15. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 16. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s5) values(1751959383006,5);
+
+-- 17. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 18. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s6) values(1751959383007,6);
+
+-- 19. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 20. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s7) values(1751959383008,7);
+
+-- 21. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 22. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s8) values(1751959383009,8);
+
+-- 23. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 24. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s9) values(1751959383010,9);
+
+-- 25. 等待 100; 毫秒以确保数据状态稳定
+sleep 100;
+
+-- 26. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s10) values(1751959383011,10);
+
+-- 27. 向 root.db.d3 写入测试数据
+insert into root.db.d3(time,c0,c1,c2,c3) values(1751959383011,0,1,X'd3','3,4,5,6,7,8,9,10');
+insert into root.db.d3(time,c0,c1,c2,c3) values(1751872983012,0,1,X'd3','d3 before ttl time');
+
+-- 29. 向 root.db.d4 写入测试数据
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(1751959383012,110,2,X'd4','3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(1751872983013,110,2,X'd4','d4 before ttl time');
+
+-- 30. 查询并验证结果
+select count(s0),count(c1) from root.db.**;
+
+-- 31. 查询并验证结果
+select count(*) from root.db.** align by device;
+
+-- 32. 查询并验证结果
+select count_time(*) from root.db.** align by device;
+
+-- 33. 切换到table模型方言，新建数据库
+set sql_dialect=table;
+drop database db;
+<<null;
+create database db;
+
+-- 34. 切换到数据库 db;
+use db;
+
+-- 35. 创建有效基准视图 v1，映射当前树模型源数据
+create or replace view v1(device_id string tag,s10 double field) as root.db.**;
+
+-- 36. 切换到tree模型方言
+set sql_dialect=tree;
+
+-- 37. 解除设备模板：
+-- 37.1 deactivate 设备模板 t1
+deactivate device template t1 from root.db.d3;
+-- 37.2 deactivate 设备模板 t2
+deactivate device template t2 from root.db.d4;
+
+-- 38. 卸载设备模板
+-- 38.1 从 root.db.d3 解绑设备模板 t1
+unset device template t1 from root.db.d3;
+-- 38.2 从 root.db.d4 解绑设备模板 t2
+unset device template t2 from root.db.d4;
+
+--39. 删除设备模板
+-- 39.1 删除device template t1
+drop device template t1;
+-- 39.2 删除device template t2
+drop device template t2;
+
+-- 40. 向 root.db.d3 写入测试数据
+insert into root.db.d3(time,c0,c1,s10,c3) values(1751959363000,0,1,X'd3','3,4,5,6,7,8,9,10');
+insert into root.db.d3(time,c0,c1,s10,c3) values(1751959383000,0,1,X'd3','d3 before ttl time');
+
+-- 41. 向 root.db.d4 写入测试数据
+insert into root.db.d4(time,c0,c1,c2,s10) aligned values(1751959383000,110,2,X'd4','3,4,5,6,7,8,9,10');
+insert into root.db.d4(time,c0,c1,c2,s10) aligned values(1751959384000,110,2,X'd4','d4 before ttl time');
+
+-- 42. 切换到table模型方言
+set sql_dialect=table;
+
+-- 43. 切换到数据库 db;
+use db;
+
+-- 44. 查询并验证结果
+select count(*) as tag from v1 where device_id='对齐d3';
+select count(*) as tag from v1 where device_id like '%d1%';
+select count(*) as count from v1;
+select device_id,count(*) as count from v1 group by device_id order by device_id;
+select device_id,count(*) as count from v1 group by device_id having count(*)>1 order by device_id;
+
+-- 45. 查看对象元数据
+show devices from v1;
+
+-- 46. 统计视图设备数量
+count devices from v1;
+
+-- 47. 查询并验证结果
+select * from v1 order by time;
+
+-- 48. 创建或替换视图 v1(device_id 并验证列定义
+create or replace view v1(device_id string tag ,s10  double field) as root.db.**;
+
+-- 49. 查询并验证结果
+select * from v1 order by time;
+
+-- 50. 切换到tree模型方言
+set sql_dialect=tree;
+
+-- 51. 清理数据库 root.db
+drop database root.db;
+
+-- 52. 切换到table模型方言
+set sql_dialect=table;
+
+-- 53. 切换到数据库 db;
+use db;
+
+-- 54. 查询并验证结果
+select count(*) as tag from v1 where device_id='对齐d3';
+select count(*) as tag from v1 where device_id like '%d1%';
+select count(*) as count from v1 ;
+select device_id,count(*) as count from v1 group by device_id order by device_id;
+select device_id,count(*) as count from v1 group by device_id having count(*)>1 order by device_id;
+
+-- 55. 查看对象元数据
+show devices from v1;
+
+-- 56. 统计视图设备数量
+count devices from v1;
+
+-- 57. 查询并验证结果
+select * from v1 order by time;
+
+-- 58. 删除源库后再次替换视图，核对主脚本行为
+create or replace view v1(device_id string tag ,s10  double field) as root.db.**;
+
+-- 59. 查询并验证结果
+select * from v1 order by time;
+
+-- 60. 删除view v1
+drop view v1;
+
+-- 61. 查看视图 v1;
+show create view v1;
+<<sqlstate;
+
+-- 62. 查询并验证结果
+select * from v1 order by time;<<sqlstate;
+
+
+-- 63. 清理环境
+set sql_dialect=table;
+<<null;
+drop database db;
+<<null;
+set sql_dialect=tree;
+<<null;
+drop database root.db;
+<<null;
+drop schema template t1;
+<<null;
+drop schema template t2;
+<<null;

@@ -1,0 +1,71 @@
+connect root/TimechoDB@2021;
+-- 0. 切换到树模型方言，准备视图源数据
+set sql_dialect=tree;
+-- 1. 删除已有 vehicle 数据库，清理命令无结果
+drop database root.vehicle;<<null;
+-- 2. 删除已有树模型数据库，清理命令无结果
+drop database root.**;<<null;
+-- 3. 创建重庆设备的非对齐 current 时间序列，并设置压缩、标签和属性
+create timeseries root.vehicle.重庆.current string COMPRESSOR=LZ4 tags(string=chongqing, description='this is current of chongqing') attributes(speed=9988, color=green);
+-- 4. 向非对齐时间序列写入一条 current 数据
+insert into root.vehicle.重庆(time,current) values(4000,'string row 1');
+-- 5. 创建重庆设备的对齐时间序列，包含 current 和 money 两列
+create aligned timeseries root.vehicle.chongqing(current string,money double);
+-- 6. 向对齐时间序列写入两条记录
+insert into root.vehicle.chongqing(time,current,money) values(1000,'aligned current row 1',1000.99),(2000,'aligned current row 2',1900.09);
+-- 7. 查询非对齐时间序列的 current 值
+select current from root.vehicle.重庆 order by time;
+-- 8. 查询对齐时间序列的 current 值
+select current from root.vehicle.chongqing order by time;
+-- 9. 查看 vehicle 路径下的设备
+show devices root.vehicle.**;
+-- 10. 切换到表模型方言，开始验证树视图
+set sql_dialect=table;
+-- 11. 删除已有表模型数据库 db，清理命令无结果
+drop database db;<<null;
+-- 12. 创建表模型数据库 db
+create database db;
+-- 13. 将当前数据库切换为 db
+use db;
+-- 14. 创建树视图 v1，显式定义 device_id 标签列并限制映射范围
+create or replace view v1(device_id string tag) restrict as root.vehicle.**;
+-- 15. 查询 v1 中的所有数据并按时间排序
+select * from v1 order by time;
+-- 16. 查看 v1 的列定义
+desc v1;
+-- 17. 查看 v1 的创建语句
+show create view v1;
+-- 18. 重建 v1，不显式定义视图列并限制映射范围
+create or replace view v1() restrict as root.vehicle.**;
+-- 19. 查询未显式定义列的 v1 并按时间排序
+select * from v1 order by time;
+-- 20. 查看重建后 v1 的列定义
+desc v1;
+-- 21. 查看重建后 v1 的创建语句
+show create view v1;
+-- 22. 向 v1 添加 device_id 标签列
+alter view v1 add column device_id string tag;
+-- 23. 查看添加标签列后的 v1 列定义
+desc v1;
+-- 24. 查看添加标签列后的 v1 创建语句
+show create view v1;
+-- 25. 查询添加标签列后的视图数据并按时间排序
+select * from v1 order by time;
+-- 26. 向 v1 添加 money 字段列
+alter view v1 add column money double field;
+-- 27. 向 v1 添加 current 字段列
+alter view v1 add column current string field;
+-- 28. 查询添加字段列后的视图数据并按时间排序
+select * from v1 order by time;
+-- 29. 删除树视图 v1
+drop view v1;
+-- 30. 查看 db 中剩余的表对象
+show tables;
+-- 31. 删除表模型数据库 db
+drop database db;
+-- 32. 切回树模型方言以清理源数据
+set sql_dialect=tree;
+-- 33. 删除 vehicle 源数据库，清理命令无结果
+drop database root.vehicle;<<null;
+
+

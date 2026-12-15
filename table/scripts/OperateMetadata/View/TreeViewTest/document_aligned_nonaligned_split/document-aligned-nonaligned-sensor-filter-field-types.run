@@ -1,0 +1,110 @@
+connect root/TimechoDB@2021;
+set sql_dialect=tree;
+create database root.db;
+insert into root.db.DCS_PIT_02105A(time,value) values(1000,1.2);
+insert into root.db.DCS_PIT_02105B(time,value) values(1000,2.2);
+insert into root.db.DCS_PIT_02105C(time,value) values(2000,3.2);
+insert into root.db.DCS_XI_02716A(time, value) aligned values(2000,99.2);
+insert into root.db.DCS_XI_02716A(time, value) values(3000,99.2);
+select value from root.** align by device;
+set sql_dialect=table;
+drop database viewdb;<<null;
+create database viewdb;
+use viewdb;
+CREATE VIEW viewdb.machine
+  (
+   sensor_id STRING TAG,
+   value DOUBLE FIELD
+   ) 
+AS root.db.**;
+select * from machine order by time,value;
+select value from machine order by time,value;
+select count(*) from machine where sensor_id like 'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A' and time=2000;
+select * from machine where sensor_id like 'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A' and time=2000;
+select * from machine where (sensor_id like  'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A') and time=2000;
+select * from machine where sensor_id like 'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A' or time=2000 order by time,sensor_id,value;
+select count(value) from machine where sensor_id like 'DCS_XI%A' or sensor_id like '%DCS_PIT_02105%A' or time=2000;
+drop database viewdb;
+set sql_dialect=tree;
+drop database root.db;
+create database root.db;
+insert into root.db.DCS_PIT_02105A(time,value) values(1000,1.2);
+insert into root.db.DCS_PIT_02105B(time,value) values(1000,true);
+insert into root.db.DCS_PIT_02105C(time,value) values(2000,X'abcd');
+insert into root.db.DCS_XI_02716A(time, value) aligned values(2000,64);
+insert into root.db.DCS_XI_02716B(time, value) values(3000,"hello");
+show timeseries root.db.**;
+set sql_dialect=table;
+drop database viewdb;<<null;
+create database viewdb;
+use viewdb;
+CREATE VIEW viewdb.machine_bool
+  (
+   sensor_id STRING TAG,
+   value boolean FIELD
+   )
+AS root.db.**;
+CREATE VIEW viewdb.machine_blob
+  (
+   sensor_id STRING TAG,
+   value blob FIELD
+   )
+AS root.db.**;
+CREATE VIEW viewdb.machine_double
+  (
+   sensor_id STRING TAG,
+   value double FIELD
+   )
+AS root.db.**;
+CREATE VIEW viewdb.machine_text
+  (
+   sensor_id STRING TAG,
+   value text FIELD
+   )
+AS root.db.**;
+CREATE VIEW viewdb.machine_int64
+  (
+   sensor_id STRING TAG,
+   value int64 FIELD
+   )
+AS root.db.**;
+select * from machine_bool order by time,sensor_id;
+select * from machine_blob order by time,sensor_id;
+select * from machine_double order by time,sensor_id;
+select count(*) from machine_int64;
+select * from machine_bool inner join machine_blob using(time) inner join machine_double using(time) inner join machine_text using(time) inner join machine_int64 using (time) order by time,machine_bool.sensor_id,machine_blob.value;
+CREATE or replace VIEW viewdb.DCS_PIT_02105A
+  (
+   value double FIELD
+   )
+AS root.db.DCS_PIT_02105A.**;
+CREATE or replace VIEW viewdb.DCS_PIT_02105B
+  (
+   value boolean FIELD
+   )
+AS root.db.DCS_PIT_02105B.**;
+CREATE or replace VIEW viewdb.DCS_PIT_02105C
+  (
+   value blob FIELD
+   )
+AS root.db.DCS_PIT_02105C.**;
+CREATE or replace VIEW viewdb.DCS_XI_02716A
+  (
+   value int64 FIELD
+   )
+AS root.db.DCS_XI_02716A.**;
+CREATE or replace VIEW viewdb.DCS_XI_02716B
+  (
+   value text FIELD
+   )
+AS root.db.DCS_XI_02716B.**;
+select * from viewdb.DCS_PIT_02105A;
+select * from viewdb.DCS_PIT_02105B;
+select count(*) from viewdb.DCS_PIT_02105C;
+select * from viewdb.DCS_XI_02716B;
+select * from machine_bool inner join machine_blob using(time) inner join machine_double using(time) inner join machine_text using(time) inner join machine_int64 using (time) inner join DCS_PIT_02105A using(time) inner join DCS_PIT_02105B using(time) inner join DCS_PIT_02105C using(time) inner join DCS_XI_02716A using (time) inner join DCS_XI_02716B using (time);
+set sql_dialect=tree;
+set sql_dialect=table;
+drop database viewdb;
+set sql_dialect=tree;
+drop database root.db;

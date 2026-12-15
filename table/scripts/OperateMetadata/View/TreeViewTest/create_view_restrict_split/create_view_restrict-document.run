@@ -1,0 +1,94 @@
+connect root/TimechoDB@2021;
+// document 场景：视图元数据与 JOIN 行为。
+// 场景说明：验证普通和 restrict 视图的定义、设备元数据、设备数量及不同 USING 列组合下的 JOIN 行为。
+// 执行顺序：步骤1：创建树模型源数据；步骤2：创建普通和 restrict 视图；步骤3：检查查询、视图定义和设备元数据；步骤4：在树模型清理源数据后复查视图 JOIN；步骤5：清理表模型数据库。
+//tc document
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库
+drop database root.car;<<null;
+-- 2. 清理数据库
+drop database root.vehicle;<<null;
+-- 3. 创建数据库
+create database root.car;
+-- 4. 创建数据库
+create database root.vehicle;
+-- 5. 写入测试数据
+insert into root.vehicle.重庆(time,current)values(10000,X'abcd');
+-- 6. 写入测试数据
+insert into root.vehicle.重庆.九龙坡(time,current)values(20000,X'abcd');
+-- 7. 写入测试数据
+insert into root.vehicle.重庆.九龙坡.西厂(time,current)values(30000,X'abcd');
+-- 8. 切换到表模型方言
+set sql_dialect=table;
+-- 9. 清理数据库
+drop database db;<<null;
+-- 10. 创建数据库
+create database db;
+-- 11. 选择当前数据库
+use db;
+-- 12. 创建或替换视图
+create or replace view v1(city string tag,region string tag) as root.vehicle.**;
+-- 13. 创建或替换视图
+create or replace view v2(city string tag,region string tag) restrict as root.vehicle.**;
+-- 14. 查询视图或源数据
+select * from v1 order by time;
+-- 15. 查询视图或源数据
+select * from v2 order by time;
+-- 16. 检查视图或设备信息
+show create view v1;
+-- 17. 检查视图或设备信息
+show create view v2;
+-- 18. 检查视图或设备信息
+show devices from v1;
+-- 19. 检查视图或设备信息
+show devices from v2;
+-- 20. 统计视图设备数量
+count devices from v1;
+-- 21. 统计视图设备数量
+count devices from v2;
+-- 22. 查询视图或源数据
+select * from v1 inner join v2 using (time) order by time;
+-- 23. 查询视图或源数据
+select * from v1 inner join v2 using (time,city) order by time;
+-- 24. 查询视图或源数据
+select * from v1 inner join v2 using (time,city,region) order by time;
+-- 25. 切换到树模型方言
+set sql_dialect=tree;
+-- 26. 清理数据库
+drop database root.car;
+-- 27. 清理数据库
+drop database root.vehicle;
+-- 28. 清理指定路径的 TTL 设置
+unset ttl from root.db.d1;<<null;
+-- 29. 清理指定路径的 TTL 设置
+unset ttl from root.db.d2;<<null;
+-- 30. 清理指定路径的 TTL 设置
+unset ttl from root.db.d3;<<null;
+-- 31. 清理指定路径的 TTL 设置
+unset ttl from root.db.d4;<<null;
+-- 32. 清理指定路径的 TTL 设置
+unset ttl from root.db.对齐d3;<<null;
+-- 33. 清理指定路径的 TTL 设置
+unset ttl from root.db;<<null;
+-- 34. 清理指定路径的 TTL 设置
+unset ttl from root.test;<<null;
+-- 35. 清理指定路径的 TTL 设置
+unset ttl from root.db.**;<<null;
+-- 36. 清理指定路径的 TTL 设置
+unset ttl from root.test.**;<<null;
+-- 37. 清理指定路径的 TTL 设置
+unset ttl from root.test.d2;<<null;
+-- 38. 切换到表模型方言
+set sql_dialect=table;
+-- 39. 选择当前数据库
+use db;
+-- 40. 查询视图或源数据
+select * from v1 inner join v2 using (time) order by time;
+-- 41. 查询视图或源数据
+select * from v1 inner join v2 using (time,city) order by time;
+-- 42. 查询视图或源数据
+select * from v1 inner join v2 using (time,city,region) order by time;
+-- 43. 清理数据库
+drop database db;
+

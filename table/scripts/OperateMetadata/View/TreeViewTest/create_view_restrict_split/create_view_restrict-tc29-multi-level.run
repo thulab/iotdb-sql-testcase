@@ -1,0 +1,114 @@
+connect root/TimechoDB@2021;
+// tc29 多层级树路径与视图列映射。
+// 场景说明：验证普通和对齐时序的多层级路径映射到视图列时，restrict 与不同列定义的查询行为。
+// 执行顺序：步骤1：清理并创建树模型源数据；步骤2：写入并查询多层级数据；步骤3：创建不同列定义及 restrict 属性的视图；步骤4：检查视图详情和查询结果；步骤5：清理视图和树模型数据。
+//tc29 multi level
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库
+drop database root.vehicle;<<null;
+-- 2. 创建数据库
+create database root.vehicle;
+-- 3. 创建树模型时序
+create timeseries root.vehicle.重庆.region1.地铁.region2.沙坪坝.region3.s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red);
+-- 4. 创建树模型时序
+create timeseries root.vehicle.北京.region4.学区.region5.通州.region6.s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red);
+-- 5. 创建树模型时序
+create aligned timeseries root.vehicle.上海.region7.闵行.region8.东方明珠.region9(s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red));
+-- 6. 写入测试数据
+insert into root.vehicle.重庆.region1.地铁.region2.沙坪坝.region3(time,s01) values(1000,11);
+-- 7. 写入测试数据
+insert into root.vehicle.重庆.region1.地铁.region2.沙坪坝.region3(time,s01) values(2000,null);
+-- 8. 写入测试数据
+insert into root.vehicle.重庆.region1.地铁.region2.沙坪坝.region3(time,s01) values(3000,33);
+-- 9. 写入测试数据
+insert into root.vehicle.北京.region4.学区.region5.通州.region6(time,s01) values(3000,22);
+-- 10. 写入测试数据
+insert into root.vehicle.北京.region4.学区.region5.通州.region6(time,s01) values(4000,null);
+-- 11. 写入测试数据
+insert into root.vehicle.北京.region4.学区.region5.通州.region6(time,s01) values(10000,10);
+-- 12. 写入测试数据
+insert into root.vehicle.上海.region7.闵行.region8.东方明珠.region9(time,s01) values(5000,55);
+-- 13. 写入测试数据
+insert into root.vehicle.上海.region7.闵行.region8.东方明珠.region9(time,s01) values(6000,null);
+-- 14. 写入测试数据
+insert into root.vehicle.上海.region7.闵行.region8.东方明珠.region9(time,s01) values(7000,77);
+-- 15. 查询视图或源数据
+select * from root.vehicle.** align by device ;
+-- 16. 切换到表模型方言
+set sql_dialect=table;
+-- 17. 创建数据库
+create database db;
+-- 18. 选择当前数据库
+use db;
+-- 19. 创建或替换视图
+create or replace view v1(city string tag,region string tag,subway string tag,"区" string tag,another_region string tag) restrict as root.vehicle.**;
+-- 20. 创建或替换视图
+create or replace view v2(city string tag,region string tag,subway string tag,"区" string tag,another_region string tag) as root.vehicle.**;
+-- 21. 创建或替换视图
+create or replace view v3(city string tag,region string tag,subway string tag,"区" string tag) restrict as root.vehicle.**;
+-- 22. 创建或替换视图
+create or replace view v4(city string tag,region string tag,subway string tag,"区" string tag)  as root.vehicle.**;
+-- 23. 创建或替换视图
+create or replace view v5(city string tag,region string tag,subway string tag)  as root.vehicle.**;
+-- 24. 创建或替换视图
+create or replace view v6(city string tag,region string tag)  as root.vehicle.**;
+-- 25. 创建或替换视图
+create or replace view v7(city string tag)  as root.vehicle.**;
+-- 26. 创建或替换视图
+create or replace view v8(device_id string tag)  as root.vehicle.**;
+-- 27. 创建或替换视图
+create view v9 (device_id string field) as root.vehicle.**;
+-- 28. 创建或替换视图
+create view v10 () as root.vehicle.**;
+-- 29. 检查表和视图元数据
+show tables details;
+
+-- 30. 查询视图或源数据
+select * from v1  order by time;
+-- 31. 查询视图或源数据
+select * from v2  order by time;
+-- 32. 查询视图或源数据
+select * from v3  order by time;
+-- 33. 查询视图或源数据
+select * from v4  order by time;
+-- 34. 查询视图或源数据
+select * from v5  order by time;
+-- 35. 查询视图或源数据
+select * from v6  order by time;
+-- 36. 查询视图或源数据
+select * from v7  order by time;
+-- 37. 查询视图或源数据
+select * from v8  order by time;
+-- 38. 查询视图或源数据
+select * from v9  order by time;
+-- 39. 查询视图或源数据
+select * from v10  order by time;
+-- 40. 查询视图或源数据
+select * from v1; 
+-- 41. 查询视图或源数据
+select * from v2; 
+-- 42. 查询视图或源数据
+select * from v3; 
+-- 43. 查询视图或源数据
+select * from v4; 
+-- 44. 查询视图或源数据
+select * from v5; 
+-- 45. 查询视图或源数据
+select * from v6; 
+-- 46. 查询视图或源数据
+select * from v7; 
+-- 47. 查询视图或源数据
+select * from v8; 
+-- 48. 查询视图或源数据
+select * from v9; 
+-- 49. 查询视图或源数据
+select * from v10;
+-- 50. 清理数据库
+drop database db;
+-- 51. 检查表和视图元数据
+show tables;<<sqlstate;
+-- 52. 切换到树模型方言
+set sql_dialect=tree;
+-- 53. 清理数据库
+drop database root.vehicle;

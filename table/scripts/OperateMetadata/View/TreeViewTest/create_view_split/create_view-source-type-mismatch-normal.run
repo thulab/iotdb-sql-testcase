@@ -1,0 +1,99 @@
+connect root/TimechoDB@2021;
+// normal ts some data types inconsistent
+// 场景说明：验证普通非对齐源时序的类型定义与视图自动推断字段不一致时的查询行为。
+// 执行顺序：步骤1：重建普通树时序并写入数据；步骤2：创建自动推断视图；步骤3：查询视图；步骤4：删除源时序；步骤5：重建不同类型源数据并比较查询结果。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.d1.s01
+create timeseries root.db.d1.s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red);
+-- 4. 创建时序 root.db.d1.s02
+create timeseries root.db.d1.s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue);
+-- 5. 创建时序 root.db.d1.s03
+create timeseries root.db.d1.s03 boolean;
+-- 6. 创建时序 root.db.d1.s04
+create timeseries root.db.d1.s04 float;
+-- 7. 创建时序 root.db.d1.s05
+create timeseries root.db.d1.s05 double;
+-- 8. 创建时序 root.db.d1.s06
+create timeseries root.db.d1.s06 text;
+-- 9. 创建时序 root.db.d1.s07
+create timeseries root.db.d1.s07 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10);
+-- 10. 创建时序 root.db.d1.s08
+create timeseries root.db.d1.s08 date;
+-- 11. 创建时序 root.db.d1.s09
+create timeseries root.db.d1.s09 timestamp;
+-- 12. 创建时序 root.db.d1.s10
+create timeseries root.db.d1.s10 string;
+-- 13. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,88,99,true,7.67,9.97,"text timeseries",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'string timeseries');
+-- 14. 查询 root.db.d1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1;
+-- 15. 切换到表模型方言
+set sql_dialect=table;
+-- 16. 清理数据库 db
+drop database db;<<NULL;
+-- 17. 创建数据库 db
+create database db;
+-- 18. 切换到数据库 db
+use db;
+-- 19. 创建或替换视图 v1
+create or replace view v1(device_id string tag) as root.db.**;
+-- 20. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1;
+-- 21. 切换到树模型方言
+set sql_dialect=tree;
+-- 22. 删除时序 root.db.**
+delete timeseries root.db.**;
+-- 23. 查看时序 root.db.**
+show timeseries root.db.**;
+-- 24. 查看设备 root.db.**
+show devices root.db.**;
+-- 25. 切换到树模型方言
+set sql_dialect=tree;
+
+-- 26. 创建时序 root.db.d1.s01
+create timeseries root.db.d1.s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red);
+-- 27. 创建时序 root.db.d1.s02
+create timeseries root.db.d1.s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue);
+-- 28. 创建时序 root.db.d1.s03
+create timeseries root.db.d1.s03 boolean;
+-- 29. 创建时序 root.db.d1.s04
+create timeseries root.db.d1.s04 float;
+-- 30. 创建时序 root.db.d1.s05
+create timeseries root.db.d1.s05 double;
+-- 31. 创建时序 root.db.d1.s06
+create timeseries root.db.d1.s06 text;
+-- 32. 创建时序 root.db.d1.s10
+create timeseries root.db.d1.s10 blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10);
+-- 33. 创建时序 root.db.d1.s09
+create timeseries root.db.d1.s09 date;
+-- 34. 创建时序 root.db.d1.s08
+create timeseries root.db.d1.s08 timestamp;
+-- 35. 创建时序 root.db.d1.s07
+create timeseries root.db.d1.s07 string;
+
+-- 36. 向 root.db.d1 写入测试数据
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s10,s09,s08,s07) values(1000,88,99,true,7.67,9.97,"text timeseries",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'string timeseries');
+-- 37. 查询 root.db.d1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from root.db.d1;
+-- 38. 切换到表模型方言
+set sql_dialect=table;
+-- 39. 切换到数据库 db
+use db;
+-- 40. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1;
+-- 41. 刷新缓冲数据
+flush;
+-- 42. 查询 v1 并验证结果
+select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1;
+-- 43. 清理数据库 db
+drop database db;
+-- 44. 切换到树模型方言
+set sql_dialect=tree;
+-- 45. 清理数据库 root.db
+drop database root.db;
+

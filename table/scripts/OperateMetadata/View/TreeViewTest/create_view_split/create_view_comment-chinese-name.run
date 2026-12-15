@@ -1,0 +1,193 @@
+connect root/TimechoDB@2021;
+// 中文视图名称、注释与 restrict 行为。
+// 场景说明：验证中文视图名称、视图注释和 restrict 属性的创建、元数据及查询行为。
+// 执行顺序：步骤1：清理并初始化 root.vehicle/root.car 树数据；步骤2：创建并验证中文视图、注释与 restrict；步骤3：验证切换源路径、对象类型冲突及不存在路径；步骤4：补充源时序后复查视图；步骤5：清理表模型和树模型数据库。
+
+-- 0. 切换到tree模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 清理数据库 root.vehicle
+drop database root.vehicle;<<NULL;
+-- 3. 清理数据库 root.car
+drop database root.car;<<NULL;
+-- 4. 清理数据库 root.null
+drop database root.null;<<NULL;
+-- 5. 创建数据库 root.vehicle
+create database root.vehicle;
+-- 6. 创建数据库 root.car
+create database root.car;
+-- 7. 创建数据库 root.null
+create database root.null;
+-- 8. 创建时序 root.vehicle.重庆.九龙坡.西厂.current
+create timeseries root.vehicle.重庆.九龙坡.西厂.current INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red);
+-- 9. 创建时序 root.car.city.重庆.current
+create timeseries root.car.city.重庆.current INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red);
+-- 10. 创建时序 root.vehicle.重庆.current
+create timeseries root.vehicle.重庆.current string COMPRESSOR=LZ4 tags(string=chongqing, description='this is current of chongqing') attributes(speed=9988, color=green);
+-- 11. 向 root.vehicle.重庆.九龙坡.西厂 写入测试数据
+insert into root.vehicle.重庆.九龙坡.西厂(time,current) values(2000,2000);
+-- 12. 向 root.car.city.重庆 写入测试数据
+insert into root.car.city.重庆(time,current) values(22000,22222);
+-- 13. 查询 root.vehicle.重庆.九龙坡.西厂 并验证结果
+select current from root.vehicle.重庆.九龙坡.西厂;
+-- 14. 查询 root.car.city.重庆 并验证结果
+select current from root.car.city.重庆;
+-- 15. 查看设备 root.vehicle.**
+show devices root.vehicle.**;
+-- 16. 切换到table模型方言
+set sql_dialect=table;
+-- 17. 清理数据库 db
+drop database db;<<NULL;
+-- 18. 创建数据库 db
+create database db;
+-- 19. 切换到数据库 db
+use db;
+-- 20. 创建或替换视图 "中文"
+create or replace view "中文"(device_id string tag comment '设备ID')  comment 'restrict view name 中文' restrict as root.vehicle.**;
+-- 21. 创建或替换视图 "中文_no_restrict"
+create or replace view "中文_no_restrict"(device_id string tag comment 'no restrict') as root.vehicle.**;
+-- 22. 创建或替换视图 "中文_no_restrict2"
+create or replace view "中文_no_restrict2"(device_id string tag ) comment 'view' as root.vehicle.**;
+-- 23. 查看表和视图列表/详情
+show tables details;
+-- 24. 查看对象 "中文" 的字段描述
+desc "中文";
+-- 25. 查看对象 "中文_no_restrict" 的字段描述
+desc "中文_no_restrict";
+-- 26. 查看对象 "中文_no_restrict2" 的字段描述
+desc "中文_no_restrict2";
+-- 27. 查看视图 "中文" 的定义
+show create view  "中文";
+-- 28. 查询 "中文" 并验证结果
+select device_id from "中文";
+-- 29. 查询 "中文_no_restrict" 并验证结果
+select device_id from "中文_no_restrict";
+-- 30. 查询 "中文_no_restrict2" 并验证结果
+select device_id from "中文_no_restrict2";
+-- 31. 查询 "中文" 并验证结果
+select * from "中文";
+-- 32. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict";
+-- 33. 查询 "中文_no_restrict2" 并验证结果
+select * from "中文_no_restrict2" where device_id='中文_no_restrict';
+-- 34. 创建或替换视图 "中文"
+create or replace view "中文"(device_id string tag) restrict as root.car.city.**;
+-- 35. 创建或替换视图 "中文_no_restrict"
+create or replace view "中文_no_restrict"(device_id string tag) as root.car.city.**;
+-- 36. 查看表和视图列表/详情
+show tables details;
+-- 37. 查看对象 "中文" 的字段描述
+desc "中文";
+-- 38. 查看对象 "中文_no_restrict" 的字段描述
+desc "中文_no_restrict";
+
+-- 39. 查询 "中文" 并验证结果
+select device_id from "中文";
+-- 40. 查询 "中文_no_restrict" 并验证结果
+select device_id from "中文_no_restrict";
+-- 41. 查询 "中文" 并验证结果
+select * from "中文";
+-- 42. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict";
+-- 43. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict" where device_id='中文_no_restrict';
+-- 44. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict" where device_id='重庆';
+-- 45. 删除表 "中文"
+drop table "中文";<<SQLSTATE;
+-- 46. 删除视图 "中文"
+drop view "中文";
+-- 47. 删除视图 "中文_no_restrict"
+drop view "中文_no_restrict";
+-- 48. 删除表 t1
+drop table t1;<<NULL;
+-- 49. 创建表 t1
+create table t1(device_id string tag,col string field);
+-- 50. 查看表 t1 的定义
+show create table t1;
+-- 51. 查看视图 t1 的定义
+show create view t1;<<SQLSTATE;
+-- 52. 查看 t1 的创建定义
+show create t1;<<SQLSTATE;
+-- 53. 创建或替换视图 "中文"
+create or replace view "中文"(device_id string tag) restrict as root.car.city.non_exist1.**;
+-- 54. 创建或替换视图 "中文_no_restrict"
+create or replace view "中文_no_restrict"(device_id string tag) as root.car.city.non_exist2.**;
+-- 55. 查看表和视图列表/详情
+show tables details;
+-- 56. 查看对象 "中文" 的字段描述
+desc "中文";
+-- 57. 查看对象 "中文_no_restrict" 的字段描述
+desc "中文_no_restrict";
+-- 58. 查看视图 "中文" 的定义
+show create view "中文";
+-- 59. 查看表 "中文" 的定义
+show create table "中文";
+-- 60. 查看 "中文" 的创建定义
+show create "中文";<<SQLSTATE;
+-- 61. 查询 "中文" 并验证结果
+select device_id from "中文";
+-- 62. 查询 "中文_no_restrict" 并验证结果
+select device_id from "中文_no_restrict";
+-- 63. 查询 "中文" 并验证结果
+select * from "中文";
+-- 64. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict";
+-- 65. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict" where device_id='中文_no_restrict';
+-- 66. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict" where device_id='重庆';
+-- 67. 切换到tree模型方言
+set sql_dialect=tree;
+-- 68. 创建时序 root.vehicle.重庆.九龙坡.current
+create timeseries root.vehicle.重庆.九龙坡.current INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red);
+-- 清理已存在的 root.vehicle.重庆.current 时序后再以 INT32 重建
+-- 69. 删除时序 root.vehicle.重庆.current
+delete timeseries root.vehicle.重庆.current;<<NULL;
+-- 70. 创建时序 root.vehicle.重庆.current
+create timeseries root.vehicle.重庆.current INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red);
+-- 71. 向 root.vehicle.重庆.九龙坡 写入测试数据
+insert into root.vehicle.重庆.九龙坡(time,current) values(40000,444);
+-- 72. 向 root.vehicle.重庆 写入测试数据
+insert into root.vehicle.重庆(time,current) values(80000,888);
+-- 73. 切换到table模型方言
+set sql_dialect=table;
+-- 74. 切换到数据库 db
+use db;
+-- 75. 创建或替换视图 "中文"
+create or replace view "中文"(city string tag,region string tag) restrict as root.vehicle.**;
+-- 76. 创建或替换视图 "中文_no_restrict"
+create or replace view "中文_no_restrict"(city string tag,region string tag) as root.vehicle.**;
+-- 77. 查看表和视图列表/详情
+show tables details;
+-- 78. 查看对象 "中文" 的字段描述
+desc "中文";
+-- 79. 查看对象 "中文_no_restrict" 的字段描述
+desc "中文_no_restrict";
+
+-- 80. 查询 "中文" 并验证结果
+select city,region from "中文" order by time;
+-- 81. 查询 "中文_no_restrict" 并验证结果
+select city ,region from "中文_no_restrict" order by time;
+-- 82. 查询 "中文" 并验证结果
+select * from "中文";
+-- 83. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict" order by time;
+-- 84. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict" where city='中文_no_restrict' order by time;
+-- 85. 查询 "中文_no_restrict" 并验证结果
+select * from "中文_no_restrict" where city='重庆' order by time;
+-- 86. 查询 "中文" 并验证结果
+select * from "中文" where city='重庆' order by time;
+-- 87. 清理数据库 db
+drop database db;
+-- 88. 切换到tree模型方言
+set sql_dialect=tree;
+-- 结束清理：删除本用例创建的数据库
+-- 89. 清理数据库 root.vehicle
+drop database root.vehicle;<<NULL;
+-- 90. 清理数据库 root.car
+drop database root.car;<<NULL;
+-- 91. 清理数据库 root.null
+drop database root.null;<<NULL;

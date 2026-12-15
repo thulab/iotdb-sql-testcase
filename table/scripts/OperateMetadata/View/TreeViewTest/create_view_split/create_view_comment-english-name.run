@@ -1,0 +1,73 @@
+connect root/TimechoDB@2021;
+// 英文视图名称、注释与 restrict 行为。
+// 场景说明：验证英文视图名称和注释的创建、元数据展示及查询错误处理。
+// 执行顺序：步骤1：准备树模型数据；步骤2：验证缺少数据库和不存在源路径时的错误；步骤3：创建英文注释视图；步骤4：查看定义并查询；步骤5：清理 db、root.vehicle、root.car 和 root.null。
+
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 清理数据库 root.vehicle
+drop database root.vehicle;<<NULL;
+-- 3. 清理数据库 root.car
+drop database root.car;<<NULL;
+-- 4. 清理数据库 root.null
+drop database root.null;<<NULL;
+-- 5. 创建数据库 root.vehicle
+create database root.vehicle;
+-- 6. 创建数据库 root.car
+create database root.car;
+-- 7. 创建数据库 root.null
+create database root.null;
+-- 8. 创建时序 root.vehicle.重庆.九龙坡.西厂.current
+create timeseries root.vehicle.重庆.九龙坡.西厂.current INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=chongqing, description='this is current of xichang') attributes(speed=100, color=red);
+-- 9. 创建时序 root.vehicle.重庆.九龙坡.current
+create timeseries root.vehicle.重庆.九龙坡.current INT64 ENCODING=RLE COMPRESSOR=LZ4 tags(restrict=chongqing, description='this is current of jiulongpo') attributes(speed=999, color=blue);
+-- 10. 创建时序 root.vehicle.重庆.current
+create timeseries root.vehicle.重庆.current string  COMPRESSOR=LZ4 tags(string=chongqing, description='this is current of chongqing') attributes(speed=9988, color=green);
+-- 11. 向 root.car 写入测试数据
+insert into root.car(time,current)values(1000,"car row 1");
+-- 12. 向 root.vehicle.重庆.九龙坡.西厂 写入测试数据
+insert into root.vehicle.重庆.九龙坡.西厂(time,current) values(2000,2000);
+-- 13. 向 root.vehicle.重庆.九龙坡 写入测试数据
+insert into root.vehicle.重庆.九龙坡(time,current) values(3000,3000);
+-- 14. 向 root.vehicle.重庆 写入测试数据
+insert into root.vehicle.重庆(time,current) values(4000,'string row 1');
+-- 15. 查询 root.car 并验证结果
+select current from root.car;
+-- 16. 查询 root.vehicle.重庆.九龙坡.西厂 并验证结果
+select current from root.vehicle.重庆.九龙坡.西厂;
+-- 17. 查询 root.vehicle.重庆.九龙坡 并验证结果
+select current from root.vehicle.重庆.九龙坡;
+-- 18. 查询 root.vehicle.重庆 并验证结果
+select current from root.vehicle.重庆;
+-- 19. 切换到表模型方言
+set sql_dialect=table;
+-- 20. 清理数据库 db
+drop database db;<<NULL;
+-- 21. 创建数据库 db
+create database db;
+-- 22. 切换到数据库 db
+use db;
+-- 23. 创建或替换视图 v1
+create or replace view v1(device_id string tag comment 'this is view v1 s device_id') comment 'restrict  view v1' restrict as root.**;<<SQLSTATE;
+-- 24. 查看视图 v1 的定义
+show create view v1;<<SQLSTATE;
+-- 25. 查询 v1 并验证结果
+select * from v1;<<SQLSTATE;
+-- 26. 创建或替换视图 v1
+create or replace view v1(device_id string tag comment 'this is view v1 s device_id') comment 'restrict  view v1' restrict as root.db.**;
+-- 27. 查看视图 v1 的定义
+show create view v1;
+-- 28. 查询 v1 并验证结果
+select * from v1;
+-- 29. 清理数据库 db
+drop database db;
+-- 30. 切换到树模型方言
+set sql_dialect=tree;
+-- 31. 清理数据库 root.vehicle
+drop database root.vehicle;<<NULL;
+-- 32. 清理数据库 root.car
+drop database root.car;<<NULL;
+-- 33. 清理数据库 root.null
+drop database root.null;<<NULL;

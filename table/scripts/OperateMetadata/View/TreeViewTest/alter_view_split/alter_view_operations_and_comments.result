@@ -1,0 +1,807 @@
+
+-- [1]5:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]7:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]8:insert into root.db.风机组.风机号1(time,电压,current) aligned values(10000,99.09,88.07)
+STRICT{
+0
+}
+Elapsed Time: 0.0.234
+
+-- [1]9:insert into root.db.风机组.风机号2(time,电压,电流) values(20000,99.09,88.07)
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]10:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]12:create database db
+STRICT{
+PASS
+}
+
+-- [1]13:use db
+STRICT{
+PASS
+}
+
+-- [1]21:CREATE OR REPLACE VIEW "风机表"   ("风机组" TAG,    "风机号" TAG,    "电压" DOUBLE FIELD,    "电流" DOUBLE FIELD   ) with (ttl='INF') AS root.db.**
+STRICT{
+PASS
+}
+
+-- [1]22:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表                     |INF                  |USING               |null                 |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.9
+
+-- [1]23:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.12
+
+-- [1]26:ALTER VIEW IF EXISTS "风机表" RENAME TO "风机表"
+STRICT{
+SQLSTATE : 701: The table's old name shall not be equal to the new one.
+}
+
+-- [1]26:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]28:ALTER VIEW IF EXISTS "风机表" RENAME TO "风机表_new"
+STRICT{
+0
+}
+Elapsed Time: 0.0.25
+
+-- [1]28:select * from "风机表" order by time
+STRICT{
+SQLSTATE : 550: Table 'db.风机表' does not exist.
+}
+
+-- [1]29:select * from "风机表_new" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]30:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表_new              |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]31:show create view "风机表_new"
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+风机表_new         |CREATE VIEW "风机表_new" (|
+                |"time" TIMESTAMP TIME,|
+                |"风机组" STRING TAG,"风机号"|
+                | STRING TAG,"电压" DOUBL|
+                |E FIELD,"电流" DOUBLE FI|
+                |ELD) WITH (ttl='INF') |
+                |AS root."db".**        |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]32:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表_new                 |INF                  |USING               |null                 |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]34:ALTER VIEW "风机表_new" RENAME TO "风机表"
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]34:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.8
+
+-- [1]35:select * from "风机表_new" order by time
+STRICT{
+SQLSTATE : 550: Table 'db.风机表_new' does not exist.
+}
+
+-- [1]36:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表                     |INF                  |USING               |null                 |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]37:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表                  |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]38:show create view "风机表"
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+风机表             |CREATE VIEW "风机表" ("tim|
+                |e" TIMESTAMP TIME,"风机组|
+                |" STRING TAG,"风机号" STR|
+                |ING TAG,"电压" DOUBLE FI|
+                |ELD,"电流" DOUBLE FIELD)|
+                | WITH (ttl='INF') AS r|
+                |oot."db".**            |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]41:ALTER VIEW IF EXISTS viewName ADD COLUMN IF NOT EXISTS tag_add tag
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]41:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表                  |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]43:ALTER VIEW IF EXISTS "风机表" ADD COLUMN IF NOT EXISTS "风机组" TAG
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]44:ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" TAG
+STRICT{
+SQLSTATE : 552: Column '风机组' already exists or its source measurement is already mapped
+}
+
+-- [1]44:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.8
+
+-- [1]46:ALTER VIEW IF EXISTS "风机表" ADD COLUMN IF NOT EXISTS "风机组" string
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]47:ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" string
+STRICT{
+SQLSTATE : 552: Column '风机组' already exists or its source measurement is already mapped
+}
+
+-- [1]48:ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" string tag
+STRICT{
+SQLSTATE : 552: Column '风机组' already exists or its source measurement is already mapped
+}
+
+-- [1]49:ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" time tag
+STRICT{
+SQLSTATE : 701: Unknown type: time
+}
+
+-- [1]50:ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组" time
+STRICT{
+SQLSTATE : 701: Adding TIME column is not supported.
+}
+
+-- [1]50:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.11
+
+-- [1]52:ALTER VIEW IF EXISTS "风机表" ADD COLUMN IF NOT EXISTS "风机组"
+STRICT{
+SQLSTATE : 701: Tree view ADD COLUMN does not support writable view source-column syntax.
+}
+
+-- [1]52:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.16
+
+-- [1]54:ALTER VIEW IF EXISTS "风机表" ADD COLUMN "风机组"
+STRICT{
+SQLSTATE : 701: Tree view ADD COLUMN does not support writable view source-column syntax.
+}
+
+-- [1]55:ALTER VIEW IF EXISTS "风机表" ADD COLUMN if exists "风机组"
+STRICT{
+SQLSTATE : 700: line 1:42: mismatched input 'exists'. Expecting: 'AS', 'COMMENT', <EOF>
+}
+
+-- [1]55:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.9
+
+-- [1]56:show create view "风机表"
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+风机表             |CREATE VIEW "风机表" ("tim|
+                |e" TIMESTAMP TIME,"风机组|
+                |" STRING TAG,"风机号" STR|
+                |ING TAG,"电压" DOUBLE FI|
+                |ELD,"电流" DOUBLE FIELD)|
+                | WITH (ttl='INF') AS r|
+                |oot."db".**            |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]58:ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists "风机组" field
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]59:ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists "风机组" double field
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]60:ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists "电流" DOUBLE FIELD
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]61:ALTER VIEW IF EXISTS "风机表" ADD COLUMN "电流" DOUBLE FIELD
+STRICT{
+SQLSTATE : 552: Column '电流' already exists or its source measurement is already mapped
+}
+
+-- [1]61:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.10
+
+-- [1]63:ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists "电流" DOUBLE FIELD from current
+STRICT{
+0
+}
+Elapsed Time: 0.0.33
+
+-- [1]63:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |
+00+08:00             |                 |                 |                |                |
+---------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |
+00+08:00             |                 |                 |                |                |
+总数目：2
+}
+Elapsed Time: 0.0.10
+
+-- [1]64:show create view "风机表"
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+风机表             |CREATE VIEW "风机表" ("tim|
+                |e" TIMESTAMP TIME,"风机组|
+                |" STRING TAG,"风机号" STR|
+                |ING TAG,"电压" DOUBLE FI|
+                |ELD,"电流" DOUBLE FIELD)|
+                | WITH (ttl='INF') AS r|
+                |oot."db".**            |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]66:ALTER VIEW IF EXISTS "风机表" ADD COLUMN if not exists current field
+STRICT{
+0
+}
+Elapsed Time: 0.0.71
+
+-- [1]66:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |current(DOUBLE)      |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |88.07                |
+00+08:00             |                 |                 |                |                |                     |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |null                 |
+00+08:00             |                 |                 |                |                |                     |
+总数目：2
+}
+Elapsed Time: 0.0.10
+
+-- [1]67:show create view "风机表"
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+风机表             |CREATE VIEW "风机表" ("tim|
+                |e" TIMESTAMP TIME,"风机组|
+                |" STRING TAG,"风机号" STR|
+                |ING TAG,"电压" DOUBLE FI|
+                |ELD,"电流" DOUBLE FIELD,|
+                |"current" DOUBLE FIELD|
+                |) WITH (ttl='INF') AS |
+                |root."db".**           |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]69:ALTER VIEW IF EXISTS "风机表" ADD COLUMN  current double field from current
+STRICT{
+SQLSTATE : 552: Column 'current' already exists or its source measurement is already mapped
+}
+
+-- [1]70:ALTER VIEW IF EXISTS "风机表" drop column if  EXISTS not_exist
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]71:ALTER VIEW IF EXISTS "风机表" drop column if  EXISTS current
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]72:ALTER VIEW IF EXISTS "风机表" drop column if  EXISTS current
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]73:ALTER VIEW IF EXISTS "风机表" drop column  current
+STRICT{
+SQLSTATE : 616: Column current in table 'db.风机表' does not exist.
+}
+
+-- [1]74:ALTER VIEW IF EXISTS "风机表" ADD COLUMN current double field from current
+STRICT{
+0
+}
+Elapsed Time: 0.0.21
+
+-- [1]74:select * from "风机表" order by time
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |current(DOUBLE)      |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |88.07                |
+00+08:00             |                 |                 |                |                |                     |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |null                 |
+00+08:00             |                 |                 |                |                |                     |
+总数目：2
+}
+Elapsed Time: 0.0.9
+
+-- [1]75:show create view "风机表"
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+风机表             |CREATE VIEW "风机表" ("tim|
+                |e" TIMESTAMP TIME,"风机组|
+                |" STRING TAG,"风机号" STR|
+                |ING TAG,"电压" DOUBLE FI|
+                |ELD,"电流" DOUBLE FIELD,|
+                |"current" DOUBLE FIELD|
+                | FROM "current") WITH |
+                |(ttl='INF') AS root."d|
+                |b".**                  |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]77:comment on view "风机表" is '风机表'
+STRICT{
+PASS
+}
+
+-- [1]78:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表                  |INF                |USING             |风机表                |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]79:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表                     |INF                  |USING               |风机表                  |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]80:comment on view "风机表" is ''
+STRICT{
+PASS
+}
+
+-- [1]81:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表                  |INF                |USING             |                   |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]82:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表                     |INF                  |USING               |                     |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]83:select * from "风机表" order by time,"风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |current(DOUBLE)      |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |88.07                |
+00+08:00             |                 |                 |                |                |                     |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |null                 |
+00+08:00             |                 |                 |                |                |                     |
+总数目：2
+}
+Elapsed Time: 0.0.8
+
+-- [1]85:COMMENT ON COLUMN "风机表"."风机组" IS 'tag风机组'
+STRICT{
+PASS
+}
+
+-- [1]85:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表                  |INF                |USING             |                   |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]86:show create view "风机表"
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+风机表             |CREATE VIEW "风机表" ("tim|
+                |e" TIMESTAMP TIME,"风机组|
+                |" STRING TAG COMMENT '|
+                |tag风机组',"风机号" STRING T|
+                |AG,"电压" DOUBLE FIELD,"|
+                |电流" DOUBLE FIELD,"curr|
+                |ent" DOUBLE FIELD FROM|
+                | "current") COMMENT ''|
+                | WITH (ttl='INF') AS r|
+                |oot."db".**            |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]87:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表                     |INF                  |USING               |                     |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]88:select * from "风机表" order by time,"风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |current(DOUBLE)      |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |88.07                |
+00+08:00             |                 |                 |                |                |                     |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |null                 |
+00+08:00             |                 |                 |                |                |                     |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]89:comment on view "风机表" is '风机表'
+STRICT{
+PASS
+}
+
+-- [1]90:comment on view "风机表" is '风机表 agagin comment'
+STRICT{
+PASS
+}
+
+-- [1]91:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表                  |INF                |USING             |风机表 agagin comment |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]92:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表                     |INF                  |USING               |风机表 agagin comment   |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]93:select * from "风机表" order by time,"风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |current(DOUBLE)      |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |88.07                |
+00+08:00             |                 |                 |                |                |                     |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |null                 |
+00+08:00             |                 |                 |                |                |                     |
+总数目：2
+}
+Elapsed Time: 0.0.17
+
+-- [1]94:comment on view "风机表" is ''
+STRICT{
+PASS
+}
+
+-- [1]95:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表                  |INF                |USING             |                   |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]96:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表                     |INF                  |USING               |                     |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]97:comment on view "风机表" is null
+STRICT{
+PASS
+}
+
+-- [1]98:select * from "风机表" order by time,"风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |current(DOUBLE)      |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |88.07                |
+00+08:00             |                 |                 |                |                |                     |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |null                 |
+00+08:00             |                 |                 |                |                |                     |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]100:COMMENT ON COLUMN "风机表"."风机组" IS ''
+STRICT{
+PASS
+}
+
+-- [1]100:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表                  |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]101:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表                     |INF                  |USING               |null                 |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]103:COMMENT ON COLUMN "风机表"."风机组" IS null
+STRICT{
+PASS
+}
+
+-- [1]103:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+风机表                  |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]104:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+------------------------------------------------------------------------------------------------------------------------------------
+db                    |风机表                     |INF                  |USING               |null                 |VIEW FROM TREE          |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]105:select * from "风机表" order by time,"风机号"
+STRICT{
+time(TIMESTAMP)      |风机组(STRING)      |风机号(STRING)      |电压(DOUBLE)      |电流(DOUBLE)      |current(DOUBLE)      |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:10.0|风机组              |风机号1             |99.09           |null            |88.07                |
+00+08:00             |                 |                 |                |                |                     |
+------------------------------------------------------------------------------------------------------------
+1970-01-01T08:00:20.0|风机组              |风机号2             |99.09           |88.07           |null                 |
+00+08:00             |                 |                 |                |                |                     |
+总数目：2
+}
+Elapsed Time: 0.0.10
+
+-- [1]107:drop view if exists  "风机表1"
+STRICT{
+PASS
+}
+
+-- [1]108:drop view if exists "风机表"
+STRICT{
+PASS
+}
+
+-- [1]109:drop view if exists  "风机表"
+STRICT{
+PASS
+}
+
+-- [1]110:drop view "风机表"
+STRICT{
+SQLSTATE : 550: Table 'db.风机表' does not exist
+}
+
+-- [1]111:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]112:select database,table_name,"ttl(ms)",status,comment,table_type from information_schema.tables where database='db' order by table_name
+STRICT{
+database(STRING)      |table_name(STRING)      |ttl(ms)(STRING)      |status(STRING)      |comment(STRING)      |table_type(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.11
+
+-- [1]113:select * from "风机表" order by time,"风机组","风机号"
+STRICT{
+SQLSTATE : 550: Table 'db.风机表' does not exist.
+}
+
+-- [1]115:drop database db
+STRICT{
+PASS
+}
+
+-- [1]116:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]117:drop database root.db
+STRICT{
+PASS
+}

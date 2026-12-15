@@ -1,0 +1,338 @@
+connect root/TimechoDB@2021;
+//tc 中文
+
+-- 0. 切换到树模型方言，准备创建树模型源时序和设备模板。
+set sql_dialect=tree;
+
+-- 1. 清理树模型源数据库 root.db；对象不存在时按 NULL 结果标记处理。
+drop database root.db;<<null;
+
+-- 2. 清理 root 下可能残留的数据库；对象不存在时按 NULL 结果标记处理。
+drop database root.**;<<null;
+
+-- 3. 清理旧设备模板 t1，避免模板定义残留。
+drop schema template t1;<<null;
+
+-- 4. 清理旧设备模板 t2，避免模板定义残留。
+drop schema template t2;<<null;
+
+-- 5. 清除 root.db.d1 的旧 TTL 设置，避免历史规则影响源数据。
+unset ttl from root.db.d1;<<null;
+
+-- 6. 清除 root.db.d2 的旧 TTL 设置，避免历史规则影响源数据。
+unset ttl from root.db.d2;<<null;
+
+-- 7. 创建树模型源数据库 root.db。
+create database root.db;
+
+-- 8. 创建对齐设备 d2 及 s0 至 s10 字段，用于验证视图读取对齐时序。
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+
+-- 9. 向对齐设备 d2 写入 s0 至 s10 当前值，供视图查询。
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),0,1,2,3,4,5,6,7,8,9,10);
+
+-- 10. 向对齐设备 d2 写入历史时间点数据，后续用于 TTL 行为对比。
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now()-1d,1102,31,42,53,46,57,68,79,80,91,1111.11);
+
+-- 11. 定义非对齐设备模板 t1，包含 FLOAT、BLOB、TEXT 字段。
+CREATE DEVICE TEMPLATE t1(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+
+-- 12. 定义对齐设备模板 t2，包含 FLOAT、BLOB、TEXT 字段。
+CREATE DEVICE TEMPLATE t2 aligned(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+
+
+-- 13. 将非对齐模板 t1 绑定到设备 d3，准备模板时序数据。
+set device template t1 to root.db.d3;
+
+-- 14. 将对齐模板 t2 绑定到设备 d4，准备模板时序数据。
+set device template t2 to root.db.d4;
+
+-- 15. 创建普通设备 d1 的 s0 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s0 double ;
+
+-- 16. 创建普通设备 d1 的 s1 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s1 double ;
+
+-- 17. 创建普通设备 d1 的 s2 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s2 double ;
+
+-- 18. 创建普通设备 d1 的 s3 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s3 double ;
+
+-- 19. 创建普通设备 d1 的 s4 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s4 double ;
+
+-- 20. 创建普通设备 d1 的 s5 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s5 double ;
+
+-- 21. 创建普通设备 d1 的 s6 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s6 double ;
+
+-- 22. 创建普通设备 d1 的 s7 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s7 double ;
+
+-- 23. 创建普通设备 d1 的 s8 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s8 double ;
+
+-- 24. 创建普通设备 d1 的 s9 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s9 double ;
+
+-- 25. 创建普通设备 d1 的 s10 字段，供视图列映射和查询验证。
+create timeseries root.db.d1.s10 double ;
+
+-- 26. 向普通设备写入 s1 当前值，作为视图查询数据。
+insert into root.db.d1(time,s1) values(now(),1);
+
+-- 27. 向普通设备写入 s2 的历史时间点数据，验证视图的时间范围和排序。
+insert into root.db.d1(time,s2) values(now()-1d,2222);
+
+-- 28. 向普通设备写入 s2 当前值，作为视图查询数据。
+insert into root.db.d1(time,s2) values(now(),2);
+
+-- 29. 等待相邻测试数据点写入，确保源时序包含连续时间点。
+sleep 100;
+
+-- 30. 向普通设备写入 s3 当前值，作为视图查询数据。
+insert into root.db.d1(time,s3) values(now(),3);
+
+-- 31. 等待相邻测试数据点写入，确保源时序包含连续时间点。
+sleep 100;
+
+-- 32. 向普通设备写入 s4 当前值，作为视图查询数据。
+insert into root.db.d1(time,s4) values(now(),4);
+
+-- 33. 等待相邻测试数据点写入，确保源时序包含连续时间点。
+sleep 100;
+
+-- 34. 向普通设备写入 s5 当前值，作为视图查询数据。
+insert into root.db.d1(time,s5) values(now(),5);
+
+-- 35. 等待相邻测试数据点写入，确保源时序包含连续时间点。
+sleep 100;
+
+-- 36. 向普通设备写入 s6 当前值，作为视图查询数据。
+insert into root.db.d1(time,s6) values(now(),6);
+
+-- 37. 等待相邻测试数据点写入，确保源时序包含连续时间点。
+sleep 100;
+
+-- 38. 向普通设备写入 s7 当前值，作为视图查询数据。
+insert into root.db.d1(time,s7) values(now(),7);
+
+-- 39. 等待相邻测试数据点写入，确保源时序包含连续时间点。
+sleep 100;
+
+-- 40. 向普通设备写入 s8 当前值，作为视图查询数据。
+insert into root.db.d1(time,s8) values(now(),8);
+
+-- 41. 等待相邻测试数据点写入，确保源时序包含连续时间点。
+sleep 100;
+
+-- 42. 向普通设备写入 s9 当前值，作为视图查询数据。
+insert into root.db.d1(time,s9) values(now(),9);
+
+-- 43. 等待相邻测试数据点写入，确保源时序包含连续时间点。
+sleep 100;
+
+-- 44. 向普通设备写入 s10 当前值，作为视图查询数据。
+insert into root.db.d1(time,s10) values(now(),10);
+
+-- 45. 向非对齐模板设备 d3 写入当前数据，验证模板字段能否通过视图查询。
+insert into root.db.d3(time,c0,c1,c2,c3) values(now(),0,1,X'd3','3,4,5,6,7,8,9,10');
+
+-- 46. 向非对齐模板设备 d3 写入历史数据，供模板源视图和 TTL 验证。
+insert into root.db.d3(time,c0,c1,c2,c3) values(now()-1d,0,1,X'd3','d3 before ttl time');
+
+-- 47. 向对齐模板设备 d4 写入当前数据，验证模板字段能否通过视图查询。
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now(),110,2,X'd4','3,4,5,6,7,8,9,10');
+
+-- 48. 向对齐模板设备 d4 写入历史数据，供模板源视图和 TTL 验证。
+insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now()-1d,110,2,X'd4','d4 before ttl time');
+
+-- 49. 汇总 root.db 下 s0 和 c1 的记录数，确认普通及模板数据已写入。
+select count(s0),count(c1) from root.db.**;
+
+-- 50. 按设备统计各字段非空记录数，核对源数据及 TTL 设置后的记录范围。
+select count(s0),count(s1),count(s2),count(s3),count(s4),count(s5),count(s6),count(s7),count(s8),count(s9),count(s10),count(c0),count(c1),count(c2),count(c3) from root.db.** align by device;
+ 
+
+-- 51. 切换到表模型方言，准备创建、查询和管理视图。
+set sql_dialect=table;
+
+-- 52. 清理表模型数据库 db，避免旧视图影响本次验证。
+drop database db;<<null;
+
+-- 53. 创建表模型数据库 db，作为视图的存储位置。
+create database db;
+
+-- 54. 切换到表模型数据库 db，后续在其中执行视图操作。
+use db;
+
+-- 55. 创建中文名称“特殊的视图”，定义 device_id 标签列、time 时间列、注释和 restrict 源路径。
+create or replace view "特殊的视图"(device_id string tag comment 'this is tag',time timestamp time comment 'this is time column') comment 'this is a view' restrict as root.db.**;
+
+-- 56. 按 time、device_id 排序查询中文视图，核对字段值和设备行。
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from "特殊的视图" order by time,device_id;
+
+-- 57. 为视图设置数值 TTL，检查有限 TTL 属性下的查询结果。
+alter view if exists "特殊的视图" set properties ttl=36000000;
+
+-- 58. 按 time、device_id 排序查询中文视图，核对字段值和设备行。
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from "特殊的视图" order by time,device_id;
+
+-- 59. 切换到树模型方言，准备创建树模型源时序和设备模板。
+set sql_dialect=tree;
+
+-- 60. 为 root.db.d1 设置有限 TTL，构造源数据过期场景。
+set ttl to root.db.d1 36000000;
+
+-- 61. 为 root.db.d2 设置有限 TTL，构造源数据过期场景。
+set ttl to root.db.d2 36000000;
+
+-- 62. 按设备统计各字段非空记录数，核对源数据及 TTL 设置后的记录范围。
+select count(s0),count(s1),count(s2),count(s3),count(s4),count(s5),count(s6),count(s7),count(s8),count(s9),count(s10),count(c0),count(c1),count(c2),count(c3) from root.db.** align by device;
+
+-- 63. 切换到表模型方言，准备创建、查询和管理视图。
+set sql_dialect=table;
+
+-- 64. 切换到表模型数据库 db，后续在其中执行视图操作。
+use db;
+
+-- 65. 按 time、device_id 排序查询中文视图，核对字段值和设备行。
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from "特殊的视图" order by time,device_id;
+
+-- 66. 将视图 TTL 恢复为 INF，验证无限 TTL 属性。
+alter view if exists "特殊的视图" set properties ttl='INF'; 
+
+-- 67. 按 time、device_id 排序查询中文视图，核对字段值和设备行。
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from "特殊的视图" order by time,device_id;
+
+-- 68. 查看中文名称视图的定义，核对名称及视图结构。
+show create view "特殊的视图";
+
+-- 69. 查看表和视图详情，核对视图是否正确登记。
+show tables details;
+
+-- 70. 从 information_schema.tables 查询中文视图记录，核对系统元数据中的名称。
+select * from information_schema.tables where database='db' and table_name='特殊的视图';
+
+-- 71. 查看中文视图暴露的设备列表，核对视图设备元数据。
+show devices from "特殊的视图";
+
+-- 72. 统计中文视图中的设备数，验证按该名称发现设备。
+count devices from "特殊的视图";
+
+//tc english and chinese
+
+-- 73. 将中文视图重命名为含英文、空格和中文的名称，验证混合名称解析。
+alter view if exists "特殊的视图" rename to "this is alter 特殊的视图 new name.";
+
+-- 74. 按 time、device_id 排序查询中文视图，核对字段值和设备行。
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from "this is alter 特殊的视图 new name." order by time,device_id;
+
+-- 75. 查看中英混合名称视图的定义，核对名称保存和元数据展示。
+show create view "this is alter 特殊的视图 new name.";
+
+-- 76. 查看表和视图详情，核对视图是否正确登记。
+show tables details;
+
+-- 77. 按名称关键字查询 information_schema.tables，核对混合名称视图的元数据记录。
+select * from information_schema.tables where database='db' and table_name like '%特殊%';
+
+-- 78. 查看中英混合名称视图的设备列表，验证名称解析和设备元数据。
+show devices from "this is alter 特殊的视图 new name.";
+
+-- 79. 统计中英混合名称视图中的设备数，验证名称解析。
+count devices from "this is alter 特殊的视图 new name.";
+
+//tc upper and lower
+
+-- 80. 将视图重命名为未加引号的混合大小写名称，验证标识符大小写规则。
+alter view if exists "this is alter 特殊的视图 new name." rename to AlterNewViewName;
+
+-- 81. 按 time、device_id 排序查询改名后的视图，核对混合大小写或特殊字符名称解析。
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from AlterNewViewName order by time,device_id;
+
+-- 82. 按 time、device_id 排序查询改名后的视图，核对混合大小写或特殊字符名称解析。
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from aLTERnEWviewName order by time,device_id;
+
+-- 83. 查看当前视图定义，核对名称大小写处理和元数据内容。
+show create view AlterNewViewName;
+
+-- 84. 查看当前视图定义，核对名称大小写处理和元数据内容。
+show create view "AlterNewViewName";
+
+-- 85. 查看当前视图定义，核对名称大小写处理和元数据内容。
+show create view "aLTERnEWviewName";
+
+-- 86. 查看表和视图详情，核对视图是否正确登记。
+show tables details;
+
+-- 87. 查询当前数据库中的表和视图元数据，核对大小写名称登记。
+select * from information_schema.tables where database='db';
+
+-- 88. 查看当前视图对应的设备列表，验证不同大小写名称的访问行为。
+show devices from alternewviewname;
+
+-- 89. 统计当前视图中的设备数，验证大小写名称的设备发现行为。
+count devices from ALTERNEWVIEWNAME;
+
+//tc upper and lower
+
+-- 90. 将视图重命名为包含 $、% 和 & 的名称，验证特殊字符名称引用。
+alter view if exists AlterNewViewName rename to "AlterNewViewName$%&";
+
+-- 91. 按 time、device_id 排序查询改名后的视图，核对混合大小写或特殊字符名称解析。
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from "AlterNewViewName$%&" order by time,device_id;
+
+-- 92. 按 time、device_id 排序查询改名后的视图，核对混合大小写或特殊字符名称解析。
+select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from "AlterNewViewName$%&" order by time,device_id;
+
+-- 93. 查看特殊字符名称视图定义，验证名称可用于元数据查询。
+show create view "AlterNewViewName$%&";
+
+-- 94. 查看表和视图详情，核对视图是否正确登记。
+show tables details;
+
+-- 95. 查询当前数据库中的表和视图元数据，核对大小写名称登记。
+select * from information_schema.tables where database='db';
+
+-- 96. 查看特殊字符名称视图的设备列表，核对设备发现结果。
+show devices from "AlterNewViewName$%&";
+
+-- 97. 统计特殊字符名称视图中的设备数，验证名称解析。
+count devices from "AlterNewViewName$%&";
+
+
+-- 98. 删除特殊字符名称视图，验证 DROP VIEW 操作。
+drop view  "AlterNewViewName$%&";
+
+-- 99. 查看特殊字符名称视图定义，验证名称可用于元数据查询。
+show create view "AlterNewViewName$%&";
+<<sqlstate;
+
+-- 100. 清理表模型数据库 db，避免旧视图影响本次验证。
+drop database db;
+
+-- 101. 切换到树模型方言，准备创建树模型源时序和设备模板。
+set sql_dialect=tree;
+
+-- 102. 清除 root.db.d1 的旧 TTL 设置，避免历史规则影响源数据。
+unset ttl from root.db.d1;
+
+-- 103. 清除 root.db.d2 的旧 TTL 设置，避免历史规则影响源数据。
+unset ttl from root.db.d2;
+
+-- 104. 清理树模型源数据库 root.db；对象不存在时按 NULL 结果标记处理。
+drop database root.db;
+ 

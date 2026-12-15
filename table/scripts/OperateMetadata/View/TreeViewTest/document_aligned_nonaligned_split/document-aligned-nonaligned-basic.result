@@ -1,0 +1,659 @@
+
+-- [1]4:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]8:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]10:create database db
+STRICT{
+PASS
+}
+
+-- [1]11:use db
+STRICT{
+PASS
+}
+
+-- [1]14:CREATE VIEW view1 (battery_id TAG, voltage INT32 FIELD, current FLOAT FIELD) as root.db.battery.**
+STRICT{
+PASS
+}
+
+-- [1]14:select * from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |battery_id(STRING)      |voltage(INT32)      |current(FLOAT)      |
+总数目：0
+}
+Elapsed Time: 0.0.3
+
+-- [1]15:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]19:CREATE ALIGNED TIMESERIES root.db.battery.b1(voltage INT32, current FLOAT)
+STRICT{
+PASS
+}
+
+-- [1]20:INSERT INTO root.db.battery.b1(time, voltage, current) aligned values (1, 1, 1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.100
+
+-- [1]21:INSERT INTO root.db.battery.b1(time, voltage, current) aligned values (2, null, 1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]21:select voltage, current from root.db.battery.** order by time, device align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |voltage(INT32)      |current(FLOAT)      |
+-------------------------------------------------------------------------------
+1                    |root.db.battery.b1|1                   |1.0                 |
+-------------------------------------------------------------------------------
+2                    |root.db.battery.b1|null                |1.0                 |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]22:select voltage, current from root.db.battery.** order by time
+STRICT{
+Time(TIMESTAMP)      |root.db.battery.b1.voltage(INT32)      |root.db.battery.b1.current(FLOAT)      |
+---------------------------------------------------------------------------------------------------
+1                    |1                                      |1.0                                    |
+---------------------------------------------------------------------------------------------------
+2                    |null                                   |1.0                                    |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]23:select voltage from root.db.battery.** order by time
+STRICT{
+Time(TIMESTAMP)      |root.db.battery.b1.voltage(INT32)      |
+------------------------------------------------------------
+1                    |1                                      |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]24:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]25:use db
+STRICT{
+PASS
+}
+
+-- [1]26:select * from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |battery_id(STRING)      |voltage(INT32)      |current(FLOAT)      |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b1                      |1                   |1.0                 |
+01+08:00             |                        |                    |                    |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b1                      |null                |1.0                 |
+02+08:00             |                        |                    |                    |
+总数目：2
+}
+Elapsed Time: 0.0.5
+
+-- [1]27:select voltage from view1 order by battery_id
+STRICT{
+voltage(INT32)      |
+--------------------
+1                   |
+--------------------
+null                |
+总数目：2
+}
+Elapsed Time: 0.0.5
+
+-- [1]28:select voltage,current from view1 order by battery_id
+STRICT{
+voltage(INT32)      |current(FLOAT)      |
+----------------------------------------
+1                   |1.0                 |
+----------------------------------------
+null                |1.0                 |
+总数目：2
+}
+Elapsed Time: 0.0.5
+
+-- [1]29:select battery_id from view1 order by battery_id
+STRICT{
+battery_id(STRING)      |
+------------------------
+b1                      |
+------------------------
+b1                      |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]30:select time from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |
+---------------------
+1970-01-01T08:00:00.0|
+01+08:00             |
+---------------------
+1970-01-01T08:00:00.0|
+02+08:00             |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]31:select time,voltage from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |voltage(INT32)      |
+-----------------------------------------
+1970-01-01T08:00:00.0|1                   |
+01+08:00             |                    |
+-----------------------------------------
+1970-01-01T08:00:00.0|null                |
+02+08:00             |                    |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]32:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]33:drop database root.db
+STRICT{
+PASS
+}
+
+-- [1]36:CREATE TIMESERIES root.db.battery.b1.voltage INT32
+STRICT{
+PASS
+}
+
+-- [1]37:CREATE TIMESERIES root.db.battery.b1.current FLOAT
+STRICT{
+PASS
+}
+
+-- [1]38:INSERT INTO root.db.battery.b1(time, voltage, current) values (1, 1, 1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.51
+
+-- [1]39:INSERT INTO root.db.battery.b1(time, voltage, current) values (2, null, 1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]39:select voltage, current from root.db.battery.** order by time, device align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |voltage(INT32)      |current(FLOAT)      |
+-------------------------------------------------------------------------------
+1                    |root.db.battery.b1|1                   |1.0                 |
+-------------------------------------------------------------------------------
+2                    |root.db.battery.b1|null                |1.0                 |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]40:select voltage, current from root.db.battery.** order by time
+STRICT{
+Time(TIMESTAMP)      |root.db.battery.b1.voltage(INT32)      |root.db.battery.b1.current(FLOAT)      |
+---------------------------------------------------------------------------------------------------
+1                    |1                                      |1.0                                    |
+---------------------------------------------------------------------------------------------------
+2                    |null                                   |1.0                                    |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]41:select voltage from root.db.battery.** order by time
+STRICT{
+Time(TIMESTAMP)      |root.db.battery.b1.voltage(INT32)      |
+------------------------------------------------------------
+1                    |1                                      |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]42:select count(voltage) from root.db.battery.**
+STRICT{
+count(root.db.battery.b1.voltage)(INT64)      |
+----------------------------------------------
+1                                             |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]43:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]44:use db
+STRICT{
+PASS
+}
+
+-- [1]45:select * from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |battery_id(STRING)      |voltage(INT32)      |current(FLOAT)      |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b1                      |1                   |1.0                 |
+01+08:00             |                        |                    |                    |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b1                      |null                |1.0                 |
+02+08:00             |                        |                    |                    |
+总数目：2
+}
+Elapsed Time: 0.0.6
+
+-- [1]46:select voltage from view1 order by battery_id
+STRICT{
+voltage(INT32)      |
+--------------------
+1                   |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]47:select battery_id,count(voltage) from view1 group by battery_id order by battery_id
+STRICT{
+battery_id(STRING)      |_col1(INT64)      |
+------------------------------------------
+b1                      |1                 |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]48:select voltage,current from view1 order by battery_id
+STRICT{
+voltage(INT32)      |current(FLOAT)      |
+----------------------------------------
+1                   |1.0                 |
+----------------------------------------
+null                |1.0                 |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]49:select battery_id from view1 order by battery_id
+STRICT{
+battery_id(STRING)      |
+------------------------
+b1                      |
+------------------------
+b1                      |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]50:select time from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |
+---------------------
+1970-01-01T08:00:00.0|
+01+08:00             |
+---------------------
+1970-01-01T08:00:00.0|
+02+08:00             |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]51:select time,voltage from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |voltage(INT32)      |
+-----------------------------------------
+1970-01-01T08:00:00.0|1                   |
+01+08:00             |                    |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]52:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]55:CREATE ALIGNED TIMESERIES root.db.battery.b2(voltage INT32, current FLOAT)
+STRICT{
+PASS
+}
+
+-- [1]56:INSERT INTO root.db.battery.b2(time, voltage, current) aligned values (1, 1, 1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.28
+
+-- [1]57:INSERT INTO root.db.battery.b2(time, voltage, current) aligned values (2, null, 1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]57:select voltage, current from root.db.battery.** order by time, device align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |voltage(INT32)      |current(FLOAT)      |
+-------------------------------------------------------------------------------
+1                    |root.db.battery.b1|1                   |1.0                 |
+-------------------------------------------------------------------------------
+1                    |root.db.battery.b2|1                   |1.0                 |
+-------------------------------------------------------------------------------
+2                    |root.db.battery.b1|null                |1.0                 |
+-------------------------------------------------------------------------------
+2                    |root.db.battery.b2|null                |1.0                 |
+总数目：4
+}
+Elapsed Time: 0.0.3
+
+-- [1]58:select voltage, current from root.db.battery.** order by time
+STRICT{
+Time(TIMESTAMP)      |root.db.battery.b2.voltage(INT32)      |root.db.battery.b1.voltage(INT32)      |root.db.battery.b2.current(FLOAT)      |root.db.battery.b1.current(FLOAT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |1                                      |1                                      |1.0                                    |1.0                                    |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |null                                   |null                                   |1.0                                    |1.0                                    |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]59:select voltage from root.db.battery.** order by time
+STRICT{
+Time(TIMESTAMP)      |root.db.battery.b2.voltage(INT32)      |root.db.battery.b1.voltage(INT32)      |
+---------------------------------------------------------------------------------------------------
+1                    |1                                      |1                                      |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]60:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]61:use db
+STRICT{
+PASS
+}
+
+-- [1]62:select * from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |battery_id(STRING)      |voltage(INT32)      |current(FLOAT)      |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b1                      |1                   |1.0                 |
+01+08:00             |                        |                    |                    |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b1                      |null                |1.0                 |
+02+08:00             |                        |                    |                    |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b2                      |1                   |1.0                 |
+01+08:00             |                        |                    |                    |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b2                      |null                |1.0                 |
+02+08:00             |                        |                    |                    |
+总数目：4
+}
+Elapsed Time: 0.0.4
+
+-- [1]63:select voltage from view1 order by battery_id
+STRICT{
+voltage(INT32)      |
+--------------------
+1                   |
+--------------------
+1                   |
+--------------------
+null                |
+总数目：3
+}
+Elapsed Time: 0.0.6
+
+-- [1]64:select battery_id,count(voltage) from view1 group by battery_id order by battery_id
+STRICT{
+battery_id(STRING)      |_col1(INT64)      |
+------------------------------------------
+b1                      |1                 |
+------------------------------------------
+b2                      |1                 |
+总数目：2
+}
+Elapsed Time: 0.0.6
+
+-- [1]65:select voltage,current from view1 order by battery_id
+STRICT{
+voltage(INT32)      |current(FLOAT)      |
+----------------------------------------
+1                   |1.0                 |
+----------------------------------------
+null                |1.0                 |
+----------------------------------------
+1                   |1.0                 |
+----------------------------------------
+null                |1.0                 |
+总数目：4
+}
+Elapsed Time: 0.0.5
+
+-- [1]66:select battery_id from view1 order by battery_id
+STRICT{
+battery_id(STRING)      |
+------------------------
+b1                      |
+------------------------
+b1                      |
+------------------------
+b2                      |
+------------------------
+b2                      |
+总数目：4
+}
+Elapsed Time: 0.0.5
+
+-- [1]67:select time from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |
+---------------------
+1970-01-01T08:00:00.0|
+01+08:00             |
+---------------------
+1970-01-01T08:00:00.0|
+02+08:00             |
+---------------------
+1970-01-01T08:00:00.0|
+01+08:00             |
+---------------------
+1970-01-01T08:00:00.0|
+02+08:00             |
+总数目：4
+}
+Elapsed Time: 0.0.5
+
+-- [1]68:select time,voltage from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |voltage(INT32)      |
+-----------------------------------------
+1970-01-01T08:00:00.0|1                   |
+01+08:00             |                    |
+-----------------------------------------
+1970-01-01T08:00:00.0|1                   |
+01+08:00             |                    |
+-----------------------------------------
+1970-01-01T08:00:00.0|null                |
+02+08:00             |                    |
+总数目：3
+}
+Elapsed Time: 0.0.5
+
+-- [1]71:CREATE or replace VIEW view1 (battery_id TAG, voltage INT32 FIELD, current FLOAT FIELD) as root.db.battery.**
+STRICT{
+PASS
+}
+
+-- [1]71:select * from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |battery_id(STRING)      |voltage(INT32)      |current(FLOAT)      |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b1                      |1                   |1.0                 |
+01+08:00             |                        |                    |                    |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b1                      |null                |1.0                 |
+02+08:00             |                        |                    |                    |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b2                      |1                   |1.0                 |
+01+08:00             |                        |                    |                    |
+-------------------------------------------------------------------------------------
+1970-01-01T08:00:00.0|b2                      |null                |1.0                 |
+02+08:00             |                        |                    |                    |
+总数目：4
+}
+Elapsed Time: 0.0.5
+
+-- [1]72:select voltage from view1 order by battery_id
+STRICT{
+voltage(INT32)      |
+--------------------
+1                   |
+--------------------
+1                   |
+--------------------
+null                |
+总数目：3
+}
+Elapsed Time: 0.0.5
+
+-- [1]73:select battery_id, count(voltage) from view1 group by battery_id order by battery_id
+STRICT{
+battery_id(STRING)      |_col1(INT64)      |
+------------------------------------------
+b1                      |1                 |
+------------------------------------------
+b2                      |1                 |
+总数目：2
+}
+Elapsed Time: 0.0.5
+
+-- [1]74:select battery_id,count(*) as count from view1 group by battery_id order by battery_id
+STRICT{
+battery_id(STRING)      |count(INT64)      |
+------------------------------------------
+b1                      |2                 |
+------------------------------------------
+b2                      |2                 |
+总数目：2
+}
+Elapsed Time: 0.0.6
+
+-- [1]75:select voltage,current from view1 order by battery_id
+STRICT{
+voltage(INT32)      |current(FLOAT)      |
+----------------------------------------
+1                   |1.0                 |
+----------------------------------------
+null                |1.0                 |
+----------------------------------------
+1                   |1.0                 |
+----------------------------------------
+null                |1.0                 |
+总数目：4
+}
+Elapsed Time: 0.0.5
+
+-- [1]76:select battery_id from view1 order by battery_id
+STRICT{
+battery_id(STRING)      |
+------------------------
+b1                      |
+------------------------
+b1                      |
+------------------------
+b2                      |
+------------------------
+b2                      |
+总数目：4
+}
+Elapsed Time: 0.0.4
+
+-- [1]77:select time from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |
+---------------------
+1970-01-01T08:00:00.0|
+01+08:00             |
+---------------------
+1970-01-01T08:00:00.0|
+02+08:00             |
+---------------------
+1970-01-01T08:00:00.0|
+01+08:00             |
+---------------------
+1970-01-01T08:00:00.0|
+02+08:00             |
+总数目：4
+}
+Elapsed Time: 0.0.5
+
+-- [1]78:select time,voltage from view1 order by battery_id
+STRICT{
+time(TIMESTAMP)      |voltage(INT32)      |
+-----------------------------------------
+1970-01-01T08:00:00.0|1                   |
+01+08:00             |                    |
+-----------------------------------------
+1970-01-01T08:00:00.0|1                   |
+01+08:00             |                    |
+-----------------------------------------
+1970-01-01T08:00:00.0|null                |
+02+08:00             |                    |
+总数目：3
+}
+Elapsed Time: 0.0.5
+
+-- [1]80:show create view view1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+view1           |CREATE VIEW "view1" ("t|
+                |ime" TIMESTAMP TIME,"b|
+                |attery_id" STRING TAG,|
+                |"voltage" INT32 FIELD,|
+                |"current" FLOAT FIELD)|
+                | WITH (ttl='INF') AS r|
+                |oot."db"."battery".**  |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]82:drop view view1
+STRICT{
+PASS
+}
+
+-- [1]84:drop database db
+STRICT{
+PASS
+}
+
+-- [1]85:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]86:drop database root.db
+STRICT{
+PASS
+}

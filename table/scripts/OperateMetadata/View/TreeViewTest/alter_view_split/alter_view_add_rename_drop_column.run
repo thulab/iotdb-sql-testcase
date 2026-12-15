@@ -1,0 +1,69 @@
+connect root/TimechoDB@2021;
+
+// 树转表视图：新增、重命名与删除列
+-- 1. 准备树模型源数据、模板及表视图。
+set sql_dialect=tree;
+drop database root.db;<<null;
+drop schema template t1;<<null;
+create database root.db;
+create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double);
+insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(1000,0,1,2,3,4,5,6,7,8,9,10);
+create timeseries root.db.d1.s0 double ;
+create timeseries root.db.d1.s1 double ;
+CREATE DEVICE TEMPLATE t1(
+    c0 FLOAT encoding=RLE compression=SNAPPY,
+    c1 FLOAT encoding=RLE compression=SNAPPY,
+    c2 blob  compression=SNAPPY,
+    c3 text  compression=SNAPPY
+);
+set device template t1 to root.db.d3;
+set device template t1 to root.db.d4;
+
+select s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3 from root.db.** order by time asc align by device;
+-- 2. 显式定义字段和顺序，验证重复增列及新增列的数据映射。
+set sql_dialect=table;
+drop database db;<<null;
+create database db;
+use db;
+create or replace view v1("device_id" STRING TAG COMMENT 'this is tag',"time" TIMESTAMP TIME COMMENT 'this is time column',"s3" DOUBLE FIELD,"s4" DOUBLE FIELD,"s5" DOUBLE FIELD,"s6" DOUBLE FIELD,"s7" DOUBLE FIELD,"s8" DOUBLE FIELD,"s9" DOUBLE FIELD,"c0" FLOAT FIELD,"c1" FLOAT FIELD,"c2" BLOB FIELD,"c3" TEXT FIELD,"s10" DOUBLE FIELD,"s0" DOUBLE FIELD,"s1" DOUBLE FIELD,"s2" DOUBLE FIELD) comment 'this is a view' restrict as root.db.**;
+show create view v1;
+alter view v1 add column c0 blob field;<<sqlstate;
+alter view v1 add column c_add blob field;
+show create view v1;
+select device_id from v1 order by device_id, time;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3 from v1 order by device_id, time;
+select device_id,time s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add from v1 order by device_id, time;
+set sql_dialect=tree;
+create aligned timeseries root.db.d2(c_add blob);
+insert into root.db.d2(time,c_add) values (11000,X'adef');
+insert into root.db.d1(time,c_add) values (11000,'text');
+show timeseries root.db.*.c_add;
+select c_add from root.db.* order by time asc;
+set sql_dialect=table;
+use db;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add from v1 order by device_id, time;
+set sql_dialect=tree;
+delete timeseries root.db.d1.c_add;
+insert into root.db.d1(time,c_add) values (11000,X'01234abc');
+set sql_dialect=table;
+use db;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add from v1 order by device_id,time;
+-- 3. 验证新增列的重命名、重复重命名和 IF EXISTS 行为。
+alter view v1 rename column c_add to add_c;
+alter view v1 rename column c_add to add_c;<<sqlstate;
+alter view v1 rename column if exists c_add to add_c;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add,add_c from v1 order by device_id, time;<<sqlstate;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,add_c from v1 order by device_id,time;
+-- 4. 验证删除列、重复删除及系统列保护。
+alter view v1 drop column c_add;<<sqlstate;
+alter view v1 drop column if exists c_add;
+alter view v1 drop column if exists add_c;
+alter view v1 drop column if exists add_c;
+alter view v1 drop column s0,s1;<<sqlstate;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3,c_add,add_c from v1 order by device_id, time;<<sqlstate;
+select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3 from v1 order by device_id, time;
+show create view v1;
+drop database db;
+-- 5. 清理表视图和树模型测试数据。
+set sql_dialect=tree;
+drop database root.db;

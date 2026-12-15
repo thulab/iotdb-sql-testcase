@@ -1,0 +1,522 @@
+
+-- [1]5:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]8:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]9:create aligned timeseries root.db.d2(s0 double ,s1 double ,s2 double ,s3 double ,s4 double ,s5 double ,s6 double ,s7 double ,s8 double ,s9 double ,s10 double)
+STRICT{
+PASS
+}
+
+-- [1]10:insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(1000,0,1,2,3,4,5,6,7,8,9,10)
+STRICT{
+0
+}
+Elapsed Time: 0.0.74
+
+-- [1]11:create timeseries root.db.d1.s0 double
+STRICT{
+PASS
+}
+
+-- [1]12:create timeseries root.db.d1.s1 double
+STRICT{
+PASS
+}
+
+-- [1]15:CREATE DEVICE TEMPLATE t1(     c0 FLOAT encoding=RLE compression=SNAPPY,     c1 FLOAT encoding=RLE compression=SNAPPY,     c2 blob  compression=SNAPPY,     c3 text  compression=SNAPPY )
+STRICT{
+PASS
+}
+
+-- [1]19:set device template t1 to root.db.d3
+STRICT{
+PASS
+}
+
+-- [1]20:set device template t1 to root.db.d4
+STRICT{
+PASS
+}
+
+-- [1]22:select s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c0,c1,c2,c3 from root.db.** order by time asc align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |root.db.d2        |0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]24:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]26:create database db
+STRICT{
+PASS
+}
+
+-- [1]27:use db
+STRICT{
+PASS
+}
+
+-- [1]28:create or replace view v1("device_id" STRING TAG COMMENT 'this is tag',"time" TIMESTAMP TIME COMMENT 'this is time column',"s3" DOUBLE FIELD,"s4" DOUBLE FIELD,"s5" DOUBLE FIELD,"s6" DOUBLE FIELD,"s7" DOUBLE FIELD,"s8" DOUBLE FIELD,"s9" DOUBLE FIELD,"c0" FLOAT FIELD,"c1" FLOAT FIELD,"c2" BLOB FIELD,"c3" TEXT FIELD,"s10" DOUBLE FIELD,"s0" DOUBLE FIELD,"s1" DOUBLE FIELD,"s2" DOUBLE FIELD) comment 'this is a view' restrict as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]29:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("devi|
+                |ce_id" STRING TAG COMM|
+                |ENT 'this is tag',"tim|
+                |e" TIMESTAMP TIME COMM|
+                |ENT 'this is time colu|
+                |mn',"s3" DOUBLE FIELD,|
+                |"s4" DOUBLE FIELD,"s5"|
+                | DOUBLE FIELD,"s6" DOU|
+                |BLE FIELD,"s7" DOUBLE |
+                |FIELD,"s8" DOUBLE FIEL|
+                |D,"s9" DOUBLE FIELD,"c|
+                |0" FLOAT FIELD,"c1" FL|
+                |OAT FIELD,"c2" BLOB FI|
+                |ELD,"c3" TEXT FIELD,"s|
+                |10" DOUBLE FIELD,"s0" |
+                |DOUBLE FIELD,"s1" DOUB|
+                |LE FIELD,"s2" DOUBLE F|
+                |IELD) COMMENT 'this is|
+                | a view' RESTRICT WITH|
+                | (ttl='INF') AS root."|
+                |db".**                 |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]30:alter view v1 drop column c0
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]31:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null           |null          |null          |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |              |              |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]32:alter view v1 drop column c1
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]33:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c2,c3 from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c2(BLOB)      |c3(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null          |null          |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |              |              |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]34:alter view v1 drop column c2
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]35:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c3 from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c3(TEXT)      |
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null          |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |              |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]36:alter view v1 drop column c3
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]37:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10 from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |
+总数目：1
+}
+Elapsed Time: 0.0.11
+
+-- [1]38:alter view v1 drop column s0
+STRICT{
+0
+}
+Elapsed Time: 0.0.41
+
+-- [1]39:alter view v1 drop column s1
+STRICT{
+0
+}
+Elapsed Time: 0.0.13
+
+-- [1]40:alter view v1 drop column s2
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]42:alter view v1 drop column s3
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]43:alter view v1 drop column s4
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]44:alter view v1 drop column s5
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]46:alter view v1 drop column s6
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]47:alter view v1 drop column s7
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]48:alter view v1 drop column s8
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]50:alter view v1 drop column s9
+STRICT{
+0
+}
+Elapsed Time: 0.0.23
+
+-- [1]51:select device_id,time,s10 from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s10(DOUBLE)      |
+-------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|10.0             |
+                       |00+08:00             |                 |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]52:alter view v1 drop column s10
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]54:select device_id,time from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |
+--------------------------------------------
+d2                     |1970-01-01T08:00:01.0|
+                       |00+08:00             |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]55:select * from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |
+--------------------------------------------
+d2                     |1970-01-01T08:00:01.0|
+                       |00+08:00             |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]56:alter view v1 drop column time
+STRICT{
+SQLSTATE : 701: Dropping tag or time column is not supported.
+}
+
+-- [1]57:alter view v1 drop column device_id
+STRICT{
+SQLSTATE : 701: Dropping tag or time column is not supported.
+}
+
+-- [1]58:select * from v1 order by device_id, time
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |
+--------------------------------------------
+d2                     |1970-01-01T08:00:01.0|
+                       |00+08:00             |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]59:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("devi|
+                |ce_id" STRING TAG COMM|
+                |ENT 'this is tag',"tim|
+                |e" TIMESTAMP TIME COMM|
+                |ENT 'this is time colu|
+                |mn') COMMENT 'this is |
+                |a view' RESTRICT WITH |
+                |(ttl='INF') AS root."d|
+                |b".**                  |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]61:alter view v1 add column if not exists s0 double
+STRICT{
+0
+}
+Elapsed Time: 0.0.13
+
+-- [1]62:alter view v1 add column if not exists s0 double
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]63:alter view v1 add column if not exists s1 double
+STRICT{
+0
+}
+Elapsed Time: 0.0.21
+
+-- [1]64:select device_id,time,s0,s1 from v1 order by time,device_id
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |
+----------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |
+                       |00+08:00             |                |                |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]65:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("devi|
+                |ce_id" STRING TAG COMM|
+                |ENT 'this is tag',"tim|
+                |e" TIMESTAMP TIME COMM|
+                |ENT 'this is time colu|
+                |mn',"s0" DOUBLE FIELD,|
+                |"s1" DOUBLE FIELD) COM|
+                |MENT 'this is a view' |
+                |RESTRICT WITH (ttl='IN|
+                |F') AS root."db".**    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]66:drop view if exists v1
+STRICT{
+PASS
+}
+
+-- [1]67:drop view if exists v1
+STRICT{
+PASS
+}
+
+-- [1]68:show create view v1
+STRICT{
+SQLSTATE : 550: Table 'db.v1' does not exist.
+}
+
+-- [1]70:alter view v1 set properties ttl='INF'
+STRICT{
+SQLSTATE : 550: Table 'db.v1' does not exist.
+}
+
+-- [1]71:alter view if exists v1 set properties ttl=3600000
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]72:create or replace view v1("device_id" STRING TAG COMMENT 'this is tag',"time" TIMESTAMP TIME COMMENT 'this is time column',"s3" DOUBLE FIELD,"s4" DOUBLE FIELD,"s5" DOUBLE FIELD,"s6" DOUBLE FIELD,"s7" DOUBLE FIELD,"s8" DOUBLE FIELD,"s9" DOUBLE FIELD,"c0" FLOAT FIELD,"c1" FLOAT FIELD,"c2" BLOB FIELD,"c3" TEXT FIELD,"s10" DOUBLE FIELD,"s0" DOUBLE FIELD,"s1" DOUBLE FIELD,"s2" DOUBLE FIELD) comment 'this is a view' restrict as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]73:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("devi|
+                |ce_id" STRING TAG COMM|
+                |ENT 'this is tag',"tim|
+                |e" TIMESTAMP TIME COMM|
+                |ENT 'this is time colu|
+                |mn',"s3" DOUBLE FIELD,|
+                |"s4" DOUBLE FIELD,"s5"|
+                | DOUBLE FIELD,"s6" DOU|
+                |BLE FIELD,"s7" DOUBLE |
+                |FIELD,"s8" DOUBLE FIEL|
+                |D,"s9" DOUBLE FIELD,"c|
+                |0" FLOAT FIELD,"c1" FL|
+                |OAT FIELD,"c2" BLOB FI|
+                |ELD,"c3" TEXT FIELD,"s|
+                |10" DOUBLE FIELD,"s0" |
+                |DOUBLE FIELD,"s1" DOUB|
+                |LE FIELD,"s2" DOUBLE F|
+                |IELD) COMMENT 'this is|
+                | a view' RESTRICT WITH|
+                | (ttl='INF') AS root."|
+                |db".**                 |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]74:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |1970-01-01T08:00:01.0|0.0             |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null           |null          |null          |
+                       |00+08:00             |                |                |                |                |                |                |                |                |                |                |                 |               |              |              |
+总数目：1
+}
+Elapsed Time: 0.0.7
+
+-- [1]75:alter view if exists v1 set properties ttl=3600000
+STRICT{
+0
+}
+Elapsed Time: 0.0.23
+
+-- [1]76:select device_id,time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by time,device_id
+STRICT{
+device_id(STRING)      |time(TIMESTAMP)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.7
+
+-- [1]77:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]79:insert into root.db.d2(time,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10) values(now(),9987,1,2,3,4,5,6,7,8,9,10)
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]80:insert into root.db.d3(time,c0,c1,c2,c3) values(now(),0,1,X'd3','3,4,5,6,7,8,9,10')
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]81:insert into root.db.d4(time,c0,c1,c2,c3) aligned values(now(),110,2,X'd4','3,4,5,6,7,8,9,10')
+STRICT{
+0
+}
+Elapsed Time: 0.0.16
+
+-- [1]82:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]83:use db
+STRICT{
+PASS
+}
+
+-- [1]84:select device_id,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,c1,c2,c3 from v1 order by device_id
+STRICT{
+device_id(STRING)      |s0(DOUBLE)      |s1(DOUBLE)      |s2(DOUBLE)      |s3(DOUBLE)      |s4(DOUBLE)      |s5(DOUBLE)      |s6(DOUBLE)      |s7(DOUBLE)      |s8(DOUBLE)      |s9(DOUBLE)      |s10(DOUBLE)      |c1(FLOAT)      |c2(BLOB)      |c3(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d2                     |9987.0          |1.0             |2.0             |3.0             |4.0             |5.0             |6.0             |7.0             |8.0             |9.0             |10.0             |null           |null          |null          |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d3                     |null            |null            |null            |null            |null            |null            |null            |null            |null            |null            |null             |1.0            |0xd3          |3,4,5,6,7,8,9,|
+                       |                |                |                |                |                |                |                |                |                |                |                 |               |              |10            |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+d4                     |null            |null            |null            |null            |null            |null            |null            |null            |null            |null            |null             |2.0            |0xd4          |3,4,5,6,7,8,9,|
+                       |                |                |                |                |                |                |                |                |                |                |                 |               |              |10            |
+总数目：3
+}
+Elapsed Time: 0.0.7
+
+-- [1]85:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("devi|
+                |ce_id" STRING TAG COMM|
+                |ENT 'this is tag',"tim|
+                |e" TIMESTAMP TIME COMM|
+                |ENT 'this is time colu|
+                |mn',"s3" DOUBLE FIELD,|
+                |"s4" DOUBLE FIELD,"s5"|
+                | DOUBLE FIELD,"s6" DOU|
+                |BLE FIELD,"s7" DOUBLE |
+                |FIELD,"s8" DOUBLE FIEL|
+                |D,"s9" DOUBLE FIELD,"c|
+                |0" FLOAT FIELD,"c1" FL|
+                |OAT FIELD,"c2" BLOB FI|
+                |ELD,"c3" TEXT FIELD,"s|
+                |10" DOUBLE FIELD,"s0" |
+                |DOUBLE FIELD,"s1" DOUB|
+                |LE FIELD,"s2" DOUBLE F|
+                |IELD) COMMENT 'this is|
+                | a view' RESTRICT WITH|
+                | (ttl=3600000) AS root|
+                |."db".**               |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]86:drop database db
+STRICT{
+PASS
+}
+
+-- [1]88:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]89:drop database root.db
+STRICT{
+PASS
+}

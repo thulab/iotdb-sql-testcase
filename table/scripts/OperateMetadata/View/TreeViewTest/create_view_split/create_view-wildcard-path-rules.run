@@ -1,0 +1,41 @@
+connect root/TimechoDB@2021;
+// 701: The wildCard is not permitted to set before the last node 
+// 场景说明：验证通配符只能出现在路径末尾，并检查合法路径视图的元数据和设备。
+// 独立运行初始化：清理并重建本用例所需对象。
+// 执行顺序：步骤1：初始化隔离测试对象；步骤2：尝试中间节点含通配符的非法路径；步骤3：创建合法路径视图；步骤4：查看定义、描述和设备；步骤5：执行结束后清理本用例创建的数据库和测试数据。
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库 root.db
+drop database root.db;<<NULL;
+-- 2. 创建数据库 root.db
+create database root.db;
+-- 3. 创建时序 root.db.nation.prov.county.town.village.headcount
+create timeseries root.db.nation.prov.county.town.village.headcount int32;
+-- 4. 切换到表模型方言
+set sql_dialect=table;
+-- 5. 清理数据库 db
+drop database db;<<NULL;
+-- 6. 创建数据库 db
+create database db;
+-- 7. 切换到数据库 db
+use db;
+-- 8. 创建或替换视图 v1
+create or replace view v1(nation string tag ) as root.db.*.prov.*.county.**;<<SQLSTATE;
+-- 9. 创建或替换视图 v1
+create or replace view v1(prov string tag ) as root.db.nation.**;
+-- 10. 查看视图 v1 的定义
+show create view v1;
+-- 11. 查看对象 v1 的字段描述
+desc v1;
+-- 12. 查看设备 from
+show devices from v1;
+
+
+-- 13. 切换到表模型方言
+set sql_dialect=table;
+-- 14. 清理数据库 db
+drop database db;<<NULL;
+-- 15. 切换到树模型方言
+set sql_dialect=tree;
+-- 16. 清理数据库 root.db
+drop database root.db;<<NULL;

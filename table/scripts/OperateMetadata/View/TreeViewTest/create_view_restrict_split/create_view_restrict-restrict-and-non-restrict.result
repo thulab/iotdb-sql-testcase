@@ -1,0 +1,122 @@
+
+-- [1]7:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]11:create database root.test
+STRICT{
+PASS
+}
+
+-- [1]13:create timeseries root.test.d2.s1.c2 double
+STRICT{
+PASS
+}
+
+-- [1]15:create timeseries root.test.d2.s2.c2 string
+STRICT{
+PASS
+}
+
+-- [1]17:insert into root.test.d2.s1(time,c2)values(30000,4.5)
+STRICT{
+0
+}
+Elapsed Time: 0.0.70
+
+-- [1]19:insert into root.test.d2.s2(time,c2)values(40000,'text')
+STRICT{
+0
+}
+Elapsed Time: 0.0.7
+
+-- [1]21:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]25:create database db
+STRICT{
+PASS
+}
+
+-- [1]27:use db
+STRICT{
+PASS
+}
+
+-- [1]29:create or replace view v1(device_id string tag,sensor_id string tag,sensor_sensor_id string tag,sensor_sensor_sensor_id string tag) as root.test.**
+STRICT{
+SQLSTATE : 614: Multiple types encountered when auto detecting type of measurement 'c2', please check
+}
+
+-- [1]31:create or replace view v1(device_id string tag,sensor_id string tag,sensor_sensor_id string tag,sensor_sensor_sensor_id string tag) restrict as root.test.**
+STRICT{
+PASS
+}
+
+-- [1]33:select * from v1
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |sensor_id(STRING)      |sensor_sensor_id(STRING)      |sensor_sensor_sensor_id(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.5
+
+-- [1]35:show devices from v1
+STRICT{
+device_id(STRING)      |sensor_id(STRING)      |sensor_sensor_id(STRING)      |sensor_sensor_sensor_id(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]37:count devices from v1
+STRICT{
+count(devices)(INT64)      |
+---------------------------
+0                          |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]39:show create view v1
+STRICT{
+View(TEXT)      |Create View(TEXT)      |
+---------------------------------------
+v1              |CREATE VIEW "v1" ("time|
+                |" TIMESTAMP TIME,"devi|
+                |ce_id" STRING TAG,"sen|
+                |sor_id" STRING TAG,"se|
+                |nsor_sensor_id" STRING|
+                | TAG,"sensor_sensor_se|
+                |nsor_id" STRING TAG) R|
+                |ESTRICT WITH (ttl='INF|
+                |') AS root."test".**   |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]41:create or replace view v1(device_id string tag,sensor_id string tag) restrict as root.test.**
+STRICT{
+SQLSTATE : 614: Multiple types encountered when auto detecting type of measurement 'c2', please check
+}
+
+-- [1]43:create or replace view v1(device_id string tag,sensor_id string tag) as root.test.**
+STRICT{
+SQLSTATE : 614: Multiple types encountered when auto detecting type of measurement 'c2', please check
+}
+
+-- [1]45:drop database db
+STRICT{
+PASS
+}
+
+-- [1]47:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]49:drop database root.test
+STRICT{
+PASS
+}

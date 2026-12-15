@@ -1,0 +1,65 @@
+
+-- [1]6:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]10:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create aligned timeseries root.db.d1(s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red),s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue),s03 boolean,s04 float,s05 double,s06 text,abc blob  COMPRESSOR=lz4 tags(city=blob_city, description='this is a blob ts') attributes(managerid=100, emp_count=10),ABC date,ABc timestamp,aBc string)
+STRICT{
+PASS
+}
+
+-- [1]14:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,abc,ABC,ABc,aBc) values(1000,88,99,true,7.67,9.97,"text timeseries",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'string timeseries')
+STRICT{
+0
+}
+Elapsed Time: 0.0.80
+
+-- [1]16:select s01,s02,s03,s04,s05,s06,abc,ABC,ABc,aBc from root.db.d1
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s01(INT32)      |root.db.d1.s02(INT64)      |root.db.d1.s03(BOOLEAN)      |root.db.d1.s04(FLOAT)      |root.db.d1.s05(DOUBLE)      |root.db.d1.s06(TEXT)      |root.db.d1.abc(BLOB)      |root.db.d1.ABC(DATE)      |root.db.d1.ABc(TIMESTAMP)      |root.db.d1.aBc(STRING)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |88                         |99                         |true                         |7.67                       |9.97                        |text timeseries           |0xabcd                    |1970-01-01                |1970-01-01T08:00:00.010+08:00  |string timeseries           |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]18:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]22:create database db
+STRICT{
+PASS
+}
+
+-- [1]24:use db
+STRICT{
+PASS
+}
+
+-- [1]26:create or replace view v1(device_id string tag,city int32 field attributes(speed=100, color=red)) as root.db.**
+STRICT{
+SQLSTATE : 700: line 1:65: mismatched input 'attributes'. Expecting: ')', ','
+}
+
+-- [1]28:drop database db
+STRICT{
+PASS
+}
+
+-- [1]30:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]32:drop database root.db
+STRICT{
+PASS
+}

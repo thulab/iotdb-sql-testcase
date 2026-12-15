@@ -1,0 +1,49 @@
+connect root/TimechoDB@2021;
+// restrict 与 non-restrict 视图的路径列数量校验。
+// 场景说明：验证 root.test 多层级路径映射到视图列时，restrict 与 non-restrict 对列数量不匹配的处理，以及设备和视图定义查询。
+// 执行顺序：步骤1：清理并创建 root.test 树模型数据；步骤2：切换表模型并创建视图；步骤3：验证视图创建、查询、设备统计和定义；步骤4：验证列数量不匹配时的错误；步骤5：清理数据。
+//tc restrict and non restrict
+-- 0. 切换到树模型方言
+set sql_dialect=tree;
+-- 1. 清理数据库
+drop database root.test;<<null;
+-- 2. 创建数据库
+create database root.test;
+-- 3. 创建树模型时序
+create timeseries root.test.d2.s1.c2 double;
+-- 4. 创建树模型时序
+create timeseries root.test.d2.s2.c2 string;
+-- 5. 写入测试数据
+insert into root.test.d2.s1(time,c2)values(30000,4.5);
+-- 6. 写入测试数据
+insert into root.test.d2.s2(time,c2)values(40000,'text');
+-- 7. 切换到表模型方言
+set sql_dialect=table;
+-- 8. 清理数据库
+drop database db;<<null;
+-- 9. 创建数据库
+create database db;
+-- 10. 选择当前数据库
+use db;
+-- 11. 验证视图创建操作返回预期错误
+create or replace view v1(device_id string tag,sensor_id string tag,sensor_sensor_id string tag,sensor_sensor_sensor_id string tag) as root.test.**;<<sqlstate;
+-- 12. 创建或替换视图
+create or replace view v1(device_id string tag,sensor_id string tag,sensor_sensor_id string tag,sensor_sensor_sensor_id string tag) restrict as root.test.**;
+-- 13. 查询视图或源数据
+select * from v1;
+-- 14. 检查视图或设备信息
+show devices from v1;
+-- 15. 统计视图设备数量
+count devices from v1;
+-- 16. 检查视图或设备信息
+show create view v1;
+-- 17. 验证视图创建操作返回预期错误
+create or replace view v1(device_id string tag,sensor_id string tag) restrict as root.test.**;<<sqlstate;
+-- 18. 验证视图创建操作返回预期错误
+create or replace view v1(device_id string tag,sensor_id string tag) as root.test.**;<<sqlstate;
+-- 19. 清理数据库
+drop database db;
+-- 20. 切换到树模型方言
+set sql_dialect=tree;
+-- 21. 清理数据库
+drop database root.test;
