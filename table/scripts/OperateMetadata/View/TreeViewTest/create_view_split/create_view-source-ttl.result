@@ -1,80 +1,80 @@
 
--- [1]7:set sql_dialect=tree
+-- [1]24:set sql_dialect=tree
 STRICT{
 PASS
 }
 
--- [1]11:create database root.db
+-- [1]25:create database root.db
 STRICT{
 PASS
 }
 
--- [1]13:create aligned timeseries root.db.d1(s01 int32,s02 int64,s03 boolean,s04 float,s05 double,s06 text,s07 blob,s08 date,s09 timestamp,s10 string)
+-- [1]28:create aligned timeseries root.db.d1(s01 int32,s02 int64,s03 boolean,s04 float,s05 double,s06 text,s07 blob,s08 date,s09 timestamp,s10 string)
 STRICT{
 PASS
 }
 
--- [1]15:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,1,2,true,1.1,2.2,"text",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'str')
+-- [1]31:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,1,2,true,1.1,2.2,"text",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'str')
 STRICT{
 0
 }
-Elapsed Time: 0.0.66
+Elapsed Time: 0.0.89
 
--- [1]17:set sql_dialect=table
+-- [1]34:set sql_dialect=table
 STRICT{
 PASS
 }
 
--- [1]21:create database db
+-- [1]35:create database db
 STRICT{
 PASS
 }
 
--- [1]23:use db
+-- [1]38:use db
 STRICT{
 PASS
 }
 
--- [1]25:create or replace view v1(device_id string tag) as root.db.**
+-- [1]41:create or replace view v1(device_id string tag) as root.db.**
 STRICT{
 PASS
 }
 
--- [1]27:create or replace view v2(device_id string tag) as root.db.**
+-- [1]44:create or replace view v2(device_id string tag) as root.db.**
 STRICT{
 PASS
 }
 
--- [1]29:set sql_dialect=tree
+-- [1]47:set sql_dialect=tree
 STRICT{
 PASS
 }
 
--- [1]31:set ttl to root.db.d1.** 3600000
+-- [1]48:set ttl to root.db.d1.** 3600000
 STRICT{
 PASS
 }
 
--- [1]33:show timeseries root.db.d1.s07
+-- [1]51:show timeseries root.db.d1.s07
 STRICT{
 Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 root.db.d1.s07        |null             |root.db             |BLOB                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
 总数目：1
 }
-Elapsed Time: 0.0.1
+Elapsed Time: 0.0.7
 
--- [1]35:set sql_dialect=table
+-- [1]54:set sql_dialect=table
 STRICT{
 PASS
 }
 
--- [1]37:use db
+-- [1]57:use db
 STRICT{
 PASS
 }
 
--- [1]39:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1
+-- [1]60:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1
 STRICT{
 s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -82,9 +82,9 @@ s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE
                 |                |                  |                |                 |               |               |               |010+08:00           |                 |
 总数目：1
 }
-Elapsed Time: 0.0.4
+Elapsed Time: 0.0.16
 
--- [1]41:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2
+-- [1]63:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2
 STRICT{
 s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -92,93 +92,9 @@ s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE
                 |                |                  |                |                 |               |               |               |010+08:00           |                 |
 总数目：1
 }
-Elapsed Time: 0.0.3
+Elapsed Time: 0.0.12
 
--- [1]43:create or replace view v1(device_id string tag) with (ttl='INF') as root.db.**
-STRICT{
-PASS
-}
-
--- [1]45:create or replace view v2(device_id string tag) with (ttl='INF') as root.db.**
-STRICT{
-PASS
-}
-
--- [1]47:show tables details
-STRICT{
-TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
------------------------------------------------------------------------------------------------------------------------------------------------------------
-v1                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
------------------------------------------------------------------------------------------------------------------------------------------------------------
-v2                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
-总数目：2
-}
-Elapsed Time: 0.0.1
-
--- [1]49:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1
-STRICT{
-s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
----------------------------------------------------------------------------------------------------------------------------------------------------------------------
-1               |2               |true              |1.1             |2.2              |text           |0xabcd         |1970-01-01     |1970-01-01T08:00:00.|str              |
-                |                |                  |                |                 |               |               |               |010+08:00           |                 |
-总数目：1
-}
-Elapsed Time: 0.0.3
-
--- [1]51:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2
-STRICT{
-s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
----------------------------------------------------------------------------------------------------------------------------------------------------------------------
-1               |2               |true              |1.1             |2.2              |text           |0xabcd         |1970-01-01     |1970-01-01T08:00:00.|str              |
-                |                |                  |                |                 |               |               |               |010+08:00           |                 |
-总数目：1
-}
-Elapsed Time: 0.0.3
-
--- [1]53:set sql_dialect=tree
-STRICT{
-PASS
-}
-
--- [1]55:set ttl to root.db.** 3600000
-STRICT{
-PASS
-}
-
--- [1]57:show timeseries root.db.d1.s07
-STRICT{
-Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-root.db.d1.s07        |null             |root.db             |BLOB                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
-总数目：1
-}
-Elapsed Time: 0.0.1
-
--- [1]59:set sql_dialect=table
-STRICT{
-PASS
-}
-
--- [1]61:use db
-STRICT{
-PASS
-}
-
--- [1]63:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1
-STRICT{
-s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
-总数目：0
-}
-Elapsed Time: 0.0.3
-
--- [1]65:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2
-STRICT{
-s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
-总数目：0
-}
-Elapsed Time: 0.0.3
-
--- [1]67:create or replace view v1(device_id string tag) with (ttl='INF') as root.db.**
+-- [1]66:create or replace view v1(device_id string tag) with (ttl='INF') as root.db.**
 STRICT{
 PASS
 }
@@ -188,7 +104,7 @@ STRICT{
 PASS
 }
 
--- [1]71:show tables details
+-- [1]72:show tables details
 STRICT{
 TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
 -----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -197,28 +113,102 @@ v1                   |INF                |USING             |null               
 v2                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
 总数目：2
 }
-Elapsed Time: 0.0.0
+Elapsed Time: 0.0.4
 
--- [1]73:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1
+-- [1]75:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1
 STRICT{
 s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
-总数目：0
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1               |2               |true              |1.1             |2.2              |text           |0xabcd         |1970-01-01     |1970-01-01T08:00:00.|str              |
+                |                |                  |                |                 |               |               |               |010+08:00           |                 |
+总数目：1
 }
-Elapsed Time: 0.0.3
+Elapsed Time: 0.0.10
 
--- [1]75:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2
+-- [1]78:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2
 STRICT{
 s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
-总数目：0
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1               |2               |true              |1.1             |2.2              |text           |0xabcd         |1970-01-01     |1970-01-01T08:00:00.|str              |
+                |                |                  |                |                 |               |               |               |010+08:00           |                 |
+总数目：1
+}
+Elapsed Time: 0.0.9
+
+-- [1]81:set sql_dialect=tree
+STRICT{
+PASS
+}
+
+-- [1]82:set ttl to root.db.** 3600000
+STRICT{
+PASS
+}
+
+-- [1]85:show timeseries root.db.d1.s07
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d1.s07        |null             |root.db             |BLOB                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：1
 }
 Elapsed Time: 0.0.2
 
--- [1]79:set sql_dialect=table
+-- [1]88:set sql_dialect=table
 STRICT{
 PASS
 }
 
--- [1]83:set sql_dialect=tree
+-- [1]91:use db
 STRICT{
 PASS
 }
+
+-- [1]94:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.10
+
+-- [1]97:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.10
+
+-- [1]100:create or replace view v1(device_id string tag) with (ttl='INF') as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]103:create or replace view v2(device_id string tag) with (ttl='INF') as root.db.**
+STRICT{
+PASS
+}
+
+-- [1]106:show tables details
+STRICT{
+TableName(TEXT)      |TTL(ms)(TEXT)      |Status(TEXT)      |Comment(TEXT)      |TableType(TEXT)      |OriginalTableName(TEXT)      |NeedLastCache(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v1                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+v2                   |INF                |USING             |null               |VIEW FROM TREE       |null                         |true                        |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]109:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.11
+
+-- [1]112:select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2
+STRICT{
+s01(INT32)      |s02(INT64)      |s03(BOOLEAN)      |s04(FLOAT)      |s05(DOUBLE)      |s06(TEXT)      |s07(BLOB)      |s08(DATE)      |s09(TIMESTAMP)      |s10(STRING)      |
+总数目：0
+}
+Elapsed Time: 0.0.10

@@ -1,89 +1,130 @@
 connect root/TimechoDB@2021;
 // set ttl to root.db.dev.**
 // 场景说明：验证源时序 TTL 变化对视图查询与视图 TTL 重设的影响。
-// 独立运行初始化：清理并重建本用例所需对象。
-// 执行顺序：步骤1：初始化隔离测试对象；步骤2：设置源时序 TTL 并查看时序；步骤3：查询 v1/v2；步骤4：重设两个视图 TTL；步骤5：查看表详情并复查数据；步骤6：执行结束后清理本用例创建的数据库和测试数据。
--- 0. 切换到树模型方言
+
+-- 0. 清理数据
+set sql_dialect=table;
+<<NULL;
+drop view v1;
+<<NULL;
+drop view v2;
+<<NULL;
+drop database db;
+<<NULL;
 set sql_dialect=tree;
--- 1. 清理数据库 root.db
-drop database root.db;<<NULL;
+<<NULL;
+unset ttl from root.db.d1.**;
+<<NULL;
+unset ttl from root.db.**;
+<<NULL;
+drop database root.db;
+<<NULL;
+
 -- 2. 创建数据库 root.db
+set sql_dialect=tree;
 create database root.db;
+
 -- 3. 创建对齐时序 root.db.d1
 create aligned timeseries root.db.d1(s01 int32,s02 int64,s03 boolean,s04 float,s05 double,s06 text,s07 blob,s08 date,s09 timestamp,s10 string);
+
 -- 4. 向 root.db.d1 写入测试数据
 insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,s07,s08,s09,s10) values(1000,1,2,true,1.1,2.2,"text",X'abcd','1970-01-01',1970-01-01T08:00:00.01+08:00,'str');
--- 5. 切换到表模型方言
+
+-- 5. 切换到表模型方言，创建数据库db
 set sql_dialect=table;
--- 6. 清理数据库 db
-drop database db;<<NULL;
--- 7. 创建数据库 db
 create database db;
--- 8. 切换到数据库 db
+
+-- 6. 切换到数据库 db
 use db;
--- 9. 创建或替换视图 v1
+
+-- 7. 创建或替换视图 v1
 create or replace view v1(device_id string tag) as root.db.**;
--- 10. 创建或替换视图 v2
+
+-- 8. 创建或替换视图 v2
 create or replace view v2(device_id string tag) as root.db.**;
--- 11. 切换到树模型方言
+
+-- 9. 切换到树模型方言，设置 root.db.d1.** 的 TTL
 set sql_dialect=tree;
--- 12. 设置 root.db.d1.** 的 TTL
 set ttl to root.db.d1.** 3600000;
--- 13. 查看时序 root.db.d1.s07
+
+-- 10. 查看时序 root.db.d1.s07
 show timeseries root.db.d1.s07;
--- 14. 切换到表模型方言
+
+-- 11. 切换到表模型方言
 set sql_dialect=table;
--- 15. 切换到数据库 db
+
+-- 12. 切换到数据库 db
 use db;
--- 16. 查询 v1 并验证结果
+
+-- 13. 查询 v1 并验证结果
 select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1;
--- 17. 查询 v2 并验证结果
+
+-- 14. 查询 v2 并验证结果
 select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2;
--- 18. 创建或替换视图 v1
+
+-- 15. 创建或替换视图 v1
 create or replace view v1(device_id string tag) with (ttl='INF') as root.db.**;
--- 19. 创建或替换视图 v2
+
+-- 16 创建或替换视图 v2
 create or replace view v2(device_id string tag) with (ttl='INF') as root.db.**;
--- 20. 查看表和视图列表/详情
+
+-- 17. 查看表和视图列表/详情
 show tables details;
--- 21. 查询 v1 并验证结果
+
+-- 18. 查询 v1 并验证结果
 select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1;
--- 22. 查询 v2 并验证结果
+
+-- 19. 查询 v2 并验证结果
 select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2;
--- 23. 切换到树模型方言
+
+-- 20. 切换到树模型方言，设置 root.db.** 的 TTL
 set sql_dialect=tree;
--- 24. 设置 root.db.** 的 TTL
 set ttl to root.db.** 3600000;
--- 25. 查看时序 root.db.d1.s07
+
+-- 21. 查看时序 root.db.d1.s07
 show timeseries root.db.d1.s07;
--- 26. 切换到表模型方言
+
+-- 22. 切换到表模型方言
 set sql_dialect=table;
--- 27. 切换到数据库 db
+
+-- 23. 切换到数据库 db
 use db;
--- 28. 查询 v1 并验证结果
+
+-- 24. 查询 v1 并验证结果
 select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1;
--- 29. 查询 v2 并验证结果
+
+-- 25. 查询 v2 并验证结果
 select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2;
--- 30. 创建或替换视图 v1
+
+-- 26. 创建或替换视图 v1
 create or replace view v1(device_id string tag) with (ttl='INF') as root.db.**;
--- 31. 创建或替换视图 v2
+
+-- 27. 创建或替换视图 v2
 create or replace view v2(device_id string tag) with (ttl='INF') as root.db.**;
--- 32. 查看表和视图列表/详情
+
+-- 28. 查看表和视图列表/详情
 show tables details;
--- 33. 查询 v1 并验证结果
+
+-- 29. 查询 v1 并验证结果
 select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v1;
--- 34. 查询 v2 并验证结果
+
+-- 30. 查询 v2 并验证结果
 select s01,s02,s03,s04,s05,s06,s07,s08,s09,s10 from v2;
 
-
--- 35. 切换到表模型方言
+-- 31. 清理环境
 set sql_dialect=table;
--- 36. 清理数据库 db
-drop database db;<<NULL;
--- 37. 切换到树模型方言
+<<NULL;
+drop view v1;
+<<NULL;
+drop view v2;
+<<NULL;
+drop database db;
+<<NULL;
 set sql_dialect=tree;
--- 38. 清理数据库 root.db
-drop database root.db;<<NULL;
+<<NULL;
 unset ttl from root.db.d1.**;
-<<null;
+<<NULL;
 unset ttl from root.db.**;
-<<null;
+<<NULL;
+drop database root.db;
+<<NULL;
