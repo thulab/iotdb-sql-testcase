@@ -1,0 +1,40 @@
+connect root/TimechoDB@2021;
+
+-- 0. 初始环境清理
+delete timeseries root.db.**;
+<<NULL;
+delete database root.db;
+<<NULL;
+drop device template t1;
+<<NULL;
+
+-- 1. TIMECHODB-251：准备已有时间序列
+insert into root.db.d1.t1(timestamp,s1) values(now(),false);
+
+-- 2. 创建无任何节点的模板
+create device template t1;
+
+-- 3. 挂载模板
+set device template t1 to root.db.d1.t2;
+
+-- 4. 激活模板
+create timeseries using device template on root.db.d1.t2;
+
+-- 5. 解除模板（问题所在）
+deactivate device template from root.db.d1.t2;
+
+-- 6. 卸载模板
+unset device template t1 from root.db.d1.t2;
+
+-- 7. 删除模板
+drop device template t1;
+
+-- 8. 收尾环境清理
+delete timeseries root.db.**;
+<<NULL;
+delete database root.db;
+<<NULL;
+drop device template t1;
+<<NULL;
+
+

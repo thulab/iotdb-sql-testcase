@@ -1,0 +1,182 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]15:create aligned timeseries root.db.d1(s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=beijing, description='this is a capital') attributes(speed=100, color=red),s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city=shanghai, description='this is a big city') attributes(speed=111, color=blue),s03 boolean,s04 float,s05 double,s06 text)
+STRICT{
+PASS
+}
+
+-- [1]16:create timeseries root.db.d2.s01 INT32 ENCODING=RLE COMPRESSOR=SNAPPY tags(city_region=haidian, description='this is a region') attributes(speed=90, color=red)
+STRICT{
+PASS
+}
+
+-- [1]17:create timeseries root.db.d2.s02 INT64 ENCODING=RLE COMPRESSOR=SNAPPY tags(city_region=changping, description='this is a region') attributes(speed=112, color=blue)
+STRICT{
+PASS
+}
+
+-- [1]18:create timeseries root.db.d2.s03 with datatype=boolean
+STRICT{
+PASS
+}
+
+-- [1]19:create timeseries root.db.d2.s04 with datatype=float
+STRICT{
+PASS
+}
+
+-- [1]20:create timeseries root.db.d2.s05 with datatype=double
+STRICT{
+PASS
+}
+
+-- [1]21:create timeseries root.db.d2.s06 with datatype=TEXT
+STRICT{
+PASS
+}
+
+-- [1]24:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)aligned values(1000,123,456,true,1.2,1.3,"one day")
+STRICT{
+0
+}
+Elapsed Time: 0.0.65
+
+-- [1]25:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)aligned values(2000,222,444,false,2.3,4.5,"two days")
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]26:insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(2000,789,456,true,1.2,1.3,"hello")
+STRICT{
+0
+}
+Elapsed Time: 0.0.10
+
+-- [1]27:insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(3000,789,444,false,2.3,4.5,"hello")
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]28:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)aligned values(3000,123,456,true,1.2,1.3,"seize the day")
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]29:insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)aligned values(4000,222,444,false,2.3,4.5,"nan shi yang")
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]30:insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(4000,789,456,true,1.2,1.3,"hello,lily")
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]31:insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(5000,789,444,false,2.3,4.5,"hello,lucy")
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]34:create view root.view.v1(c1,c2) as select s01,s02 from root.db.d1
+STRICT{
+PASS
+}
+
+-- [1]35:create view root.view.v2(c1,c2) as select s01,s02 from root.db.d2
+STRICT{
+PASS
+}
+
+-- [1]38:alter view root.view.v1.c2 as select s06 from root.db.d1
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]39:alter view root.view.v2.c2 as select s06 from root.db.d2
+STRICT{
+0
+}
+Elapsed Time: 0.0.12
+
+-- [1]42:select c1,c2 from root.view.v1 where c2 like "%shi%"
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.c1(INT32)      |root.view.v1.c2(TEXT)      |
+----------------------------------------------------------------------------
+4000                 |222                         |nan shi yang               |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]43:select count(*) from root.view.v1 where c2 like "%shi%"
+STRICT{
+count(root.view.v1.c1)(INT64)      |count(root.view.v1.c2)(INT64)      |
+----------------------------------------------------------------------
+1                                  |1                                  |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]44:select c1,c2 from root.view.v1 where c2 like "%day"
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.c1(INT32)      |root.view.v1.c2(TEXT)      |
+----------------------------------------------------------------------------
+1000                 |123                         |one day                    |
+----------------------------------------------------------------------------
+3000                 |123                         |seize the day              |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]45:select c1,c2 from root.view.* where root.view.v1.c2 like "%day"
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.c1(INT32)      |root.view.v2.c1(INT32)      |root.view.v1.c2(TEXT)      |root.view.v2.c2(TEXT)      |
+-----------------------------------------------------------------------------------------------------------------------------------
+1000                 |123                         |null                        |one day                    |null                       |
+-----------------------------------------------------------------------------------------------------------------------------------
+3000                 |123                         |789                         |seize the day              |hello                      |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]46:select c1,c2 from root.view.* where root.view.v1.c2 like "%day" and root.view.v2.c2 like "hello"
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.c1(INT32)      |root.view.v2.c1(INT32)      |root.view.v1.c2(TEXT)      |root.view.v2.c2(TEXT)      |
+-----------------------------------------------------------------------------------------------------------------------------------
+3000                 |123                         |789                         |seize the day              |hello                      |
+总数目：1
+}
+Elapsed Time: 0.0.5
+
+-- [1]47:select c1,c2,s03,s02 from root.view.v1 ,root.db.d1 where root.view.v1.c2 like "%day" and root.db.d1.s03=true
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.c1(INT32)      |root.view.v1.c2(TEXT)      |root.db.d1.s03(BOOLEAN)      |root.db.d1.s02(INT64)      |
+------------------------------------------------------------------------------------------------------------------------------------
+1000                 |123                         |one day                    |true                         |456                        |
+------------------------------------------------------------------------------------------------------------------------------------
+3000                 |123                         |seize the day              |true                         |456                        |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]48:select c1,c2,s03,s02 from root.view.v1 ,root.db.d1 where root.view.v1.c2 like "%day" and root.db.d1.s03=false
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.c1(INT32)      |root.view.v1.c2(TEXT)      |root.db.d1.s03(BOOLEAN)      |root.db.d1.s02(INT64)      |
+总数目：0
+}
+Elapsed Time: 0.0.2

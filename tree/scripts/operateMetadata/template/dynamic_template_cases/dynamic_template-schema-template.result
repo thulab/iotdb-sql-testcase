@@ -1,0 +1,179 @@
+
+-- [1]5:create database root.template.db1
+STRICT{
+PASS
+}
+
+-- [1]6:create database root.template.db2
+STRICT{
+PASS
+}
+
+-- [1]9:create schema template nonAlignedTemplate (s_boolean BOOLEAN encoding=PLAIN compression=ZSTD, s_int INT32 encoding=ZIGZAG compression=ZSTD, s_long INT64 encoding=TS_2DIFF compression=ZSTD, s_float FLOAT encoding=Gorilla compression=GZIP, s_double double encoding=rle compression=SNAPPY, s_txt text encoding=dictionary compression=UNCOMPRESSED)
+STRICT{
+PASS
+}
+
+-- [1]12:set schema template nonAlignedTemplate to root.template.db1.d1.g2
+STRICT{
+PASS
+}
+
+-- [1]13:set schema template nonAlignedTemplate to root.template.db2.d_nonAligned.g2
+STRICT{
+PASS
+}
+
+-- [1]14:set schema template nonAlignedTemplate to root.template.db1.d2.g2
+STRICT{
+PASS
+}
+
+-- [1]17:create timeseries using schema template on root.template.db1.d1.g2
+STRICT{
+PASS
+}
+
+-- [1]18:create timeseries using schema template on root.template.db2.d_nonAligned.g2
+STRICT{
+PASS
+}
+
+-- [1]21:insert into root.template.db1.d1.g2 (time, s_boolean,s_int, s_long, s_float, s_double, s_txt) values (1684828987000, true, 15, 1684828987000, 13.4, 1684828987000.88, "SH7678")
+STRICT{
+0
+}
+Elapsed Time: 0.0.87
+
+-- [1]22:insert into root.template.db1.d1.g2 (time, s_boolean,s_int, s_long, s_float, s_double, s_txt) values (1684828988000, false, 25, 1684828988000, 213.4, 1684828988000.88, "SH7678")
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]23:insert into root.template.db2.d_nonAligned.g2 (time, s_boolean,s_int, s_long, s_float, s_double, s_txt) values (1684828988000, false, 55, 1684828988000, 213.4, 1684828988000.88, "BJ2123")
+STRICT{
+0
+}
+Elapsed Time: 0.0.61
+
+-- [1]24:insert into root.template.db1.d2.g2 (time, s_boolean,s_int, s_long, s_float, s_double, s_txt) values (1684828988000, false, 25, 1684828988000, 313.4, 1684828987000.88, "SH7578")
+STRICT{
+0
+}
+Elapsed Time: 0.0.17
+
+-- [1]27:show schema templates
+STRICT{
+TemplateName(TEXT)      |
+------------------------
+nonAlignedTemplate      |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]28:show nodes in schema template nonAlignedTemplate
+STRICT{
+ChildNodes(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |
+-------------------------------------------------------------------------------------
+s_int                 |INT32               |ZIGZAG              |ZSTD                   |
+-------------------------------------------------------------------------------------
+s_long                |INT64               |TS_2DIFF            |ZSTD                   |
+-------------------------------------------------------------------------------------
+s_double              |DOUBLE              |RLE                 |SNAPPY                 |
+-------------------------------------------------------------------------------------
+s_boolean             |BOOLEAN             |PLAIN               |ZSTD                   |
+-------------------------------------------------------------------------------------
+s_txt                 |TEXT                |DICTIONARY          |UNCOMPRESSED           |
+-------------------------------------------------------------------------------------
+s_float               |FLOAT               |GORILLA             |GZIP                   |
+总数目：6
+}
+Elapsed Time: 0.0.0
+
+-- [1]31:select s_* from root.template.db1.d1.g2
+STRICT{
+Time(TIMESTAMP)      |root.template.db1.d1.g2.s_int(INT32)      |root.template.db1.d1.g2.s_long(INT64)      |root.template.db1.d1.g2.s_double(DOUBLE)      |root.template.db1.d1.g2.s_boolean(BOOLEAN)      |root.template.db1.d1.g2.s_txt(TEXT)      |root.template.db1.d1.g2.s_float(FLOAT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1684828987000        |15                                        |1684828987000                              |1.68482898700088E12                           |true                                            |SH7678                                   |13.4                                        |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1684828988000        |25                                        |1684828988000                              |1.68482898800088E12                           |false                                           |SH7678                                   |213.4                                       |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]32:select count(*) from root.template.db1.d2.g2
+STRICT{
+count(root.template.db1.d2.g2.s_int)(INT64)      |count(root.template.db1.d2.g2.s_long)(INT64)      |count(root.template.db1.d2.g2.s_double)(INT64)      |count(root.template.db1.d2.g2.s_boolean)(INT64)      |count(root.template.db1.d2.g2.s_txt)(INT64)      |count(root.template.db1.d2.g2.s_float)(INT64)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                                                |1                                                 |1                                                   |1                                                    |1                                                |1                                                  |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]35:show paths set schema template nonAlignedTemplate
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.template.db1|
+.d1.g2           |
+-----------------
+root.template.db1|
+.d2.g2           |
+-----------------
+root.template.db2|
+.d_nonAligned.g2 |
+总数目：3
+}
+Elapsed Time: 0.0.0
+
+-- [1]36:show paths using schema template nonAlignedTemplate
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.template.db2|
+.d_nonAligned.g2 |
+-----------------
+root.template.db1|
+.d1.g2           |
+-----------------
+root.template.db1|
+.d2.g2           |
+总数目：3
+}
+Elapsed Time: 0.0.2
+
+-- [1]39:deactivate schema template nonAlignedTemplate from root.template.**
+STRICT{
+PASS
+}
+
+-- [1]42:unset schema template nonAlignedTemplate from root.template.db1.d1.g2
+STRICT{
+PASS
+}
+
+-- [1]43:unset schema template nonAlignedTemplate from root.template.db2.d_nonAligned.g2
+STRICT{
+PASS
+}
+
+-- [1]44:unset schema template nonAlignedTemplate from root.template.db1.d2.g2
+STRICT{
+PASS
+}
+
+-- [1]45:drop schema template nonAlignedTemplate
+STRICT{
+PASS
+}
+
+-- [1]46:drop database root.template.db1
+STRICT{
+PASS
+}
+
+-- [1]47:drop database root.template.db2
+STRICT{
+PASS
+}

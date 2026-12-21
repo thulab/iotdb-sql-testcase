@@ -1,0 +1,51 @@
+
+-- [1]9:create timeseries root.wt04.PLAIN1 WITH DATATYPE=FLOAT,ENCODING=PLAIN,COMPRESSOR=UNCOMPRESSED
+STRICT{
+PASS
+}
+
+-- [1]12:insert into root.wt04(timestamp,PLAIN1) values(1,true)
+STRICT{
+SQLSTATE : 507: Fail to insert measurements [PLAIN1] caused by [data type is not consistent, input true, registered FLOAT]
+}
+
+-- [1]15:insert into root.wt04(timestamp,PLAIN1) values(2,7)
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]17:insert into root.wt04(timestamp,PLAIN1) values(3,9223372036854775807)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]19:insert into root.wt04(timestamp,PLAIN1) values(4,3.4028235E38)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]21:insert into root.wt04(timestamp,PLAIN1) values(5,3.4028235E300)
+STRICT{
+SQLSTATE : 507: Fail to insert measurements [PLAIN1] caused by [The input float value is Infinity]
+}
+
+-- [1]24:insert into root.wt04(timestamp,PLAIN1) values(6,'v1')
+STRICT{
+SQLSTATE : 507: Fail to insert measurements [PLAIN1] caused by [data type is not consistent, input 'v1', registered FLOAT]
+}
+
+-- [1]28:select PLAIN1 from root.wt04 order by time
+STRICT{
+Time(TIMESTAMP)      |root.wt04.PLAIN1(FLOAT)      |
+--------------------------------------------------
+2                    |7.0                          |
+--------------------------------------------------
+3                    |9.223372E18                  |
+--------------------------------------------------
+4                    |3.4028235E38                 |
+总数目：3
+}
+Elapsed Time: 0.0.2

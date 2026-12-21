@@ -1,0 +1,72 @@
+// 时间序列和设备支持字符串contains
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete database root.**;
+<<NULL;
+
+-- 1. 创建测试数据
+create timeseries root.sg.s1 with datatype=INT32,encoding=RLE;
+create timeseries root.sg.s2 with datatype=FLOAT,encoding=RLE;
+create timeseries root.sw.s1 with datatype=BOOLEAN,encoding=PLAIN;
+create timeseries root.ln.wf01.wt01.status with datatype=boolean,encoding=plain tags(tag1=v1,tag2=v2) attributes(attr1=v1,attr2=v2);
+create timeseries root.ln.wf01.wt01.temperature with datatype=float,encoding=rle tags(tag1=M1,tag2=M2) attributes(attr1=N1,attr2=N2);
+create timeseries root.ln.wf01.wt01.hardware with datatype=text,encoding=plain tags(unit_1=c1,unit_2=c2) attributes(attr1=Y1,attr2=y2);
+create timeseries root.ln.wf01.wt02.s1(status) with datatype=boolean,encoding=plain;
+create timeseries root.ln.wf01.wt02.s2(temperature) with datatype=float,encoding=rle;
+create timeseries root.ln.wf01.wt02.s3(hardware) with datatype=text,encoding=plain;
+create timeseries root.ln.wf02.wt01.status with datatype=boolean,encoding=plain tags(tag1=k1,tag2=k2) attributes(attr1=v1,attr2=v2);
+create timeseries root.ln.wf02.wt01.temperature with datatype=float,encoding=rle tags(tag1=M1,tag2=M2) attributes(attr1=N1,attr2=N2);
+create timeseries root.ln.wf02.wt01.hardware with datatype=text,encoding=plain tags(tag1=X1,tag2=X2) attributes(attr1=Y1,attr2=y2);
+create timeseries root.ln.wf03.wt01.status with datatype=boolean,encoding=plain;
+create timeseries root.ln.wf03.wt01.temperature with datatype=float,encoding=rle;
+create timeseries root.ln.wf03.wt01.hardware with datatype=text,encoding=plain;
+create timeseries root.fg.wf01.wt01.status with datatype=boolean,encoding=plain tags(tag1=t1,tag2=t2) attributes(attr1=v1,attr2=v2);
+create timeseries root.fg.wf01.wt01.temperature with datatype=float,encoding=rle tags(tag1=M1,tag2=M2) attributes(attr1=N1,attr2=N2);
+create timeseries root.fg.wf01.wt01.hardware with datatype=text,encoding=plain;
+create timeseries root.fg.wf01.wt01.speed with datatype=float,encoding=plain tags(tag1=P1,tag2=P2) attributes(attr1=Q1,attr2=Q2);
+
+-- 2. 查询包含”root.ln.wf01.wt01.temperature“具体的时间序列
+show timeseries root.** where timeseries contains 'root.ln.wf01.wt01.temperature';
+show timeseries root.ln.** where timeseries contains 'root.ln.wf01.wt01.temperature';
+show timeseries root.ln.*.*.* where timeseries contains 'root.ln.wf01.wt01.temperature';
+show timeseries root.ln.wf01.wt01.* where timeseries contains 'root.ln.wf01.wt01.temperature';
+-- 3. 查询包含“root.ln.wf02”的所有时间序列
+show timeseries root.** where timeseries contains 'root.ln.wf02';
+show timeseries root.ln.** where timeseries contains 'root.ln.wf02';
+show timeseries root.ln.*.*.* where timeseries contains 'root.ln.wf02';
+-- 4. 查询包含“hardware”的所有时间序列
+show timeseries root.** where timeseries contains 'hardware';
+show timeseries root.ln.** where timeseries contains 'hardware';
+show timeseries root.ln.*.*.* where timeseries contains 'hardware';
+show timeseries root.ln.wf01.** where timeseries contains 'hardware';
+show timeseries root.ln.*.wt01.* where timeseries contains 'hardware';
+show timeseries root.*.wf01.wt01.* where timeseries contains 'hardware';
+-- 5. 查询包含“wf03.wt01”的所有时间序列
+show timeseries root.** where timeseries contains 'wf03.wt01';
+show timeseries root.ln.**.hardware where timeseries contains 'wf03.wt01';
+show timeseries root.*.**.temperature where timeseries contains 'wf03.wt01';
+show timeseries root.*.*.*.status where timeseries contains 'wf03.wt01';
+-- 6. 查询物理量含有“eed"的所有时间序列
+show timeseries root.** where timeseries contains 'eed';
+show timeseries root.*.wf01.*.* where timeseries contains 'eed';
+show timeseries root.*.wf01.wt01.* where timeseries contains 'eed';
+-- 7. 查询设备名含有“wf01”的所有时间序列
+show timeseries root.** where timeseries contains 'wf01';
+show timeseries root.*.*.wt01.* where timeseries contains 'wf01';
+show timeseries root.*.*.wt01.status where timeseries contains 'wf01';
+show timeseries root.fg.*.wt01.hardware where timeseries contains 'wf01';
+-- 8. 查询包含“a”的所有时间序列
+show timeseries root.ln.** where timeseries contains 'a';
+show timeseries root.*.*.wt01.* where timeseries contains 'a';
+show timeseries root.ln.*.wt01.* where timeseries contains 'a';
+show timeseries root.*.wf01.wt01.* where timeseries contains 'a';
+-- 9. 数据库和设备名为同一字段
+show timeseries root.** where timeseries contains 's1';
+show timeseries root.*.s1 where timeseries contains 's1';
+
+-- 10. 清理环境
+
+connect root/TimechoDB@2021;
+delete database root.**;
+<<NULL;

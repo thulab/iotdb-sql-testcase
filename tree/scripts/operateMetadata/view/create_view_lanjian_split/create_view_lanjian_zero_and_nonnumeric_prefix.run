@@ -1,0 +1,64 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop device template 0MO;
+<<null;
+drop device template MO;
+<<null;
+drop database root.0MO;
+<<null;
+drop database root.MO;
+<<null;
+
+-- 2. 模板操作
+create schema template 0MO(0MO int32 compressor=SNAPPY,0mo int64 ENCODING=RLE compressor=LZ4);
+create schema template MO(MO int32 compressor=SNAPPY,mo int64 ENCODING=RLE compressor=LZ4);
+
+-- 3. 创建数据库
+create database root.0MO;
+create database root.MO;
+
+-- 4. 设置/取消模板
+set schema template 0MO to root.0MO.0MO;
+set schema template MO to root.0MO.0MO;<<sqlstate;
+set schema template 0MO to root.0MO.0MO;<<sqlstate;
+set schema template MO to root.MO.MO;
+
+-- 5. 写入数据
+insert into root.MO.MO(time,mo,MO)  values(1,2,2);
+insert into root.MO.MO(time,mo,MO)  values(2,20,20);
+insert into root.0MO.0MO(time,0mo,0MO)  values(1,2,2);
+insert into root.0MO.0MO(time,0mo,0MO)  values(2,20,20);
+
+-- 6. 查询验证
+select * from root.0MO.0MO;
+select * from root.MO.MO;
+
+-- 7. 刷新数据
+flush;
+
+-- 8. 查询验证
+select * from root.0MO.0MO;
+select * from root.MO.MO;
+
+-- 9. 删除数据库、删除模板
+drop database root.0MO;
+drop database root.MO;
+drop device template 0MO;
+drop device template MO;
+
+-- 10. 查询验证
+show databases root.0MO;
+show databases root.MO;
+show schema templates;
+
+-- 11. 清理环境
+drop device template 0MO;
+<<null;
+drop device template MO;
+<<null;
+drop database root.0MO;
+<<null;
+drop database root.MO;
+<<null;

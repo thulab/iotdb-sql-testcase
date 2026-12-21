@@ -1,0 +1,98 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]14:create schema template t1(s_0 DOUBLE compressor=SNAPPY ,s_1  DOUBLE ENCODING=RLE compressor=LZ4 ,s_2  DOUBLE ENCODING=TS_2DIFF compressor=GZIP,s_3 DOUBLE ENCODING=GORILLA compressor=ZSTD,s_4 DOUBLE compressor=ZSTD,s_5 DOUBLE ENCODING=CHIMP compressor=UNCOMPRESSED,s_6 DOUBLE compressor=LZ4,s_7 DOUBLE compressor=GZIP,s_8 DOUBLE compressor=ZSTD,s_9 DOUBLE compressor=ZSTD,s_10 DOUBLE compressor=SNAPPY,s_11 DOUBLE compressor=UNCOMPRESSED)
+STRICT{
+PASS
+}
+
+-- [1]17:set  schema template t1 to root.db
+STRICT{
+PASS
+}
+
+-- [1]20:create view root.db.t1.v0 as select s_0 from root.db.t1
+STRICT{
+SQLSTATE : 300: Columns in the query statement is empty. Please check your SQL.
+}
+
+-- [1]24:create timeseries root.db.t1.s_0 with datatype=DOUBLE,compressor=SNAPPY
+STRICT{
+SQLSTATE : 516: Cannot create timeseries [root.db.t1.s_0] since device template [t1] already set on path [root.db].
+}
+
+-- [1]28:insert into root.db.t1(time,s_1) values (1,1.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.217
+
+-- [1]31:create view root.db.t1.v0 as select s_0 from root.db.t1
+STRICT{
+SQLSTATE : 300: Can not create view under template.
+}
+
+-- [1]35:show timeseries root.db.t1.*
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_1        |null             |root.db             |DOUBLE              |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_0        |null             |root.db             |DOUBLE              |GORILLA             |SNAPPY                 |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_3        |null             |root.db             |DOUBLE              |GORILLA             |ZSTD                   |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_2        |null             |root.db             |DOUBLE              |TS_2DIFF            |GZIP                   |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_5        |null             |root.db             |DOUBLE              |CHIMP               |UNCOMPRESSED           |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_4        |null             |root.db             |DOUBLE              |GORILLA             |ZSTD                   |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_7        |null             |root.db             |DOUBLE              |GORILLA             |GZIP                   |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_6        |null             |root.db             |DOUBLE              |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_9        |null             |root.db             |DOUBLE              |GORILLA             |ZSTD                   |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_8        |null             |root.db             |DOUBLE              |GORILLA             |ZSTD                   |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_11       |null             |root.db             |DOUBLE              |GORILLA             |UNCOMPRESSED           |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.s_10       |null             |root.db             |DOUBLE              |GORILLA             |SNAPPY                 |null            |null                  |null                |null                          |BASE                |
+总数目：12
+}
+Elapsed Time: 0.0.1
+
+-- [1]36:select v0 from root.db.t1
+STRICT{
+Time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]37:show view
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]40:insert into root.db.t2(time,s_1)aligned values (1,1.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.9
+
+-- [1]43:show devices root.db.*
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.db.t1        |false                |t1                  |INF                |
+------------------------------------------------------------------------------
+root.db.t2        |false                |t1                  |INF                |
+总数目：2
+}
+Elapsed Time: 0.0.1

@@ -1,0 +1,65 @@
+// 时间序列管理 Timeseries：修改【序列】名称 创建【模版】时间序列
+-- 0. 用例执行前清理本场景涉及的数据和对象
+connect root/TimechoDB@2021;
+delete timeseries of device template t1 from root.g1.**;
+<<NULL;
+unset device template t1 from root.g1.d1;
+<<NULL;
+drop database root.g1;
+<<NULL;
+drop device template t1;
+<<NULL;
+-- 1. 创建设备模板
+create device template t1 (s1 boolean,s2 text,s3 int32,s4 int64,s5 float,s6 double,s7 string,s8 date,s9 blob,s10 timestamp);
+-- 2. 创建测试数据库
+create database root.g1;
+-- 3. 绑定设备模板
+set device template t1 to root.g1.d1;
+-- 4. 按设备模板创建时间序列
+create timeseries using device template on root.g1.d1;
+-- 5. 查看改名后的元数据
+show timeseries root.g1.**;
+-- 6. 统计改名后的元数据
+count timeseries root.g1.**;
+
+-- 7. 写入测试数据
+insert into root.g1.d1(timestamp, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10)  values (1, true, '测试文本t2', 2026, 1234567890123, 3.1415, 3.1415926535, '测试字符串t7', '2026-03-01', X'68656C6C6F', 1740816000000);
+
+-- 8. 改名或修改时间序列属性
+alter timeseries root.g1.d1.s1 rename to root.g1.d1.s_1;
+<<SQLSTATE;
+alter timeseries root.g1.d1.s2 rename to root.g1.d1.s_2;
+<<SQLSTATE;
+alter timeseries root.g1.d1.s3 rename to root.g1.d1.s_3;
+<<SQLSTATE;
+alter timeseries root.g1.d1.s4 rename to root.g1.d1.s_4;
+<<SQLSTATE;
+alter timeseries root.g1.d1.s5 rename to root.g1.d1.s_5;
+<<SQLSTATE;
+alter timeseries root.g1.d1.s6 rename to root.g1.d1.s_6;
+<<SQLSTATE;
+alter timeseries root.g1.d1.s7 rename to root.g1.d1.s_7;
+<<SQLSTATE;
+alter timeseries root.g1.d1.s8 rename to root.g1.d1.s_8;
+<<SQLSTATE;
+alter timeseries root.g1.d1.s9 rename to root.g1.d1.s_9;
+<<SQLSTATE;
+alter timeseries root.g1.d1.s10 rename to root.g1.d1.s_10;
+<<SQLSTATE;
+-- 9. 查询并验证改名结果
+select * from root.g1.d1;
+select s_1 from root.g1.d1;
+-- 10. 查看改名后的元数据
+show timeseries root.g1.**;
+-- 11. 统计改名后的元数据
+count timeseries root.g1.**;
+-- 12. 用例执行后清理本场景创建的数据和对象
+connect root/TimechoDB@2021;
+delete timeseries of device template t1 from root.g1.**;
+<<NULL;
+unset device template t1 from root.g1.d1;
+<<NULL;
+drop database root.g1;
+<<NULL;
+drop device template t1;
+<<NULL;

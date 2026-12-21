@@ -1,0 +1,37 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理环境
+drop database root.db;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+
+-- 3. 创建时间序列
+create timeseries root.db.device.s01 with datatype=INT32;
+create timeseries root.db.device.s02 with datatype=INT32;
+
+-- 4. 创建视图
+CREATE VIEW root.db.device.status AS SELECT s01 FROM root.db.device;
+CREATE VIEW root.db.device.sub.hardware AS SELECT s02 FROM root.db.device;
+
+-- 5. 写入数据
+insert into root.db.device(time,s01,s02,status) values(1,1,1,2);
+<<sqlstate;
+insert into root.db.device.sub(time,hardware) values(2,22);
+
+-- 6. 查询验证
+select sub.hardware,status,s01,s02 from root.db.device;
+
+-- 7. 删除视图
+drop view root.**;
+
+-- 8. 查询验证
+show view;
+show timeseries root.db.device.s01;
+show timeseries root.db.device.s02;
+
+-- 9. 用例结束后清理环境
+drop database root.db;
+<<null;

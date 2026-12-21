@@ -1,0 +1,525 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]15:create aligned timeseries root.db.d1(s01 INT32,s02 INT64)
+STRICT{
+PASS
+}
+
+-- [1]16:create timeseries root.db.d2.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]17:create timeseries root.db.d2.s02 with datatype=TEXT
+STRICT{
+PASS
+}
+
+-- [1]20:insert into root.db.d1(time,s01,s02)aligned values(1000,123,456)
+STRICT{
+0
+}
+Elapsed Time: 0.0.62
+
+-- [1]21:insert into root.db.d2(time,s01,s02) values(2000,789,"hello")
+STRICT{
+0
+}
+Elapsed Time: 0.0.11
+
+-- [1]24:create view root.view.v1(c1,c2) as root.db.d1.s01,root.db.d2.s02
+STRICT{
+PASS
+}
+
+-- [1]27:show view root.view.v1.*
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |null            |null                  |VIEW                |root.db.d1.s01    |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |root.view           |TEXT                |null            |null                  |VIEW                |root.db.d2.s02    |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]30:alter view root.view.v1.c1  add TAGS unit=c,city=beijing,city_region=changping,color=read
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]31:alter view root.view.v1.c1  add attributes desc1=book,desc2=music,desc3=hiking,desc4=thingking
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]34:show view root.view.v1.*
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |{"city_region":"|{"desc1":"book","desc2|VIEW                |root.db.d1.s01    |
+                      |                    |                    |changping","uni|":"music","desc3":"hi|                    |                  |
+                      |                    |                    |t":"c","color":|king","desc4":"thingk|                    |                  |
+                      |                    |                    |"read","city":"|ing"}                 |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |root.view           |TEXT                |null            |null                  |VIEW                |root.db.d2.s02    |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]35:show view root.view.** where unit=c
+STRICT{
+SQLSTATE : 701: unexpected filter key
+}
+
+-- [1]37:show view root.view.** where unit=c and city=beijing
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:36 mismatched input 'and' expecting {<EOF>, ';'}
+}
+
+-- [1]39:show view root.view.** where TAGS(city) contains 'beijing'
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |{"city_region":"|{"desc1":"book","desc2|VIEW                |root.db.d1.s01    |
+                      |                    |                    |changping","uni|":"music","desc3":"hi|                    |                  |
+                      |                    |                    |t":"c","color":|king","desc4":"thingk|                    |                  |
+                      |                    |                    |"read","city":"|ing"}                 |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]40:show timeseries root.view.** where TAGS(city) contains 'beijing'
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |null             |root.view           |INT32               |null                |null                   |{"city_region":"|{"desc1":"book","desc2|null                |null                          |VIEW                |
+                      |                 |                    |                    |                    |                       |changping","uni|":"music","desc3":"hi|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |t":"c","color":|king","desc4":"thingk|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |"read","city":"|ing"}                 |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |beijing"}       |                      |                    |                              |                    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]41:show view root.view.** where TAGS(city) contains 'not exist'
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]42:show timeseries root.view.** where TAGS(city) contains 'not exist'
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]43:show view root.view.** where TAGS(not_exist) contains 'not exist'
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]44:show timeseries root.view.** where TAGS(not_exist) contains 'not exist'
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]47:show view root.view.** where TAGS(not_exist) contains 'not exist' and tags(city) contains 'shanghai'
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:66 mismatched input 'and' expecting {<EOF>, ';'}
+}
+
+-- [1]49:show timeseries root.view.** where TAGS(not_exist) contains 'not exist' and tags(city) contains 'shanghai'
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:72 mismatched input 'and' expecting {<EOF>, ';'}
+}
+
+-- [1]51:show view root.view.** where TAGS(city)='beijing' and tags(color)='blue'
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:50 mismatched input 'and' expecting {<EOF>, ';'}
+}
+
+-- [1]53:show view root.view.** where view contains 'c1'
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:34 missing {'==', '='} at 'contains'
+}
+
+-- [1]55:show view root.view.** where timeseries contains 'c1'
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |{"city_region":"|{"desc1":"book","desc2|VIEW                |root.db.d1.s01    |
+                      |                    |                    |changping","uni|":"music","desc3":"hi|                    |                  |
+                      |                    |                    |t":"c","color":|king","desc4":"thingk|                    |                  |
+                      |                    |                    |"read","city":"|ing"}                 |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]56:show timeseries root.view.** where timeseries contains 'c1'
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |null             |root.view           |INT32               |null                |null                   |{"city_region":"|{"desc1":"book","desc2|null                |null                          |VIEW                |
+                      |                 |                    |                    |                    |                       |changping","uni|":"music","desc3":"hi|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |t":"c","color":|king","desc4":"thingk|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |"read","city":"|ing"}                 |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |beijing"}       |                      |                    |                              |                    |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]57:show view root.view.** where timeseries contains 'not'
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]58:show view root.view.** where datatype=int32
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |{"city_region":"|{"desc1":"book","desc2|VIEW                |root.db.d1.s01    |
+                      |                    |                    |changping","uni|":"music","desc3":"hi|                    |                  |
+                      |                    |                    |t":"c","color":|king","desc4":"thingk|                    |                  |
+                      |                    |                    |"read","city":"|ing"}                 |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]59:show view root.view.** where datatype=text
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |root.view           |TEXT                |null            |null                  |VIEW                |root.db.d2.s02    |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]60:show view root.view.** where datatype=boolean
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]61:show view root.view.** where datatype=int
+STRICT{
+SQLSTATE : 701: unsupported datatype: int
+}
+
+-- [1]63:show view  where path contains 'c2'
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:17 extraneous input 'path' expecting {ID, QUOTED_ID}
+}
+
+-- [1]65:show timeseries  where path contains 'c2'
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:23 no viable alternative at input 'where path'
+}
+
+-- [1]69:alter view root.view.v1.c2  add TAGS unit=c,city=beijing,city_region=changping,color=read
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]72:show view root.view.** where TAGS(city) contains 'beijing'
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |{"city_region":"|{"desc1":"book","desc2|VIEW                |root.db.d1.s01    |
+                      |                    |                    |changping","uni|":"music","desc3":"hi|                    |                  |
+                      |                    |                    |t":"c","color":|king","desc4":"thingk|                    |                  |
+                      |                    |                    |"read","city":"|ing"}                 |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |root.view           |TEXT                |{"city_region":"|null                  |VIEW                |root.db.d2.s02    |
+                      |                    |                    |changping","uni|                      |                    |                  |
+                      |                    |                    |t":"c","color":|                      |                    |                  |
+                      |                    |                    |"read","city":"|                      |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]73:show timeseries root.view.** where TAGS(city) contains 'beijing'
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |null             |root.view           |INT32               |null                |null                   |{"city_region":"|{"desc1":"book","desc2|null                |null                          |VIEW                |
+                      |                 |                    |                    |                    |                       |changping","uni|":"music","desc3":"hi|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |t":"c","color":|king","desc4":"thingk|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |"read","city":"|ing"}                 |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |beijing"}       |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |null             |root.view           |TEXT                |null                |null                   |{"city_region":"|null                  |null                |null                          |VIEW                |
+                      |                 |                    |                    |                    |                       |changping","uni|                      |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |t":"c","color":|                      |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |"read","city":"|                      |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |beijing"}       |                      |                    |                              |                    |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]74:show timeseries root.view.** where TAGS(city) contains 'beijing' limit 1 offset 1
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |null             |root.view           |TEXT                |null                |null                   |{"city_region":"|null                  |null                |null                          |VIEW                |
+                      |                 |                    |                    |                    |                       |changping","uni|                      |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |t":"c","color":|                      |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |"read","city":"|                      |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |beijing"}       |                      |                    |                              |                    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]75:show view root.view.** where TAGS(city) contains 'beijing' limit 1 offset 1
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |root.view           |TEXT                |{"city_region":"|null                  |VIEW                |root.db.d2.s02    |
+                      |                    |                    |changping","uni|                      |                    |                  |
+                      |                    |                    |t":"c","color":|                      |                    |                  |
+                      |                    |                    |"read","city":"|                      |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]76:show view root.view.** where TAGS(city) contains 'beijing' limit 1 offset 3
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]79:insert into root.view.v1(time,c1,c2) values(3000,321,"tags test,show view test")
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]82:select c1 ,c2 from root.view.v1
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.c1(INT32)      |root.view.v1.c2(TEXT)      |
+----------------------------------------------------------------------------
+1000                 |123                         |null                       |
+----------------------------------------------------------------------------
+2000                 |null                        |hello                      |
+----------------------------------------------------------------------------
+3000                 |321                         |tags test,show view test   |
+总数目：3
+}
+Elapsed Time: 0.0.2
+
+-- [1]85:create view root.view.v1(c3) as select s01+s02 from root.db.d1
+STRICT{
+PASS
+}
+
+-- [1]88:show view root.view.**
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c3       |root.view           |DOUBLE              |null            |null                  |VIEW                |root.db.d1.s01 + r|
+                      |                    |                    |                |                      |                    |oot.db.d1.s02     |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |{"city_region":"|{"desc1":"book","desc2|VIEW                |root.db.d1.s01    |
+                      |                    |                    |changping","uni|":"music","desc3":"hi|                    |                  |
+                      |                    |                    |t":"c","color":|king","desc4":"thingk|                    |                  |
+                      |                    |                    |"read","city":"|ing"}                 |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |root.view           |TEXT                |{"city_region":"|null                  |VIEW                |root.db.d2.s02    |
+                      |                    |                    |changping","uni|                      |                    |                  |
+                      |                    |                    |t":"c","color":|                      |                    |                  |
+                      |                    |                    |"read","city":"|                      |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]91:alter view root.view.v1.c3  add TAGS unit=a,city=jinan,city_region=licheng,color=red
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]92:alter view root.view.v1.c3  add attributes date1=mon,date2=tue,date3=sat,date4=fri
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]95:show view root.view.**
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c3       |root.view           |DOUBLE              |{"city_region":"|{"date4":"fri","date3"|VIEW                |root.db.d1.s01 + r|
+                      |                    |                    |licheng","unit"|:"sat","date2":"tue",|                    |oot.db.d1.s02     |
+                      |                    |                    |:"a","color":"r|"date1":"mon"}        |                    |                  |
+                      |                    |                    |ed","city":"jin|                      |                    |                  |
+                      |                    |                    |an"}            |                      |                    |                  |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |{"city_region":"|{"desc1":"book","desc2|VIEW                |root.db.d1.s01    |
+                      |                    |                    |changping","uni|":"music","desc3":"hi|                    |                  |
+                      |                    |                    |t":"c","color":|king","desc4":"thingk|                    |                  |
+                      |                    |                    |"read","city":"|ing"}                 |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |root.view           |TEXT                |{"city_region":"|null                  |VIEW                |root.db.d2.s02    |
+                      |                    |                    |changping","uni|                      |                    |                  |
+                      |                    |                    |t":"c","color":|                      |                    |                  |
+                      |                    |                    |"read","city":"|                      |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]98:alter view root.db.d1.s01 add TAGS unit=b
+STRICT{
+SQLSTATE : 507: root.db.d1.s01 is not view.
+}
+
+-- [1]101:alter timeseries root.db.d1.s01 add tags unit=d,city=datong,city_region=yungang,color=black
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]102:alter timeseries root.db.d1.s01 upsert tags( unit=d,city=datong,city_region=yungang,color=black) ATTRIBUTES(job1=comp,job2=street,job3=test)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]105:show view root.view.**
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c3       |root.view           |DOUBLE              |{"city_region":"|{"date4":"fri","date3"|VIEW                |root.db.d1.s01 + r|
+                      |                    |                    |licheng","unit"|:"sat","date2":"tue",|                    |oot.db.d1.s02     |
+                      |                    |                    |:"a","color":"r|"date1":"mon"}        |                    |                  |
+                      |                    |                    |ed","city":"jin|                      |                    |                  |
+                      |                    |                    |an"}            |                      |                    |                  |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |{"city_region":"|{"desc1":"book","desc2|VIEW                |root.db.d1.s01    |
+                      |                    |                    |changping","uni|":"music","desc3":"hi|                    |                  |
+                      |                    |                    |t":"c","color":|king","desc4":"thingk|                    |                  |
+                      |                    |                    |"read","city":"|ing"}                 |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c2       |root.view           |TEXT                |{"city_region":"|null                  |VIEW                |root.db.d2.s02    |
+                      |                    |                    |changping","uni|                      |                    |                  |
+                      |                    |                    |t":"c","color":|                      |                    |                  |
+                      |                    |                    |"read","city":"|                      |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]106:show timeseries root.db.d1.*
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d1.s02        |null             |root.db             |INT64               |TS_2DIFF            |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d1.s01        |null             |root.db             |INT32               |TS_2DIFF            |LZ4                    |{"city_region":"|{"job2":"street","job1|null                |null                          |BASE                |
+                      |                 |                    |                    |                    |                       |yungang","unit"|":"comp","job3":"test|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |:"d","color":"b|"}                    |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |lack","city":"d|                      |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |atong"}         |                      |                    |                              |                    |
+总数目：2
+}
+Elapsed Time: 0.0.0
+
+-- [1]107:show view root.** where  TAGS(city) contains 'datong'
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]108:show timeseries root.** where  TAGS(city) contains 'datong'
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d1.s01        |null             |root.db             |INT32               |TS_2DIFF            |LZ4                    |{"city_region":"|{"job2":"street","job1|null                |null                          |BASE                |
+                      |                 |                    |                    |                    |                       |yungang","unit"|":"comp","job3":"test|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |:"d","color":"b|"}                    |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |lack","city":"d|                      |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |atong"}         |                      |                    |                              |                    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]109:show timeseries where datatype=int32
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d1.s01        |null             |root.db             |INT32               |TS_2DIFF            |LZ4                    |{"city_region":"|{"job2":"street","job1|null                |null                          |BASE                |
+                      |                 |                    |                    |                    |                       |yungang","unit"|":"comp","job3":"test|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |:"d","color":"b|"}                    |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |lack","city":"d|                      |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |atong"}         |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.d2.s01        |null             |root.db             |INT32               |TS_2DIFF            |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |null             |root.view           |INT32               |null                |null                   |{"city_region":"|{"desc1":"book","desc2|null                |null                          |VIEW                |
+                      |                 |                    |                    |                    |                       |changping","uni|":"music","desc3":"hi|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |t":"c","color":|king","desc4":"thingk|                    |                              |                    |
+                      |                 |                    |                    |                    |                       |"read","city":"|ing"}                 |                    |                              |                    |
+                      |                 |                    |                    |                    |                       |beijing"}       |                      |                    |                              |                    |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]110:show view where datatype=int32
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c1       |root.view           |INT32               |{"city_region":"|{"desc1":"book","desc2|VIEW                |root.db.d1.s01    |
+                      |                    |                    |changping","uni|":"music","desc3":"hi|                    |                  |
+                      |                    |                    |t":"c","color":|king","desc4":"thingk|                    |                  |
+                      |                    |                    |"read","city":"|ing"}                 |                    |                  |
+                      |                    |                    |beijing"}       |                      |                    |                  |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]111:show view where datatype=double
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.c3       |root.view           |DOUBLE              |{"city_region":"|{"date4":"fri","date3"|VIEW                |root.db.d1.s01 + r|
+                      |                    |                    |licheng","unit"|:"sat","date2":"tue",|                    |oot.db.d1.s02     |
+                      |                    |                    |:"a","color":"r|"date1":"mon"}        |                    |                  |
+                      |                    |                    |ed","city":"jin|                      |                    |                  |
+                      |                    |                    |an"}            |                      |                    |                  |
+总数目：1
+}
+Elapsed Time: 0.0.2

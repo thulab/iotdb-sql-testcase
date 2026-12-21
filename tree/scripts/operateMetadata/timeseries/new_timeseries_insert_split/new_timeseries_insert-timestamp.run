@@ -1,0 +1,31 @@
+//时间序列管理 Timeseries：TIMESTAMP 时间序列插入
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+-- 1. 清理测试库 root.wt03 中的历史数据
+delete DATABASE root.wt03;
+<<NULL;
+
+-- 2. 创建 TIMESTAMP 时间序列
+create timeseries root.wt03.PLAIN1 WITH DATATYPE=TIMESTAMP,ENCODING=PLAIN,COMPRESSOR=UNCOMPRESSED;
+
+-- 3. 写入连字符分隔的时间文本
+insert into root.wt03(timestamp,PLAIN1) values(2022-03-24 00:00:01,2022-03-24 00:00:01);
+-- 4. 写入斜杠分隔的时间文本
+insert into root.wt03(timestamp,PLAIN1) values(2022/03/24 00:00:02,2022/03/24 00:00:02);
+-- 5. 写入点号分隔的时间文本
+insert into root.wt03(timestamp,PLAIN1) values(2022.03.24 00:00:03,2022.03.24 00:00:03);
+-- 6. 写入包含时区偏移的时间文本
+insert into root.wt03(timestamp,PLAIN1) values(2022-03-24 00:00:04-08:00,2022-03-24 00:00:04-08:00);
+-- 7. 写入包含毫秒和时区偏移的时间文本
+insert into root.wt03(timestamp,PLAIN1) values(2022-03-24 00:00:05.100-08:00,2022-03-24 00:00:05.100-08:00);
+-- 8. 写入英文月份缩写的时间文本，预期返回 SQLSTATE
+insert into root.wt03(timestamp,PLAIN1) values(2022-Jun-24 00:00:05.100-08:00,2022-Jun-24 00:00:05.100-08:00);
+<<SQLSTATE;
+
+
+-- 9. 按时间顺序查询写入的数据
+select PLAIN1 from root.wt03 order by time;
+
+-- 10. 删除测试库 root.wt03
+delete DATABASE root.wt03;
+<<NULL;

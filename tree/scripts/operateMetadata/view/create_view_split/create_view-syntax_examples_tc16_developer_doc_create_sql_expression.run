@@ -1,0 +1,46 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理环境
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+
+-- 3. 创建时间序列
+create timeseries root.db.d01.temperature01 with datatype=float;
+create timeseries root.db.d01.temperature02 with datatype=float;
+create timeseries root.db.d01.s01 with datatype=float;
+
+-- 4. 创建视图
+CREATE VIEW root.db.d01.avg_temperature AS SELECT (temperature01 + temperature02) / 2 FROM root.db.d01;
+
+-- 5. 写入数据
+insert into root.db.d01(time,temperature01,temperature02)values(1,1.2,2.2);
+
+-- 6. 查询验证
+select temperature01,temperature02,avg_temperature from root.db.d01;
+
+-- 7. 修改视图定义
+alter view root.db.d01.avg_temperature as select temperature01/temperature02 FROM root.db.d01;
+
+-- 8. 写入数据
+insert into root.db.d01(time,temperature01,temperature02)values(2,2.2,0.0);
+
+-- 9. 查询验证
+select temperature01,temperature02,avg_temperature from root.db.d01;
+select temperature01,temperature02,cast(avg_temperature as INT32) from root.db.d01;
+<<sqlstate;
+
+-- 10. 创建视图
+CREATE VIEW root.view.device.avg_temp_copy AS root.db.d01.avg_temperature;
+<<sqlstate;
+
+-- 11. 清理环境
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;

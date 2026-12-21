@@ -1,0 +1,109 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]15:create aligned timeseries root.db.d1(s01 INT32,s02 INT64)
+STRICT{
+PASS
+}
+
+-- [1]16:create timeseries root.db.d2.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]17:create timeseries root.db.d2.s02 with datatype=TEXT
+STRICT{
+PASS
+}
+
+-- [1]20:create view root.view.v1(col1,col2) as root.db.d1.s01,root.db.d2.s01
+STRICT{
+PASS
+}
+
+-- [1]23:insert into root.db.d1(time,s01,s02)aligned values(100,200,300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.74
+
+-- [1]24:insert into root.db.d1(time,s01,s02)aligned values(200,300,400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]25:insert into root.db.d2(time,s01,s02) values(300,300,400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.8
+
+-- [1]26:insert into root.db.d2(time,s01,s02) values(400,300,400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]27:insert into root.view.v1(time,col1) aligned values(300,"hello")
+STRICT{
+SQLSTATE : 507: Fail to insert measurements [col1] caused by [data type is not consistent, input 'hello', registered INT32]
+}
+
+-- [1]29:insert into root.view.v1(time,col1) aligned values(300,2147483647)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]32:select col1,col2 from root.view.v1
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.col1(INT32)      |root.view.v1.col2(INT32)      |
+---------------------------------------------------------------------------------
+100                  |200                           |null                          |
+---------------------------------------------------------------------------------
+200                  |300                           |null                          |
+---------------------------------------------------------------------------------
+300                  |2147483647                    |300                           |
+---------------------------------------------------------------------------------
+400                  |null                          |300                           |
+总数目：4
+}
+Elapsed Time: 0.0.3
+
+-- [1]35:flush
+STRICT{
+PASS
+}
+
+-- [1]38:select col1,col2 from root.view.v1
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.col1(INT32)      |root.view.v1.col2(INT32)      |
+---------------------------------------------------------------------------------
+100                  |200                           |null                          |
+---------------------------------------------------------------------------------
+200                  |300                           |null                          |
+---------------------------------------------------------------------------------
+300                  |2147483647                    |300                           |
+---------------------------------------------------------------------------------
+400                  |null                          |300                           |
+总数目：4
+}
+Elapsed Time: 0.0.2
+
+-- [1]39:select count(col1),count(col2) from root.view.v1
+STRICT{
+count(root.view.v1.col1)(INT64)      |count(root.view.v1.col2)(INT64)      |
+--------------------------------------------------------------------------
+3                                    |2                                    |
+总数目：1
+}
+Elapsed Time: 0.0.1

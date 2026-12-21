@@ -1,0 +1,61 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.db;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+
+-- 3. 创建时间序列
+create aligned timeseries root.db.d1(s01 INT32,s02 INT64,s03 boolean,s04 float,s05 double,s06 text);
+create timeseries root.db.d2.s01 with datatype=INT32;
+create timeseries root.db.d2.s02 with datatype=INT64;
+create timeseries root.db.d2.s03 with datatype=boolean;
+create timeseries root.db.d2.s04 with datatype=float;
+create timeseries root.db.d2.s05 with datatype=double;
+create timeseries root.db.d2.s06 with datatype=TEXT;
+
+-- 4. 写入数据
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06) aligned values(1,1,1,true,1,1,"aligned 1");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06) aligned values(2,2,2,false,2,2,"aligned row 2");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06) aligned values(3,3,3,true,3,3,"aligned row 3");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(1,1,1,true,1,1,"normal 1");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(2,2,2,false,2,2,"normal row 2");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(3,3,3,true,3,3,"normal row 3");
+
+-- 5. 创建视图
+create view root.db.${2}(${2}_${3}) as select s01,s02,s03,s04,s05,s06 from root.db.*;
+
+-- 6. 查询验证
+select d1_s04,d1_s01,d1_s03,d2_s02,d2_s05,d2_s06 from root.db.**;
+
+-- 7. 删除时间序列
+delete timeseries root.db.d1.s01;
+delete timeseries root.db.d2.s01;
+
+-- 8. 查询验证
+show timeseries root.db.d1.*;
+show timeseries root.db.d2.*;
+
+-- 9. 写入数据
+insert into root.db.d1(time,d1_s01,s02,s03,s04,s05,s06) aligned values(4,4,4,true,4,4,"aligned s01 will be created auto or not");
+<<sqlstate;
+insert into root.db.d2(time,d2_s01,s02,s03,s04,s05,s06) values(4,4,4,true,4,4,"normal s01 will be created auto or not");
+<<sqlstate;
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06,d1_s01) aligned values(5000,4,4,true,4,4,"aligned s01 will be created auto or not",444);
+<<sqlstate;
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06,d2_s01) values(5000,4,4,true,4,4,"normal s01 will be created auto or not",444);
+<<sqlstate;
+
+-- 10. 查询验证
+show view root.db.**;
+select s01,s02,s03,s04,s05,s06,d1_s01,d1_s02,d1_s03,d1_s04,d1_s05,d1_s06 from root.db.d1;
+<<sqlstate;
+select s01,s02,s03,s04,s05,s06,d2_s01,d2_s02,d2_s03,d2_s04,d2_s05,d2_s06 from root.db.d2;
+<<sqlstate;
+
+-- 11. 清理环境
+drop database root.db;
+<<null;

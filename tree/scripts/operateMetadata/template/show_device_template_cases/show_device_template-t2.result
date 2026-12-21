@@ -1,0 +1,153 @@
+
+-- [1]11:create database root.sg
+STRICT{
+PASS
+}
+
+-- [1]13:create database root.ln
+STRICT{
+PASS
+}
+
+-- [1]15:create timeseries root.sg.d1.s1 with datatype=INT32,encoding=RLE
+STRICT{
+PASS
+}
+
+-- [1]17:create aligned timeseries root.sg.d2(s1 FLOAT, s2 BOOLEAN)
+STRICT{
+PASS
+}
+
+-- [1]19:create device template t1 (temperature FLOAT encoding=RLE, status BOOLEAN encoding=PLAIN compression=SNAPPY)
+STRICT{
+PASS
+}
+
+-- [1]21:set device template t1 to root.ln.wf01.wt01
+STRICT{
+PASS
+}
+
+-- [1]23:create timeseries using device template on root.ln.wf01.wt01
+STRICT{
+PASS
+}
+
+-- [1]25:create device template t2 aligned(lat FLOAT encoding=Gorilla, lon FLOAT encoding=Gorilla)
+STRICT{
+PASS
+}
+
+-- [1]27:set device template t2 to root.sg.aligned_device
+STRICT{
+PASS
+}
+
+-- [1]29:create timeseries using device template on root.sg.aligned_device
+STRICT{
+PASS
+}
+
+-- [1]33:show devices where template = 't2'
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.aligned_de|true                 |t2                  |INF                |
+vice              |                     |                    |                   |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]35:show devices where template != 't1'
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.aligned_de|true                 |t2                  |INF                |
+vice              |                     |                    |                   |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]37:show devices where template is not null
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.aligned_de|true                 |t2                  |INF                |
+vice              |                     |                    |                   |
+------------------------------------------------------------------------------
+root.ln.wf01.wt01 |false                |t1                  |INF                |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]39:show devices root.sg.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.d1        |false                |null                |INF                |
+------------------------------------------------------------------------------
+root.sg.d2        |true                 |null                |INF                |
+------------------------------------------------------------------------------
+root.sg.aligned_de|true                 |t2                  |INF                |
+vice              |                     |                    |                   |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]41:show devices root.sg.aligned_device
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.aligned_de|true                 |t2                  |INF                |
+vice              |                     |                    |                   |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]43:show devices root.sg.* with database
+STRICT{
+Device(TEXT)      |Database(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+--------------------------------------------------------------------------------------------------
+root.sg.d1        |root.sg             |false                |null                |INF                |
+--------------------------------------------------------------------------------------------------
+root.sg.d2        |root.sg             |true                 |null                |INF                |
+--------------------------------------------------------------------------------------------------
+root.sg.aligned_de|root.sg             |true                 |t2                  |INF                |
+vice              |                    |                     |                    |                   |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]46:show timeseries root.sg.aligned_device.*
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.aligned_device|null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+.lon                  |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.aligned_device|null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+.lat                  |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+总数目：2
+}
+Elapsed Time: 0.0.0
+
+-- [1]48:show timeseries root.sg.aligned_device.lat
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.aligned_device|null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+.lat                  |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]50:show timeseries root.sg.aligned_device.lon
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.aligned_device|null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+.lon                  |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+总数目：1
+}
+Elapsed Time: 0.0.0

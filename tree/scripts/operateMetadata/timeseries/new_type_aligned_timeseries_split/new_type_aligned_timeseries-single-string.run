@@ -1,0 +1,40 @@
+// 时间序列管理 Timeseries：对齐序列单列写入 STRING
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+-- 1. 清理上次运行留下的测试库 root.ln
+delete database root.ln;
+<<NULL;
+
+// ------------------说明-------------------
+// 每次仅写入一个测点，查询时检查其余四个测点的空值
+// dqsjxl：对齐时间序列
+// zf：字符，string类型
+// ejz：大二进制对象，blob类型
+// rq：日期，date类型
+// dwb：大文本，text类型
+// sjc：时间戳，timestamp类型
+
+-- 2. 创建测试数据库
+create database root.ln;
+-- 3. 创建包含所有目标类型的对齐时间序列
+create aligned timeseries root.ln.dqsjxl(zf string, ejz blob, rq date, sjc timestamp, dwb text);
+-- 4. 插入英文字符串
+insert into root.ln.dqsjxl(timestamp,zf) aligned values(1,"abcdefghijklmnopqrstuvwsyz");
+-- 5. 插入数字字符串
+insert into root.ln.dqsjxl(timestamp,zf) aligned values(2,"1234567890");
+-- 6. 插入包含特殊字符的字符串
+insert into root.ln.dqsjxl(timestamp,zf) aligned values(3,"!@#$%^&*()-~`=+~！@%……&*（）-——=+");
+-- 7. 插入中文字符串
+insert into root.ln.dqsjxl(timestamp,zf) aligned values(4,"这是测试数据");
+-- 8. 插入中英文混合字符串
+insert into root.ln.dqsjxl(timestamp,zf) aligned values(5,"abc123!@#！@没问题");
+-- 9. 插入长字符串
+insert into root.ln.dqsjxl(timestamp,zf) aligned values(6,"abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcde");
+-- 10. 插入空字符串
+insert into root.ln.dqsjxl(timestamp,zf) aligned values(7,"");
+-- 11. 插入带前后空格的字符串
+insert into root.ln.dqsjxl(timestamp,zf) aligned values(52," abc123!@#！@没问题 ");
+-- 12. 查询写入结果
+select zf, ejz, rq, sjc, dwb from root.ln.dqsjxl order by time;
+-- 13. 删除测试库 root.ln
+delete database root.ln;

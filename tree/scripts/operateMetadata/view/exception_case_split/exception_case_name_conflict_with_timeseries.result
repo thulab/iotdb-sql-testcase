@@ -1,0 +1,50 @@
+
+-- [1]9:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create timeseries root.db.t1.col1 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]13:create timeseries root.db.t2.col1 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]16:create view root.db.t1.col1 as select * from root.db.t2
+STRICT{
+SQLSTATE : 503: Path [root.db.t1.col1] already exist
+}
+
+-- [1]18:create view root.db.v1.col1 as select * from root.db.t_not_exist
+STRICT{
+SQLSTATE : 300: Columns in the query statement is empty. Please check your SQL.
+}
+
+-- [1]20:create view root.db.v1.col1 as select * from root.db.t1,root.db.t_not_exist
+STRICT{
+PASS
+}
+
+-- [1]21:create view root.db.v1(col1,col2) as select col1 from root.db.t1,root.db.t_not_exist
+STRICT{
+SQLSTATE : 300: The number of target paths (2) and sources (1) are miss matched! Please check your SQL.
+}
+
+-- [1]25:insert into root.db.v1(time,col1) values(100,1000)
+STRICT{
+0
+}
+Elapsed Time: 0.0.53
+
+-- [1]28:select * from root.db.v1,root.db.t1
+STRICT{
+Time(TIMESTAMP)      |root.db.v1.col1(INT32)      |root.db.t1.col1(INT32)      |
+-----------------------------------------------------------------------------
+100                  |1000                        |1000                        |
+总数目：1
+}
+Elapsed Time: 0.0.2

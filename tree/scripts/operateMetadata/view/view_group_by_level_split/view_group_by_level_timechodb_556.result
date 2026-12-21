@@ -1,0 +1,59 @@
+
+-- [1]12:CREATE ALIGNED TIMESERIES root.dacoo.deviceS12417( c0 INT32 encoding=PLAIN compressor=SNAPPY, c1 DOUBLE encoding=PLAIN compressor=SNAPPY, c2 INT32 encoding=PLAIN compressor=SNAPPY, c3 INT32 encoding=PLAIN compressor=SNAPPY, c4 BOOLEAN encoding=RLE compressor=SNAPPY, c5 FLOAT encoding=RLE compressor=SNAPPY,c6 FLOAT encoding=RLE compressor=SNAPPY,c11 INT32 encoding=PLAIN compressor=SNAPPY, c12 TEXT encoding=PLAIN compressor=SNAPPY )
+STRICT{
+PASS
+}
+
+-- [1]14:insert into root.dacoo.deviceS12417(time,c0,c1,c2,c3,c4,c5,c6,c11,c12) values(1,1,2.2,1,1,true,1,1.2,1,"hello1")
+STRICT{
+0
+}
+Elapsed Time: 0.0.61
+
+-- [1]15:insert into root.dacoo.deviceS12417(time,c0,c1,c2,c3,c4,c5,c6,c11,c12) values(2,2,22.2,21,21,false,2,2.2,2,"hello2")
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]16:insert into root.dacoo.deviceS12417(time,c0,c1,c2,c3,c4,c5,c6,c11,c12) values(2000,2000,202.2,201,201,false,203,203.2,203,"hello3")
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]19:flush
+STRICT{
+PASS
+}
+
+-- [1]22:create view root.viewdb.${2}(${3}) as select * from root.dacoo.*
+STRICT{
+PASS
+}
+
+-- [1]25:select c0,c1,c2,c3,c4,c5,c6,c11,c12 from root.dacoo.deviceS12417 order by time desc limit 2 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.dacoo.deviceS|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.dacoo.deviceS|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]26:select c0,c1,c2,c3,c4,c5,c6,c11,c12 from root.viewdb.deviceS12417 order by time desc limit 2 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.viewdb.device|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.viewdb.device|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.3

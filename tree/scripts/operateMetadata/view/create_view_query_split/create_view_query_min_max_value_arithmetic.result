@@ -1,0 +1,145 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]15:create aligned timeseries root.db.d1(s01 INT64,s02 INT64)
+STRICT{
+PASS
+}
+
+-- [1]18:create view root.view.v1(col1,col2,col3) as select min_value(s01),max_value(s01),min_value(s01)+ max_value(s01) from root.db.*
+STRICT{
+SQLSTATE : 300: View unsupported, because: This view contains aggregation function(s) named [min_value(root.db.d1.s01)]
+}
+
+-- [1]21:select * from root.view.**
+STRICT{
+Time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]22:show view root.view.**
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]25:insert into root.db.d1(time,s01,s02)aligned values(100,200,300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.61
+
+-- [1]26:insert into root.db.d1(time,s01,s02)aligned values(200,300,400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]27:insert into root.db.d1(time,s01,s02)aligned values(1100,2200,2300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]28:insert into root.db.d1(time,s01,s02)aligned values(1200,3300,3400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]31:select * from root.view.**
+STRICT{
+Time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]32:select * from root.db.**,root.view.**
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s02(INT64)      |root.db.d1.s01(INT64)      |
+---------------------------------------------------------------------------
+100                  |300                        |200                        |
+---------------------------------------------------------------------------
+200                  |400                        |300                        |
+---------------------------------------------------------------------------
+1100                 |2300                       |2200                       |
+---------------------------------------------------------------------------
+1200                 |3400                       |3300                       |
+总数目：4
+}
+Elapsed Time: 0.0.2
+
+-- [1]33:select * from root.db.**
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s02(INT64)      |root.db.d1.s01(INT64)      |
+---------------------------------------------------------------------------
+100                  |300                        |200                        |
+---------------------------------------------------------------------------
+200                  |400                        |300                        |
+---------------------------------------------------------------------------
+1100                 |2300                       |2200                       |
+---------------------------------------------------------------------------
+1200                 |3400                       |3300                       |
+总数目：4
+}
+Elapsed Time: 0.0.1
+
+-- [1]36:delete from root.view.**
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]39:select * from root.db.**,root.view.**
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s02(INT64)      |root.db.d1.s01(INT64)      |
+---------------------------------------------------------------------------
+100                  |300                        |200                        |
+---------------------------------------------------------------------------
+200                  |400                        |300                        |
+---------------------------------------------------------------------------
+1100                 |2300                       |2200                       |
+---------------------------------------------------------------------------
+1200                 |3400                       |3300                       |
+总数目：4
+}
+Elapsed Time: 0.0.1
+
+-- [1]40:select * from root.db.**
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s02(INT64)      |root.db.d1.s01(INT64)      |
+---------------------------------------------------------------------------
+100                  |300                        |200                        |
+---------------------------------------------------------------------------
+200                  |400                        |300                        |
+---------------------------------------------------------------------------
+1100                 |2300                       |2200                       |
+---------------------------------------------------------------------------
+1200                 |3400                       |3300                       |
+总数目：4
+}
+Elapsed Time: 0.0.1
+
+-- [1]41:select * from root.view.**
+STRICT{
+Time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]48:show view root.view.**
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1

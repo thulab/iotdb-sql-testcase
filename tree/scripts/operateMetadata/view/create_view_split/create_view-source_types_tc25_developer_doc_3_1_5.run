@@ -1,0 +1,71 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理环境
+drop database root.view;
+<<null;
+drop database root.db;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+create database root.view;
+
+-- 3. 创建时间序列
+create timeseries root.db.d01.temperature with datatype=INT32;
+create timeseries root.db.d01.speed with datatype=INT64;
+create timeseries root.db.d02.temperature with datatype=INT32;
+create timeseries root.db.d02.s02 with datatype=INT64;
+create timeseries root.db.d02.s03 with datatype=INT64;
+create timeseries root.db.d03.temperature with datatype=TEXT;
+create timeseries root.db.d03.c02 with datatype=INT64;
+create timeseries root.db.d03.c03 with datatype=INT64;
+create timeseries root.db.d04.temperature with datatype=TEXT;
+create timeseries root.db.d04.d02 with datatype=INT64;
+create timeseries root.db.d04.d03 with datatype=INT64;
+create timeseries root.db.d05.temperature with datatype=float;
+create timeseries root.db.d06.temperature with datatype=double;
+
+-- 4. 写入数据
+insert into root.db.d01(time,temperature,speed) values(1,20,80);
+insert into root.db.d06(time,temperature) values(1685583924366,30);
+
+-- 5. 查询验证
+SELECT temperature FROM root.db.** align by device;
+<<sqlstate;
+
+-- 6. 创建视图
+CREATE VIEW root.db.view(${2}_temperature) AS SELECT temperature FROM root.db.*;
+
+-- 7. 查询验证
+show view;
+
+-- 8. 创建视图
+CREATE VIEW root.db.view(${2}_${3}) AS SELECT temperature from root.db.*;
+<<sqlstate;
+CREATE VIEW root.db.view2(${3}) AS SELECT temperature FROM root.db.d01;
+
+-- 10. 查询验证
+show view;
+select * from root.db.view;
+select * from root.db.view2;
+
+-- 11. 创建时间序列
+create timeseries root.db.d07.temperature with datatype=double;
+
+-- 12. 查询验证
+show view;
+
+-- 13. 删除时间序列
+delete timeseries root.db.d04.temperature;
+
+-- 14. 查询验证
+show view;
+select * from root.db.view;
+<<sqlstate;
+
+-- 15. 清理环境
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;

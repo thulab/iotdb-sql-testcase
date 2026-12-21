@@ -1,0 +1,86 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]15:create aligned timeseries root.db.d1(s01 INT32)
+STRICT{
+PASS
+}
+
+-- [1]16:create timeseries root.db.d2.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]19:create view root.view.v1(col1,col2) as select ** from root.db.**
+STRICT{
+PASS
+}
+
+-- [1]22:insert into root.view.v1(time,col1) aligned values(100,999)
+STRICT{
+0
+}
+Elapsed Time: 0.0.92
+
+-- [1]23:insert into root.db.d1(time,s01) aligned values(1200,1999)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]24:insert into root.view.v1(time,col2) values(200,777)
+STRICT{
+0
+}
+Elapsed Time: 0.0.25
+
+-- [1]25:insert into root.db.d2(time,s01) values(2200,1777)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]28:select * from root.db.d1
+STRICT{
+Time(TIMESTAMP)      |root.db.d1.s01(INT32)      |
+------------------------------------------------
+100                  |999                        |
+------------------------------------------------
+1200                 |1999                       |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]29:select * from root.db.d2
+STRICT{
+Time(TIMESTAMP)      |root.db.d2.s01(INT32)      |
+------------------------------------------------
+200                  |777                        |
+------------------------------------------------
+2200                 |1777                       |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]30:select * from root.view.v1
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.col2(INT32)      |root.view.v1.col1(INT32)      |
+---------------------------------------------------------------------------------
+100                  |null                          |999                           |
+---------------------------------------------------------------------------------
+200                  |777                           |null                          |
+---------------------------------------------------------------------------------
+1200                 |null                          |1999                          |
+---------------------------------------------------------------------------------
+2200                 |1777                          |null                          |
+总数目：4
+}
+Elapsed Time: 0.0.2

@@ -1,0 +1,23 @@
+// 时间序列管理 Timeseries：异常场景，删除改名前的位置 序列改名完成后，删除改名前的设备
+-- 0. 用例执行前清理本场景涉及的数据和对象
+connect root/TimechoDB@2021;
+drop database root.g1;
+<<NULL;
+-- 1. 写入测试数据
+insert into root.g1.d1(s1) values(123);
+-- 2. 刷新数据
+flush;
+-- 3. 改名或修改时间序列属性
+alter timeseries root.g1.d1.s1 rename to root.g1.d2.s1;
+-- 4. 删除测试数据或序列
+delete timeseries root.g1.d1.**;
+<<SQLSTATE;
+-- 5. 写入测试数据
+insert into root.g1.d2(s1) values (456);
+-- 6. 查询并验证改名结果
+select * from root.g1.**;
+select d2.s1 from root.g1;
+-- 7. 用例执行后清理本场景创建的数据和对象
+connect root/TimechoDB@2021;
+drop database root.g1;
+<<NULL;

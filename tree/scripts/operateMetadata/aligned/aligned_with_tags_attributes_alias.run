@@ -1,0 +1,20 @@
+connect root/TimechoDB@2021;
+
+//对齐时间序列 添加指定tag、attribute、alias
+--清理环境
+delete DATABASE root.**;
+<<NULL;
+--测试操作
+--1. 创建包含两个测点的对齐时间序列
+CREATE ALIGNED TIMESERIES root.ln.wf01.GPS(latitude FLOAT encoding=PLAIN compressor=SNAPPY, longitude FLOAT encoding=PLAIN compressor=SNAPPY);
+--2. 查看创建后的时间序列元数据和设备对齐属性
+show timeseries root.ln.**;
+show devices root.ln.wf01.*;
+--3. 为latitude测点更新别名、标签和属性
+ALTER timeseries root.ln.wf01.GPS.latitude UPSERT ALIAS=newAlias TAGS(tag2=newV2, tag3=v3) ATTRIBUTES(attr3=v3, attr4=v4);
+--4. 再次查看元数据，确认更新结果
+show timeseries root.ln.**;
+show devices root.ln.wf01.*;
+--清理环境
+delete DATABASE root.**;
+<<NULL;

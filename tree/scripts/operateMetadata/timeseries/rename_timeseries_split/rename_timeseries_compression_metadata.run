@@ -1,0 +1,29 @@
+// 时间序列管理 Timeseries：异常场景，压缩 修改压缩时，将会连带修改原序列
+-- 0. 用例执行前清理本场景涉及的数据和对象
+connect root/TimechoDB@2021;
+drop database root.g1;
+<<NULL;
+-- 1. 创建时间序列
+create timeseries root.g1.d1.s1 with datatype=float, compressor=zstd;
+-- 2. 写入测试数据
+insert into root.g1.d1(s1) values(3.14);
+-- 3. 刷新数据
+flush;
+-- 4. 改名或修改时间序列属性
+alter timeseries root.g1.d1.s1 rename to root.g1.d2.s1;
+alter timeseries root.g1.d2.s1 set storage_properties compressor=gzip;
+-- 5. 写入测试数据
+insert into root.g1.d1(s1) values(6.28);
+<<SQLSTATE;
+-- 6. 刷新数据
+flush;
+-- 7. 查看改名后的元数据
+show invalid timeseries root.g1.**;
+show timeseries root.g1.**;
+-- 8. 查询并验证改名结果
+select d2.s1 from root.g1;
+
+-- 9. 用例执行后清理本场景创建的数据和对象
+connect root/TimechoDB@2021;
+drop database root.g1;
+<<NULL;

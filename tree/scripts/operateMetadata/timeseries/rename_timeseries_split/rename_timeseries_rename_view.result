@@ -1,0 +1,69 @@
+
+-- [1]11:create timeseries root.g1.d1.s1 int32
+STRICT{
+PASS
+}
+
+-- [1]13:insert into root.g1.d1(time,s1) values(1,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.96
+
+-- [1]15:flush
+STRICT{
+PASS
+}
+
+-- [1]17:create view root.v1.d1.s1 as select s1 from root.g1.d1
+STRICT{
+PASS
+}
+
+-- [1]19:alter timeseries root.v1.d1.s1 rename to root.g2.d1.s1
+STRICT{
+SQLSTATE : 532: Cannot rename timeseries root.v1.d1.s1 to root.g2.d1.s1: Cannot create alias series for logical view [root.v1.d1.s1]
+}
+
+-- [1]22:show timeseries root.v1.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.v1.d1.s1         |null             |root.v1             |INT32               |null                |null                   |null            |null                  |null                |null                          |VIEW                |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]23:show timeseries root.g1.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.g1.d1.s1         |null             |root.g1             |INT32               |TS_2DIFF            |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]25:select * from root.g1
+STRICT{
+Time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]26:select d1.s1 from root.v1
+STRICT{
+Time(TIMESTAMP)      |root.v1.d1.s1(INT32)      |
+-----------------------------------------------
+1                    |1                         |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]27:select d1.s1 from root.g1
+STRICT{
+Time(TIMESTAMP)      |root.g1.d1.s1(INT32)      |
+-----------------------------------------------
+1                    |1                         |
+总数目：1
+}
+Elapsed Time: 0.0.2

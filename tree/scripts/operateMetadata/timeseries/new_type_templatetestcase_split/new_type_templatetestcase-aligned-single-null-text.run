@@ -1,0 +1,60 @@
+// 时间序列管理 Timeseries：模板方式生成的text单列写入及空值检查
+// 连接数据库
+-- 0. 连接 TimechoDB 实例
+connect root/TimechoDB@2021;
+// 清除数据库
+-- 1. 清理遗留测试库 root.ln
+delete database root.ln;
+<<NULL;
+
+
+
+-- 2. 创建数据库 root.ln
+create database root.ln;
+
+-- 3. 创建对齐模板 dq，定义 STRING、BLOB、DATE、TIMESTAMP、TEXT 测点
+create device template dq aligned (zf string encoding=plain, ejz blob encoding=PLAIN, rq date encoding=plain, sjc timestamp encoding=plain, dwb text encoding=plain);
+
+-- 4. 将模板 dq 挂载到 root.ln
+set device template dq to root.ln;
+
+-- 5. 激活模板并创建设备 root.ln.dqsjxl
+create timeseries using device template on root.ln.dqsjxl;
+
+-- 6. 查看设备模板列表
+show device templates;
+
+// text类型
+-- 7. 插入 TEXT 类型单列数据
+insert into root.ln.dqsjxl(timestamp,dwb) aligned values(44,"abcdefghijklmnopqrstuvwsyz");
+-- 8. 插入 TEXT 类型单列数据
+insert into root.ln.dqsjxl(timestamp,dwb) aligned values(45,"1234567890");
+-- 9. 插入 TEXT 类型单列数据
+insert into root.ln.dqsjxl(timestamp,dwb) aligned values(46,"!@#$%^&*()-~`=+！￥（）——");
+-- 10. 插入 TEXT 类型单列数据
+insert into root.ln.dqsjxl(timestamp,dwb) aligned values(47,"这是测试数据");
+-- 11. 插入 TEXT 类型单列数据
+insert into root.ln.dqsjxl(timestamp,dwb) aligned values(48,"abc123!@#！￥（）——没问题");
+-- 12. 插入 TEXT 类型单列数据
+insert into root.ln.dqsjxl(timestamp,dwb) aligned values(49,"abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg");
+-- 13. 插入 TEXT 类型单列数据
+insert into root.ln.dqsjxl(timestamp,dwb) aligned values(50,"");
+-- 14. 插入 TEXT 类型单列数据
+insert into root.ln.dqsjxl(timestamp,dwb) aligned values(51," abc123!@#！￥（）——没问题 ");
+
+-- 15. 查询各测点数据并检查未写入测点的空值
+select zf, ejz, rq, sjc, dwb from root.ln.dqsjxl order by time;
+
+-- 16. 从设备 root.ln.dqsjxl 解除模板 dq
+delete timeseries of device template dq from root.ln.dqsjxl;
+
+-- 17. 从数据库 root.ln 卸载模板 dq
+unset device template dq from root.ln;
+
+-- 18. 删除设备模板 dq
+drop device template dq;
+
+-- 19. 删除测试库 root.ln 及其数据
+delete database root.ln;
+
+

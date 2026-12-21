@@ -1,0 +1,45 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+create database root.view;
+
+-- 3. 创建时间序列
+create aligned timeseries root.db.d1(s01 INT32,s02 INT64);
+create timeseries root.db.d2.s01 with datatype=INT32;
+create timeseries root.db.d2.s02 with datatype=TEXT;
+
+-- 4. 创建视图
+create view root.view.v1(col_sum) as select s01+s02 from root.db.d1;
+
+-- 5. 查询验证
+show view root.view.v1.*;
+
+-- 6. 写入数据
+insert into root.view.v1(time,col_sum) aligned values(300,2147483647);
+<<sqlstate;
+insert into root.view.v1(time,col_sum) aligned values(300,2147483647);
+<<sqlstate;
+
+-- 7. 查询验证
+select * from root.view.v1;
+
+-- 8. 写入数据
+insert into root.db.d1(time,s01,s02)aligned values(100,200,300);
+insert into root.db.d1(time,s01,s02)aligned values(200,300,400);
+
+-- 9. 查询验证
+select * from root.view.v1;
+
+-- 10. 清理环境
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;

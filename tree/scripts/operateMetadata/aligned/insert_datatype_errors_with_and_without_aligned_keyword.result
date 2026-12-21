@@ -1,0 +1,64 @@
+
+-- [1]9:create aligned timeseries root.alignsg1.d1(s1 INT32, s2 DOUBLE)
+STRICT{
+PASS
+}
+
+-- [1]11:show timeseries root.alignsg1.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.alignsg1.d1.s1   |null             |root.alignsg1       |INT32               |TS_2DIFF            |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.alignsg1.d1.s2   |null             |root.alignsg1       |DOUBLE              |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]12:show devices root.alignsg1.*
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.alignsg1.d1  |true                 |null                |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]14:insert into root.alignsg1.d1(time, s1, s2) aligned values(1, '1', 1)
+STRICT{
+SQLSTATE : 507: Fail to insert measurements [s1] caused by [data type is not consistent, input '1', registered INT32]
+}
+
+-- [1]17:insert into root.alignsg1.d1(time, s1, s2) aligned values(2, 2, 2), (3, 3, '3')
+STRICT{
+SQLSTATE : 507: Fail to insert measurements [s2] caused by [data type is not consistent, input '3', registered DOUBLE]
+}
+
+-- [1]20:insert into root.alignsg1.d1(time, s1, s2) values(4, 4, '4')
+STRICT{
+SQLSTATE : 507: Fail to insert measurements [s2] caused by [data type is not consistent, input '4', registered DOUBLE]
+}
+
+-- [1]23:insert into root.alignsg1.d1(time, s1, s2) values(5, '5', 5), (6, 6, 6)
+STRICT{
+SQLSTATE : 507: Fail to insert measurements [s1] caused by [data type is not consistent, input '5', registered INT32]
+}
+
+-- [1]26:select * from root.alignsg1.d1 ORDER BY time ASC
+STRICT{
+Time(TIMESTAMP)      |root.alignsg1.d1.s1(INT32)      |root.alignsg1.d1.s2(DOUBLE)      |
+--------------------------------------------------------------------------------------
+1                    |null                            |1.0                              |
+--------------------------------------------------------------------------------------
+2                    |2                               |2.0                              |
+--------------------------------------------------------------------------------------
+3                    |3                               |null                             |
+--------------------------------------------------------------------------------------
+4                    |4                               |null                             |
+--------------------------------------------------------------------------------------
+5                    |null                            |5.0                              |
+--------------------------------------------------------------------------------------
+6                    |6                               |6.0                              |
+总数目：6
+}
+Elapsed Time: 0.0.2

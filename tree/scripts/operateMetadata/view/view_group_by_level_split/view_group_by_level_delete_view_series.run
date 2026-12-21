@@ -1,0 +1,45 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.dacoo;
+<<null;
+drop database root.viewdb;
+<<null;
+
+-- 2. 创建数据库
+create database root.dacoo;
+create database root.viewdb;
+
+-- 3. 创建时间序列
+CREATE ALIGNED TIMESERIES root.dacoo.deviceS12417( c0 INT32 encoding=PLAIN compressor=SNAPPY, c1 DOUBLE encoding=PLAIN compressor=SNAPPY, c2 INT32 encoding=PLAIN compressor=SNAPPY, c3 INT32 encoding=PLAIN compressor=SNAPPY, c4 BOOLEAN encoding=RLE compressor=SNAPPY, c5 FLOAT encoding=RLE compressor=SNAPPY,c6 FLOAT encoding=RLE compressor=SNAPPY,c11 INT32 encoding=PLAIN compressor=SNAPPY, c12 TEXT encoding=PLAIN compressor=SNAPPY );
+
+-- 4. 写入数据
+insert into root.dacoo.deviceS12417(time,c0,c1,c2,c3,c4,c5,c6,c11,c12) values(1,1,2.2,1,1,true,1,1.2,1,"hello1");
+
+-- 5. 创建视图
+create view root.viewdb.deviceS12417.c0 as root.dacoo.deviceS12417.c0;
+create view root.viewdb.deviceS12417.c1 as root.dacoo.deviceS12417.c1;
+create view root.viewdb.deviceS12417.c2 as root.dacoo.deviceS12417.c2;
+create view root.viewdb.deviceS12417.c3 as root.dacoo.deviceS12417.c3;
+create view root.viewdb.deviceS12417.c4 as root.dacoo.deviceS12417.c4;
+create view root.viewdb.deviceS12417.c5 as root.dacoo.deviceS12417.c5;
+create view root.viewdb.deviceS12417.c6 as root.dacoo.deviceS12417.c6;
+create view root.viewdb.deviceS12417.c11 as root.dacoo.deviceS12417.c11;
+create view root.viewdb.deviceS12417.c12 as root.dacoo.deviceS12417.c12;
+
+-- 6. 删除时间序列
+delete timeseries root.viewdb.deviceS12417.c2;
+
+-- 7. 查询验证
+select count(c12),count(c2) from root.** group by level=1,2;
+select count(c12),count(c2) from root.** group by level=1,3;
+select count(c12),count(c2) from root.** group by level=1;
+select count(c12),count(c2) from root.** group by level=2;
+select count(c12),count(c2) from root.** group by level=3;
+
+-- 8. 清理环境
+drop database root.dacoo;
+<<null;
+drop database root.viewdb;
+<<null;

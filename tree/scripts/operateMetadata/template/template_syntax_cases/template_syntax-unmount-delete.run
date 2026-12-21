@@ -1,0 +1,107 @@
+connect root/TimechoDB@2021;
+// 模板管理 Device Template：解除卸载与删除语法校验
+-- 0. 清理历史数据库并创建测试数据库
+deactivate device template t1 from root.template.syntax.*;<<NULL;
+unset device template t1 from root.template.syntax;<<NULL;
+unset device template null from root.template.syntax_1;<<NULL;
+unset device template t2 from root.template.syntax_2;<<NULL;
+drop database root.template.syntax;<<NULL;
+drop database root.template.syntax_1;<<NULL;
+drop database root.template.syntax_2;<<NULL;
+drop device template t1;<<NULL;
+drop device template null;<<NULL;
+drop device template t2;<<NULL;
+drop device template t22;<<NULL;
+create database root.template.syntax;
+create database root.template.syntax_1;
+create database root.template.syntax_2;
+-- 1. 重新创建模板并挂载到测试路径
+create device template t1 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template null aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template t2 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template t22 (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+set device template t1 to root.template.syntax;
+set device template null to root.template.syntax_1;
+set device template t2 to root.template.syntax_2;
+create timeseries of device template on root.template.syntax.d1;
+
+-- 2. 验证查询子节点的语法及无效命令
+show child nodes root.sg1.nonExist;
+show child nodes null;
+<<SQLSTATE;
+show child root.template.syntax;
+<<SQLSTATE;
+-- 3. 验证查询模板挂载路径和激活路径的语法及错误参数
+show paths set device template t1;
+show paths set device template t2;
+show paths set device template null;
+show paths set device template nonExistTemplate;
+<<SQLSTATE;
+show paths set device template;
+<<SQLSTATE;
+show paths using device template t1;
+show paths using device template nonExistTemplate;
+show paths using device template null;
+show paths using device template t2;
+show paths using device template;
+<<SQLSTATE;
+show paths device template t1;
+<<SQLSTATE;
+show paths of device template t1;
+<<SQLSTATE;
+
+-- 4. 验证解除模板激活状态的语法及错误参数
+deactivate device template t1 from root.template.syntax.*;
+deactivate device template t1 from root.template.syntax.d1;
+<<SQLSTATE;
+deactivate device template t1 from root.nonExist.d1;
+<<SQLSTATE;
+deactivate device template t1 from null;
+<<SQLSTATE;
+deactivate device template t1 from ;
+<<SQLSTATE;
+deactivate device template null from root.template.syntax.d1;
+<<SQLSTATE;
+deactivate device template from root.template.syntax.d1;
+<<SQLSTATE;
+deactivate device template nonExistTemplate from root.template.syntax.d1;
+<<SQLSTATE;
+-- 5. 验证卸载模板的语法及错误参数
+unset device template t1 from root.template.syntax;
+unset device template null from root.template.syntax_1;
+unset device template t2 from root.template.syntax_2;
+unset device template t1 from root.nonExist.syntax.d1;
+<<SQLSTATE;
+unset device template t1 from root.template.syntax.d2;
+<<SQLSTATE;
+unset device template t1 from null;
+<<SQLSTATE;
+unset device template t1 from ;
+<<SQLSTATE;
+unset device template nonExistTemplate from root.template.syntax.d1;
+<<SQLSTATE;
+unset device template null from root.template.syntax.d1;
+<<SQLSTATE;
+unset device template from root.template.syntax.d1;
+<<SQLSTATE;
+unset template t1 from root.template.syntax.d1;
+<<SQLSTATE;
+-- 6. 在卸载操作后检查删除模板的结果，并验证不存在的名称和错误关键字
+drop device template t1;
+<<NULL;
+drop device template null;
+<<NULL;
+drop device template t2;<<NULL;
+drop device template t22;<<NULL;
+drop device template nonExistTemplate;
+<<SQLSTATE;
+drop device template null;
+<<SQLSTATE;
+drop schema template ;
+<<SQLSTATE;
+drop template t1;
+<<SQLSTATE;
+-- 7. 清理测试数据库
+drop database root.template.syntax;<<NULL;
+drop database root.template.syntax_1;<<NULL;
+drop database root.template.syntax_2;<<NULL;

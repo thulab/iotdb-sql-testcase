@@ -1,0 +1,81 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]15:create view root.view.device.status as select s01 from root.db.device
+STRICT{
+SQLSTATE : 300: Columns in the query statement is empty. Please check your SQL.
+}
+
+-- [1]19:create timeseries root.db.device.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]22:insert into root.db.device(time,s01) values(1,null)
+STRICT{
+0
+}
+Elapsed Time: 0.0.96
+
+-- [1]25:create view root.view.device.status as select s01 from root.db.device
+STRICT{
+PASS
+}
+
+-- [1]28:show view root.view.device.status
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.device.statu|root.view           |INT32               |null            |null                  |VIEW                |root.db.device.s01|
+s                     |                    |                    |                |                      |                    |                  |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]29:select status,s01 from root.*.device.*
+STRICT{
+Time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]32:insert into root.db.device(time,s01) values(1,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]35:select s01 into root.view.device(status) from root.db.device
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+------------------------------------------------------------------------
+root.db.device.s01      |root.view.device.status     |1                   |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]38:select s01 from root.db.device
+STRICT{
+Time(TIMESTAMP)      |root.db.device.s01(INT32)      |
+----------------------------------------------------
+1                    |1                              |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]39:select status from root.view.device
+STRICT{
+Time(TIMESTAMP)      |root.view.device.status(INT32)      |
+---------------------------------------------------------
+1                    |1                                   |
+总数目：1
+}
+Elapsed Time: 0.0.1

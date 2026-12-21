@@ -1,0 +1,32 @@
+//向时间序列插入数据：FLOAT 类型数值及边界值
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+-- 1. 清理测试环境
+delete DATABASE root.wt04;
+<<NULL;
+
+-- 2. 创建 DATATYPE=FLOAT 的时间序列
+create timeseries root.wt04.PLAIN1 WITH DATATYPE=FLOAT,ENCODING=PLAIN,COMPRESSOR=UNCOMPRESSED;
+
+-- 3. 验证 FLOAT 测量值拒绝布尔值 true（预期返回 SQLSTATE）
+insert into root.wt04(timestamp,PLAIN1) values(1,true);
+<<SQLSTATE;
+-- 4. 插入整数 7，验证目标数值类型转换
+insert into root.wt04(timestamp,PLAIN1) values(2,7);
+-- 5. 插入 INT64 最大值，验证目标数值类型范围
+insert into root.wt04(timestamp,PLAIN1) values(3,9223372036854775807);
+-- 6. 插入 FLOAT 最大量级数值，验证目标数值类型范围
+insert into root.wt04(timestamp,PLAIN1) values(4,3.4028235E38);
+-- 7. 插入超大浮点数，验证目标数值类型范围（预期返回 SQLSTATE）
+insert into root.wt04(timestamp,PLAIN1) values(5,3.4028235E300);
+<<SQLSTATE;
+-- 8. 插入字符串 v1，验证目标数值类型转换（预期返回 SQLSTATE）
+insert into root.wt04(timestamp,PLAIN1) values(6,'v1');
+<<SQLSTATE;
+
+-- 9. 查询并核对已写入的数据
+select PLAIN1 from root.wt04 order by time;
+
+-- 10. 清理测试环境
+delete DATABASE root.wt04;
+<<NULL;

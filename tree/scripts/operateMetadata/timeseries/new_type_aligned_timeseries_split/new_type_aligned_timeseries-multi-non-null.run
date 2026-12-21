@@ -1,0 +1,26 @@
+// 时间序列管理 Timeseries：对齐序列单行写入五种类型的非空值
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+-- 1. 清理上次运行留下的测试库 root.ln
+delete database root.ln;
+<<NULL;
+
+// ------------------说明-------------------
+// fdqsjxl：非对齐时间序列
+// dqsjxl：对齐时间序列
+// zf：字符，string类型
+// ejz：大二进制对象，blob类型
+// rq：日期，date类型
+// dwb：大文本，text类型
+// sjc：时间戳，timestamp类型
+
+-- 2. 创建测试数据库
+create database root.ln;
+-- 3. 创建对齐时间序列
+create aligned timeseries root.ln.dqsjxl(zf string, ejz blob, rq date, sjc timestamp, dwb text);
+-- 4. 一次插入 STRING、BLOB、DATE、TIMESTAMP、TEXT 五种类型
+insert into root.ln.dqsjxl(timestamp, zf, ejz, rq, sjc, dwb) aligned values(1, "abc123!@#！", X'696F746462', '2024-07-10', 2024-07-10 12:00:00, "abc123!@！@没问题");
+-- 5. 查询写入结果
+select zf, ejz, rq, sjc, dwb from root.ln.dqsjxl order by time;
+-- 6. 删除测试库 root.ln
+delete database root.ln;

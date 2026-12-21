@@ -1,0 +1,55 @@
+
+-- [1]11:create timeseries root.db.d1.s0 with  datatype=DOUBLE,compressor=SNAPPY tags(s0_tag1=s0_tag1, s0_tag2=s0_tag2) attributes(s0_attr1=s0_attr1, s0_attr2=s0_attr2)
+STRICT{
+PASS
+}
+
+-- [1]12:create ALIGNED  timeseries root.db.d2(s0 DOUBLE compressor=SNAPPY tags(s0_tag1=s0_tag1, s0_tag2=s0_tag2) attributes(s0_attr1=s0_attr1, s0_attr2=s0_attr2))
+STRICT{
+PASS
+}
+
+-- [1]15:create view root.view.v1(c1,c2,c3,c4) as root.db.d1.s0,root.db.d1.s0,root.db.d2.s0,root.db.d2.s0
+STRICT{
+PASS
+}
+
+-- [1]18:select c1,c2,c3,c4 into root.view.v1(c1,c2,c3,c4)  from root.view.v1
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]21:insert into root.db.d1(time,s0) values(1000,123)
+STRICT{
+0
+}
+Elapsed Time: 0.0.58
+
+-- [1]22:insert into root.db.d2(time,s0) values(2000,456)
+STRICT{
+0
+}
+Elapsed Time: 0.0.6
+
+-- [1]25:select c1,c2,c3,c4 into root.view.v1(c1,c2,c3,c4)  from root.view.v1
+STRICT{
+SQLSTATE : 300: Error occurred while inserting tablets in SELECT INTO: Insertion is illegal because measurement [s0] under device [root.db.d1] is duplicate.
+}
+
+-- [1]29:insert into root.view.v1(time,c1,c2,c3,c4) values(1,1,1,1,1)
+STRICT{
+SQLSTATE : 300: Insertion is illegal because measurement [s0] under device [root.db.d1] is duplicate.
+}
+
+-- [1]32:select c1,c2,c3,c4 from root.view.v1
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.c1(DOUBLE)      |root.view.v1.c2(DOUBLE)      |root.view.v1.c3(DOUBLE)      |root.view.v1.c4(DOUBLE)      |
+-----------------------------------------------------------------------------------------------------------------------------------------
+1000                 |123.0                        |123.0                        |null                         |null                         |
+-----------------------------------------------------------------------------------------------------------------------------------------
+2000                 |null                         |null                         |456.0                        |456.0                        |
+总数目：2
+}
+Elapsed Time: 0.0.1

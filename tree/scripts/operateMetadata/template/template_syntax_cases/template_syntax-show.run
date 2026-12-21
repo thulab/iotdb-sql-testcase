@@ -1,0 +1,33 @@
+connect root/TimechoDB@2021;
+// 模板管理 Device Template：查询模板语法校验
+-- 0. 清理可能残留的测试模板
+drop device template t1;<<NULL;
+drop device template t2;<<NULL;
+drop device template null;<<NULL;
+-- 1. 创建用于查询的对齐和非对齐模板
+create device template t1 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template t2 (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template null aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+
+-- 2. 验证查询全部模板的语法及无效命令
+show schema templates;
+show schema template;
+<<SQLSTATE;
+show templates;
+<<SQLSTATE;
+-- 3. 查询模板测点并验证名称不存在、名称缺失及关键字错误的情况
+show nodes in schema template t1;
+show nodes in schema template t2;
+show nodes in schema template null;
+show nodes in schema template nonExistTemplate;
+<<SQLSTATE;
+show nodes in schema template ;
+<<SQLSTATE;
+show nodes in template t1;
+<<SQLSTATE;
+show child nodes in schema template t1;
+<<SQLSTATE;
+-- 4. 清理测试模板
+drop device template t1;<<NULL;
+drop device template t2;<<NULL;
+drop device template null;<<NULL;

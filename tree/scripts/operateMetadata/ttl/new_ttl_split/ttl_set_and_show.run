@@ -1,0 +1,63 @@
+// TTL 设置、覆盖和按路径查询
+connect root/TimechoDB@2021;
+
+--0. 清理数据
+unset ttl from root.**;
+<<NULL;
+drop database root.sg;
+<<NULL;
+
+--1. 创建验证所需时间序列及视图
+create timeseries root.sg.d1.s1 int32;
+create aligned timeseries root.sg.d2(s1 int64 encoding=rle, s2 float encoding=GORILLA);
+create timeseries root.sg.d3.s1 float;
+create timeseries root.sg.d4.s1 double;
+create view root.sg.view_d.s1 as select s1 from root.sg.d1;
+create view root.sg.view_d.s2 as select s1 from root.sg.d1;
+
+--2. 元数据查询及 TTL 初始化
+show databases root.sg;
+show devices root.sg.*;
+show all ttl;
+
+--3. 对不同路径设置 TTL 并查看
+set ttl to root.** 72000000;
+show ttl on root.**;
+set ttl to root.sg 86400000;
+show ttl on root.sg;
+set ttl to root.sg.d2 43200000;
+show ttl on root.sg.d2;
+set ttl to root.sg.d1.s1 3600000;
+show ttl on root.sg.d1.s1;
+set ttl to root.sg.d3 120000;
+show ttl on root.sg.d3;
+show all ttl;
+
+--4. 对不存在的设备节点设置 TTL
+show devices root.sg.**;
+set ttl to root.sg.dd 60000;
+show ttl on root.sg.dd;
+show devices root.sg.**;
+
+--5. 按不同路径查看已设置的 TTL
+show all ttl;
+show ttl on root.**;
+show ttl on root.sg;
+show ttl on root.sg.**;
+show ttl on root.sg.d1.**;
+show ttl on root.sg.*.s1;
+show ttl on root.sg.d2;
+show ttl on root.sg.d2.**;
+
+--6. 重新设置并覆盖已有 TTL
+show all ttl;
+set ttl to root.** INF;
+show ttl on root.**;
+set ttl to root.sg.d3 60000;
+show ttl on root.sg.d3;
+
+--7. 清理数据
+unset ttl from root.**;
+<<NULL;
+drop database root.sg;
+<<NULL;

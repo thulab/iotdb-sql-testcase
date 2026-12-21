@@ -1,0 +1,52 @@
+// 验证 TTL 在删除对象后的保留行为及新旧取消语法
+connect root/TimechoDB@2021;
+
+--0. 清理数据
+unset ttl from root.**;
+<<NULL;
+drop database root.sg;
+<<NULL;
+
+--1. 创建对象并设置 TTL
+create timeseries root.sg.d1.s1 int32;
+create aligned timeseries root.sg.d2(s1 int64 encoding=rle, s2 float encoding=GORILLA);
+create timeseries root.sg.d3.s1 float;
+set ttl to root.** 72000000;
+set ttl to root.sg 86400000;
+set ttl to root.sg.d2 43200000;
+set ttl to root.sg.d1.s1 3600000;
+set ttl to root.sg.d3 120000;
+set ttl to root.sg.dd 60000;
+
+--2. 删除时间序列和数据库后检查 TTL 仍存在
+delete timeseries root.sg.d1.s1;
+show ttl on root.sg.d1.s1;
+delete database root.sg;
+show ttl on root.sg;
+
+--3. 旧语法 unset ttl to
+unset ttl to root.sg;
+show all ttl;
+unset ttl to root.sg.d1.s1;
+show ttl on root.sg.d1.s1;
+show all ttl;
+unset ttl to root.sg.d2;
+show ttl on root.sg.d2;
+show all ttl;
+
+--4. 新语法 unset ttl from
+unset ttl from root.sg.**;
+show ttl on root.sg.**;
+show all ttl;
+unset ttl from root.sg.d3;
+unset ttl from root.sg.dd;
+show all ttl;
+unset ttl from root.**;
+show all ttl;
+
+--5. 清理数据
+create database root.sg;
+unset ttl from root.**;
+<<NULL;
+drop database root.sg;
+<<NULL;

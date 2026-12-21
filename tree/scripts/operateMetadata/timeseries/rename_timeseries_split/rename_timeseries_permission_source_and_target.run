@@ -1,0 +1,31 @@
+// 时间序列管理 Timeseries：权限 普通用户 有源路径的WRITE_SCHEMA的权限，有目标路径的WRITE_SCHEMA权限
+-- 0. 用例执行前清理本场景涉及的数据和对象
+connect root/TimechoDB@2021;
+drop user timecho;
+<<NULL;
+drop database root.g1;
+<<NULL;
+-- 1. 创建时间序列
+create timeseries root.g1.d1.s1 int32;
+-- 2. 写入测试数据
+insert into root.g1.d1(time,s1) values(1,1);
+-- 3. 创建测试用户
+create user timecho 'TimechoDB@2021';
+-- 4. 授予测试用户权限
+GRANT WRITE_SCHEMA ON root.g1.** TO USER timecho;
+-- 5. 连接测试用户
+connect timecho/TimechoDB@2021;
+-- 6. 改名或修改时间序列属性
+alter timeseries root.g1.d1.s1 rename to root.g1.d1.s2;
+
+-- 7. 连接测试用户
+connect root/TimechoDB@2021;
+-- 8. 查询并验证改名结果
+select * from root.g1.**;
+select d1.s2 from root.g1;
+-- 9. 用例执行后清理本场景创建的数据和对象
+connect root/TimechoDB@2021;
+drop user timecho;
+<<NULL;
+drop database root.g1;
+<<NULL;

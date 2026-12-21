@@ -1,0 +1,71 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.1MO;
+<<null;
+drop database root.0MO;
+<<null;
+drop device template root.1Y;
+<<null;
+drop device template 1MO;
+<<null;
+
+-- 2. tc5 template：模板操作
+create schema template root.1Y(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4,1MO int32 compressor=SNAPPY);
+<<sqlstate;
+create schema template 1MO(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4,1MO int32 compressor=SNAPPY);<<sqlstate;
+
+-- 3. 查询验证
+show schema templates;
+
+-- 4. 创建数据库
+create database root.1MO;
+create database root.0MO;
+
+-- 5. 设置/取消模板
+set schema template 1MO to root.1MO.1MO;<<sqlstate;
+set schema template 1MO to root.0MO.1MO;<<sqlstate;
+
+-- 6. 写入数据
+insert into root.1MO.1MO(time,1mo,1MO)  values(1,2,2);
+insert into root.1MO.1MO(time,1mo,1MO)  values(2,20,20);
+
+-- 7. 查询验证
+select * from root.1MO.1MO;
+
+-- 8. 刷新数据
+flush;
+
+-- 9. 查询验证
+select * from root.1MO.1MO;
+
+-- 10. 创建视图
+create view root.0MO.1MO(1mo,1MO) as select 1mo,1MO from root.1MO.1MO;
+
+-- 11. 设置/取消模板
+unset schema template 1MO from root.0MO.1MO;<<sqlstate;
+
+-- 12. 创建视图
+create view root.0MO.1MO(1mo,1MO) as select 1mo,1MO from root.1MO.1MO;<<sqlstate;
+
+-- 13. 查询验证
+select 1mo,1MO from root.*.1MO;
+
+-- 14. 设置/取消模板
+set schema template 1MO to root.0MO.1MO;
+<<sqlstate;
+
+-- 15. 删除数据库
+drop database root.0MO;
+
+-- 16. 查询验证
+show view root.0MO.**;
+
+-- 17. 删除数据库、删除模板
+drop database root.1MO;
+<<null;
+drop database root.0MO;
+<<null;
+drop device template 1MO;
+<<null;

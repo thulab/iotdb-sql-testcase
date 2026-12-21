@@ -1,0 +1,32 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.db;
+<<null;
+
+-- 2. tc17 name same as ts：创建数据库
+create database root.db;
+
+-- 3. 创建时间序列
+create timeseries root.db.t1.col1 with datatype=INT32;
+create timeseries root.db.t2.col1 with datatype=INT32;
+
+-- 4. 创建视图
+create view root.db.t1.col1 as select * from root.db.t2;
+<<sqlstate;
+create view root.db.v1.col1 as select * from root.db.t_not_exist;
+<<sqlstate;
+create view root.db.v1.col1 as select * from root.db.t1,root.db.t_not_exist;
+create view root.db.v1(col1,col2) as select col1 from root.db.t1,root.db.t_not_exist;
+<<sqlstate;
+
+-- 5. 写入数据
+insert into root.db.v1(time,col1) values(100,1000);
+
+-- 6. 查询验证
+select * from root.db.v1,root.db.t1;
+
+-- 7. 清理环境
+drop database root.db;
+<<null;

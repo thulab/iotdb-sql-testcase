@@ -1,0 +1,61 @@
+// show 设备模板：验证对齐模板 t2 的设备和时间序列查询
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+-- 0.1 清理历史数据，确保用例从干净环境开始
+DELETE DATABASE root.**;
+<<NULL;
+
+-- 1. 准备测试数据
+-- 1.1 创建普通序列所在数据库，作为无模板设备的对照数据
+create database root.sg;
+-- 1.2 创建模板设备所在数据库
+create database root.ln;
+-- 1.3 创建普通非对齐序列，作为未挂载模板的设备对照
+create timeseries root.sg.d1.s1 with datatype=INT32,encoding=RLE;
+-- 1.4 创建普通对齐序列，作为未挂载模板的设备对照
+create aligned timeseries root.sg.d2(s1 FLOAT, s2 BOOLEAN);
+-- 1.5 创建非对齐设备模板 t1，作为不同模板的对照数据
+create device template t1 (temperature FLOAT encoding=RLE, status BOOLEAN encoding=PLAIN compression=SNAPPY);
+-- 1.6 将 t1 挂载到非对齐设备路径
+set device template t1 to root.ln.wf01.wt01;
+-- 1.7 激活 t1 并创建模板定义的时间序列
+create timeseries using device template on root.ln.wf01.wt01;
+-- 1.8 创建对齐设备模板 t2
+create device template t2 aligned(lat FLOAT encoding=Gorilla, lon FLOAT encoding=Gorilla);
+-- 1.9 将 t2 挂载到对齐设备路径
+set device template t2 to root.sg.aligned_device;
+-- 1.10 激活 t2 并创建模板定义的时间序列
+create timeseries using device template on root.sg.aligned_device;
+
+-- 2. 查询验证
+-- 2.1 查询使用 t2 的设备，验证模板名称等值筛选
+show devices where template = 't2';
+-- 2.2 查询未使用 t1 的设备，验证模板名称不等值筛选
+show devices where template != 't1';
+-- 2.3 查询所有已挂载模板的设备，验证模板非空筛选
+show devices where template is not null;
+-- 2.4 按 root.sg 下的多层路径匹配设备，验证递归通配符查询
+show devices root.sg.**;
+-- 2.5 按完整设备路径查询 t2 设备
+show devices root.sg.aligned_device;
+-- 查询 root.sg 下的设备并返回所属数据库信息
+show devices root.sg.* with database;
+
+-- 2.6 查询 t2 设备下的全部序列，验证对齐模板序列枚举
+show timeseries root.sg.aligned_device.*;
+-- 按完整序列路径查询 t2 的 lat 测量项
+show timeseries root.sg.aligned_device.lat;
+-- 按完整序列路径查询 t2 的 lon 测量项
+show timeseries root.sg.aligned_device.lon;
+
+-- 3. 清理测试数据
+-- 3.1 删除用例创建的数据库及其数据
+DELETE DATABASE root.**;
+<<NULL;
+-- 3.2 删除非对齐设备模板 t1
+drop device template t1;
+<<NULL;
+-- 3.3 删除对齐设备模板 t2
+drop device template t2;
+<<NULL;

@@ -1,0 +1,185 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]15:create timeseries root.db.d01.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]16:create timeseries root.db.d01.s02 with datatype=INT64
+STRICT{
+PASS
+}
+
+-- [1]17:create timeseries root.db.d02.s01 with datatype=BOOLEAN
+STRICT{
+PASS
+}
+
+-- [1]18:create timeseries root.db.d02.s02 with datatype=TEXT
+STRICT{
+PASS
+}
+
+-- [1]22:CREATE VIEW root.view.d(alpha, beta, gamma) AS SELECT s01, s02 FROM root.db.d01, root.db.d02
+STRICT{
+SQLSTATE : 300: The number of target paths (3) and sources (4) are miss matched! Please check your SQL.
+}
+
+-- [1]24:CREATE VIEW root.view.d(alpha, beta, gamma,delta) AS SELECT s01, s02 FROM root.db.d01, root.db.d02
+STRICT{
+PASS
+}
+
+-- [1]26:show view root.view.d.*
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.alpha     |root.view           |INT32               |null            |null                  |VIEW                |root.db.d01.s01   |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.delta     |root.view           |TEXT                |null            |null                  |VIEW                |root.db.d02.s02   |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.gamma     |root.view           |INT64               |null            |null                  |VIEW                |root.db.d01.s02   |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.beta      |root.view           |BOOLEAN             |null            |null                  |VIEW                |root.db.d02.s01   |
+总数目：4
+}
+Elapsed Time: 0.0.1
+
+-- [1]29:insert into root.db.d01(time,s01,s02) values(1,1,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.80
+
+-- [1]30:insert into root.db.d02(time,s01,s02) values(2,true,"hello")
+STRICT{
+0
+}
+Elapsed Time: 0.0.19
+
+-- [1]33:select alpha, beta, gamma,delta from root.view.d
+STRICT{
+Time(TIMESTAMP)      |root.view.d.alpha(INT32)      |root.view.d.beta(BOOLEAN)      |root.view.d.gamma(INT64)      |root.view.d.delta(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------
+1                    |1                             |null                           |1                             |null                         |
+---------------------------------------------------------------------------------------------------------------------------------------------
+2                    |null                          |true                           |null                          |hello                        |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]34:show view root.view.d.delta
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.delta     |root.view           |TEXT                |null            |null                  |VIEW                |root.db.d02.s02   |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]37:delete timeseries root.db.d02.s02
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]40:show view root.view.d.delta
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.delta     |root.view           |UNKNOWN             |null            |null                  |VIEW                |root.db.d02.s02   |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]43:drop view root.view.d.delta
+STRICT{
+PASS
+}
+
+-- [1]46:show view root.view.d.delta
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]49:create timeseries root.db.d02.s02 with datatype=TEXT
+STRICT{
+PASS
+}
+
+-- [1]52:show view root.view.d.*
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.alpha     |root.view           |INT32               |null            |null                  |VIEW                |root.db.d01.s01   |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.gamma     |root.view           |INT64               |null            |null                  |VIEW                |root.db.d01.s02   |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.beta      |root.view           |BOOLEAN             |null            |null                  |VIEW                |root.db.d02.s01   |
+总数目：3
+}
+Elapsed Time: 0.0.2
+
+-- [1]53:show view root.view.d.gamma
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.gamma     |root.view           |INT64               |null            |null                  |VIEW                |root.db.d01.s02   |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]56:delete timeseries root.db.d01.s02
+STRICT{
+0
+}
+Elapsed Time: 0.0.21
+
+-- [1]59:show view root.view.d.gamma
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.gamma     |root.view           |UNKNOWN             |null            |null                  |VIEW                |root.db.d01.s02   |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]60:show view
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.alpha     |root.view           |INT32               |null            |null                  |VIEW                |root.db.d01.s01   |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.gamma     |root.view           |UNKNOWN             |null            |null                  |VIEW                |root.db.d01.s02   |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.beta      |root.view           |BOOLEAN             |null            |null                  |VIEW                |root.db.d02.s01   |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]63:drop view root.view.d.gamma
+STRICT{
+PASS
+}
+
+-- [1]66:show view
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.alpha     |root.view           |INT32               |null            |null                  |VIEW                |root.db.d01.s01   |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.d.beta      |root.view           |BOOLEAN             |null            |null                  |VIEW                |root.db.d02.s01   |
+总数目：2
+}
+Elapsed Time: 0.0.1

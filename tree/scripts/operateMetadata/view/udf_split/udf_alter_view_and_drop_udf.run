@@ -1,0 +1,102 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop function example;
+<<null;
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+
+-- 2. UDF 操作
+create function example as "org.apache.iotdb.udf.UDTFExample";
+
+-- 3. 清理环境
+drop database root.db;<<null;
+drop database root.view;<<null;
+
+-- 4. 创建数据库
+create database root.db;
+create database root.view;
+
+-- 5. 创建时间序列
+create aligned timeseries root.db.d1(s01 INT32,s02 INT64);
+create timeseries root.db.d2.s01 with datatype=INT32;
+create timeseries root.db.d2.s02 with datatype=TEXT;
+
+-- 6. 写入数据
+insert into root.db.d1(time,s01,s02)aligned values(1000,123,456);
+insert into root.db.d1(time,s01,s02)aligned values(2000,1111,4444);
+insert into root.db.d2(time,s01,s02) values(2000,789,"hello");
+insert into root.db.d2(time,s01,s02) values(3000,009,"seize the day");
+
+-- 7. 查询验证
+select s01,s02 from root.db.d1;
+select s01,s02 from root.db.d2;
+
+-- 8. 创建视图
+create view root.view.v1(c1) as select s01 from root.db.d1;
+create view root.view.v2(c2) as select concat(s02,",beijing") from root.db.d2;
+
+-- 9. 查询验证
+show view root.view.**;
+select c1,c2 from root.view.**;
+select example(s01) ,s01,example(c1),c1 from root.db.*,root.view.*;
+
+-- 10. 创建视图
+create view root.view.v3(c1) as select example(s01) from root.db.d1;
+
+-- 11. 查询验证
+select example(s01) ,s01,example(c1),c1 from root.db.*,root.view.*;
+show view root.view.**;
+select example(s01) ,s01,example(c2),c2 from root.db.*,root.view.*;
+<<sqlstate;
+
+-- 12. 修改视图定义
+alter view root.view.v3.c1 upsert tags(city_region=changping, description='this is a region') attributes(speed=112, color=blue);
+
+-- 13. 查询验证
+show view root.view.v3.c1;
+
+-- 14. 修改视图定义
+alter view root.view.v3.c1 as select s02 from root.db.d2;
+
+-- 15. 查询验证
+show view root.view.v3.c1;
+select example(s01) ,s01,example(c1),c1 from root.db.*,root.view.*;
+<<sqlstate;
+select count(c1) from root.view.* group by tags(city_region);
+<<sqlstate;
+select count(c1) from root.view.v3 group by tags(city_region);
+<<sqlstate;
+select example(s01) ,s01,example(c1),c1 from root.db.*,root.view.* group by tags(city_region);
+<<sqlstate;
+select c1 from root.view.**;
+select c1,c2 from root.view.** align by device;
+<<sqlstate;
+
+-- 16. 修改视图定义
+alter view root.view.v3.c1 as select example(s01) from root.db.d1;
+
+-- 17. 查询验证
+select c1,example(c1) from root.view.v3;
+show view root.view.**;
+
+-- 18. 删除函数
+drop function example;
+
+-- 19. 查询验证
+show view root.view.**;
+select c1 from root.view.v3;
+<<sqlstate;
+select count(c1) from root.view.v3 group by tags(city_region);
+<<sqlstate;
+
+-- 20. 清理环境
+drop function example;
+<<null;
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;

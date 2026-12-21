@@ -1,0 +1,27 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+-- 1. 清理环境
+delete DATABASE root.**;
+<<NULL;
+
+-- 2. 创建用于标签过滤的时间序列
+create timeseries root.ln.wf01.wt01.status with datatype=BOOLEAN,encoding=PLAIN;
+create timeseries root.ln.wf01.wt01.temperature with datatype=FLOAT,encoding=RLE;
+create timeseries root.ln.wf02.wt02.hardware with datatype=TEXT,encoding=PLAIN;
+create timeseries root.ln.wf02.wt02.status with datatype=BOOLEAN,encoding=PLAIN;
+create timeseries root.sgcc.wf03.wt01.status with datatype=BOOLEAN,encoding=PLAIN;
+create timeseries root.sgcc.wf03.wt01.temperature with datatype=FLOAT,encoding=RLE;
+-- 3. 查看初始时间序列信息
+show timeseries root.ln.**;
+-- 4. 为时间序列添加标签
+ALTER timeseries root.ln.wf02.wt02.hardware ADD TAGS unit=c;
+ALTER timeseries root.ln.wf01.wt01.temperature ADD TAGS unit=c;
+ALTER timeseries root.ln.wf01.wt01.status ADD TAGS unit=b;
+ALTER timeseries root.ln.wf02.wt02.status ADD TAGS description=test1;
+-- 5. 使用标签等值和包含条件过滤时间序列
+show timeseries root.ln.** where tags(unit)=c;
+show timeseries root.ln.** where tags(description) contains 'test1';
+
+-- 6. 清理环境
+delete DATABASE root.**;
+<<NULL;

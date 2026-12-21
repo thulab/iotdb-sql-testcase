@@ -1,0 +1,66 @@
+
+-- [1]9:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create aligned timeseries root.db.d1(s01 INT64,s02 INT64)
+STRICT{
+PASS
+}
+
+-- [1]15:show view root.db.**
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]18:create view root.db.d1(col1,col2) as select s01 as col1,s02 as col2 from root.db.*
+STRICT{
+PASS
+}
+
+-- [1]21:insert into root.db.d1(time,s01,s02)aligned values(100,200,300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.105
+
+-- [1]22:insert into root.db.d1(time,s01,s02)aligned values(200,300,400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]23:insert into root.db.d1(time,s01,s02)aligned values(1100,2200,2300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]24:insert into root.db.d1(time,s01,s02)aligned values(1200,3300,3400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]27:select s01 as col1 ,s02 as col2 ,col1,col2 from root.db.d1
+STRICT{
+Time(TIMESTAMP)      |col1(INT64)      |col2(INT64)      |root.db.d1.col1(INT64)      |root.db.d1.col2(INT64)      |
+---------------------------------------------------------------------------------------------------------------
+100                  |200              |300              |200                         |300                         |
+---------------------------------------------------------------------------------------------------------------
+200                  |300              |400              |300                         |400                         |
+---------------------------------------------------------------------------------------------------------------
+1100                 |2200             |2300             |2200                        |2300                        |
+---------------------------------------------------------------------------------------------------------------
+1200                 |3300             |3400             |3300                        |3400                        |
+总数目：4
+}
+Elapsed Time: 0.0.2
+
+-- [1]28:select s01 as col1 ,s02 as col2 ,col1 as col1,col2 as col2 from root.db.d1
+STRICT{
+SQLSTATE : 701: duplicate alias in select clause
+}

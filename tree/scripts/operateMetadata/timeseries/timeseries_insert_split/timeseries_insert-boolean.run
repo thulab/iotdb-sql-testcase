@@ -1,0 +1,38 @@
+//向时间序列插入数据：BOOLEAN 类型及非法值校验
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+-- 1. 清理测试环境
+delete DATABASE root.wt01;
+<<NULL;
+
+-- 2. 创建 DATATYPE=BOOLEAN 的时间序列
+create timeseries root.wt01.PLAIN1 WITH DATATYPE=BOOLEAN,ENCODING=PLAIN,COMPRESSOR=UNCOMPRESSED;
+
+-- 3. 插入 BOOLEAN 常量 true
+insert into root.wt01(timestamp,PLAIN1) values(1,true);
+-- 4. 验证 BOOLEAN 列拒绝整数 7（预期返回 SQLSTATE）
+insert into root.wt01(timestamp,PLAIN1) values(2,7);
+<<SQLSTATE;
+-- 5. 验证 BOOLEAN 列拒绝超出布尔值范围的整数（预期返回 SQLSTATE）
+insert into root.wt01(timestamp,PLAIN1) values(3,9223372036854775807);
+<<SQLSTATE;
+-- 6. 验证 BOOLEAN 列拒绝 FLOAT 数值（预期返回 SQLSTATE）
+insert into root.wt01(timestamp,PLAIN1) values(4,3.4028235E38);
+<<SQLSTATE;
+-- 7. 验证 BOOLEAN 列拒绝超大数值（预期返回 SQLSTATE）
+insert into root.wt01(timestamp,PLAIN1) values(5,3.4028235E300);
+<<SQLSTATE;
+-- 8. 验证 BOOLEAN 列拒绝字符串 v1（预期返回 SQLSTATE）
+insert into root.wt01(timestamp,PLAIN1) values(6,'v1');
+<<SQLSTATE;
+-- 9. 验证 BOOLEAN 列接受整数 1
+insert into root.wt01(timestamp,PLAIN1) values(7,1);
+-- 10. 验证 BOOLEAN 列接受整数 0
+insert into root.wt01(timestamp,PLAIN1) values(8,0);
+
+-- 11. 查询并核对已写入的数据
+select PLAIN1 from root.wt01 order by time;
+
+-- 12. 清理测试环境
+delete DATABASE root.wt01;
+<<NULL;

@@ -1,0 +1,36 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.test.g_0;
+<<null;
+drop database root.test;
+<<null;
+drop device template t1;
+<<null;
+
+-- 2. 创建数据库
+create database root.test.g_0;
+
+-- 3. 模板操作
+create schema template t1(s_0 DOUBLE compressor=SNAPPY ,s_1  DOUBLE ENCODING=RLE compressor=LZ4 ,s_2  DOUBLE ENCODING=TS_2DIFF compressor=GZIP,s_3 DOUBLE ENCODING=GORILLA compressor=ZSTD,s_4 DOUBLE compressor=ZSTD,s_5 DOUBLE ENCODING=CHIMP compressor=UNCOMPRESSED,s_6 DOUBLE compressor=LZ4,s_7 DOUBLE compressor=GZIP,s_8 DOUBLE compressor=ZSTD,s_9 DOUBLE compressor=ZSTD,s_10 DOUBLE compressor=SNAPPY,s_11 DOUBLE compressor=UNCOMPRESSED) ;
+
+-- 4. 设置/取消模板
+set schema template t1 to root.test.g_0;
+
+-- 5. 写入数据
+insert into root.test.g_0.d_0(time,s_0) values(1,1.1);
+
+-- 6. 修改时间序列元数据
+ALTER timeseries root.test.g_0.d_0.s_0 UPSERT  tags(s0_tag1=s0_tag1, s0_tag2=s0_tag2) attributes(s0_attr1=s0_attr1, s0_attr2=s0_attr2);
+<<sqlstate;
+ALTER timeseries root.test.g_0.d_0.s_0 UPSERT ALIAS=s0Alias ;
+<<sqlstate;
+
+-- 7. 清理环境
+drop database root.test.g_0;
+<<null;
+drop database root.test;
+<<null;
+drop device template t1;
+<<null;

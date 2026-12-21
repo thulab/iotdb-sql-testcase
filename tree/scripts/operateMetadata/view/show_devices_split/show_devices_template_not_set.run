@@ -1,0 +1,37 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+drop device template t1;
+<<null;
+drop device template t2;
+<<null;
+
+-- 2. 模板操作
+create schema template t1(c01 int32 compressor=SNAPPY,c02 int64 ENCODING=RLE compressor=LZ4);
+create schema template t2 aligned (c01 int32 encoding=Gorilla, c02 int64 encoding=Gorilla);
+
+-- 3. 创建数据库
+create database root.db;
+
+-- 4. 通过模板创建时间序列
+create  timeseries using SCHEMA TEMPLATE on root.db.d1 ;
+<<sqlstate;
+
+-- 5. 创建视图
+create  view using SCHEMA TEMPLATE on root.db.d2 ;
+<<sqlstate;
+
+-- 6. 清理环境
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+drop device template t1;
+<<null;
+drop device template t2;
+<<null;

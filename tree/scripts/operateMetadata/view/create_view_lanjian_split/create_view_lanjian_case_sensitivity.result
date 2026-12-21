@@ -1,0 +1,116 @@
+
+-- [1]11:create database root.1Y
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.0Y
+STRICT{
+PASS
+}
+
+-- [1]15:create ALIGNED timeseries root.1Y.2MO(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4,1MO int32 compressor=SNAPPY)
+STRICT{
+SQLSTATE : 701: Measurement under an aligned device is not allowed to have the same measurement name
+}
+
+-- [1]17:create ALIGNED timeseries root.1Y.2MO(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4)
+STRICT{
+PASS
+}
+
+-- [1]20:insert into root.1Y.2MO(time,1mo,1MO) ALIGNED values(1,2,2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.90
+
+-- [1]23:select * from root.1Y.2MO
+STRICT{
+Time(TIMESTAMP)      |root.1Y.2MO.1mo(INT64)      |root.1Y.2MO.1MO(INT32)      |
+-----------------------------------------------------------------------------
+1                    |2                           |2                           |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]26:flush
+STRICT{
+PASS
+}
+
+-- [1]29:select * from root.1Y.2MO
+STRICT{
+Time(TIMESTAMP)      |root.1Y.2MO.1mo(INT64)      |root.1Y.2MO.1MO(INT32)      |
+-----------------------------------------------------------------------------
+1                    |2                           |2                           |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]32:create view root.0Y.2MO(time,1mo,1MO) as select time,1mo,1MO from root.1Y.2MO
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:24 mismatched input 'time' expecting {ID, QUOTED_ID}
+}
+
+-- [1]34:create view root.0Y.2MO(1mo,1MO) as select 1mo,1MO from root.1Y.2MO
+STRICT{
+PASS
+}
+
+-- [1]37:show view root.0Y.2MO.*
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.0Y.2MO.1mo       |root.0Y             |INT64               |null            |null                  |VIEW                |root.1Y.2MO.1mo   |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.0Y.2MO.1MO       |root.0Y             |INT32               |null            |null                  |VIEW                |root.1Y.2MO.1MO   |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]40:insert into root.1Y.2MO(time,1mo,1MO) ALIGNED values(2,3,4)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]41:insert into root.0Y.2MO(time,1mo,1MO) ALIGNED values(3,4,5)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]42:insert into root.0Y.2MO(time,1mo,1MO) ALIGNED values(4,5,6)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]45:select 1mo,1MO from root.*.2MO
+STRICT{
+Time(TIMESTAMP)      |root.1Y.2MO.1mo(INT64)      |root.0Y.2MO.1mo(INT64)      |root.1Y.2MO.1MO(INT32)      |root.0Y.2MO.1MO(INT32)      |
+-------------------------------------------------------------------------------------------------------------------------------------
+1                    |2                           |2                           |2                           |2                           |
+-------------------------------------------------------------------------------------------------------------------------------------
+2                    |3                           |3                           |4                           |4                           |
+-------------------------------------------------------------------------------------------------------------------------------------
+3                    |4                           |4                           |5                           |5                           |
+-------------------------------------------------------------------------------------------------------------------------------------
+4                    |5                           |5                           |6                           |6                           |
+总数目：4
+}
+Elapsed Time: 0.0.3
+
+-- [1]48:delete timeseries root.*.2MO.*
+STRICT{
+0
+}
+Elapsed Time: 0.0.33
+
+-- [1]51:show timeseries root.*.2MO.*
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.39

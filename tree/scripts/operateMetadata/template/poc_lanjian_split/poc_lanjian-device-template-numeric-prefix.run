@@ -1,0 +1,85 @@
+connect root/TimechoDB@2021;
+
+//模板管理 Device Template：数字及无数字前缀模板操作
+
+--0.清理环境：清除两组路径上残留的模板绑定、模板和数据库
+delete timeseries of schema template 0MO from root.0MO.0MO;
+<<NULL;
+delete timeseries of schema template MO from root.MO.MO;
+<<NULL;
+unset schema template 0MO from from root.0MO.0MO;
+<<NULL;
+unset schema template MO from from root.MO.MO;
+<<NULL;
+drop schema template 0MO;<<null;
+drop schema template MO;<<null;
+drop database root.0MO;<<null;
+drop database root.MO;<<null;
+
+--1.创建模板：分别创建数字前缀和无数字前缀模板并查看节点
+create device template 0MO(0MO int32 compressor=SNAPPY,0mo int64 ENCODING=RLE compressor=LZ4);
+create device template MO(MO int32 compressor=SNAPPY,mo int64 ENCODING=RLE compressor=LZ4);
+show nodes in schema template 0MO;
+show nodes in device template 0MO;
+show nodes in schema template MO;
+show nodes in device template MO;
+
+--2.创建数据库：准备数字前缀和无数字前缀目标
+create database root.0MO;
+create database root.MO;
+
+--3.挂载模板：覆盖路径冲突检查并查看挂载路径
+set device template 0MO to root.0MO.0MO;
+set device template MO to root.0MO.0MO;<<sqlstate;
+set device template 0MO to root.0MO.0MO;<<sqlstate;
+set device template MO to root.MO.MO;
+show paths set device template 0MO;
+show paths set schema template MO;
+
+--4.激活模板：激活模板并查看两种命名路径
+create timeseries using device template on root.0MO.0MO;
+create timeseries using schema template on root.MO.MO;
+show paths using schema template 0MO;
+show paths using device template 0MO;
+show paths using schema template MO;
+show paths using device template MO;
+
+--5.插入数据：向两种模板路径的测点分别写入记录
+insert into root.MO.MO(time,mo,MO)  values(1,2,2);
+insert into root.MO.MO(time,mo,MO)  values(2,20,20);
+insert into root.0MO.0MO(time,0mo,0MO)  values(1,2,2);
+insert into root.0MO.0MO(time,0mo,0MO)  values(2,20,20);
+
+--6.查询数据：刷新前后检查两种模板路径的数据
+select * from root.0MO.0MO;
+select * from root.MO.MO;
+flush;
+select * from root.0MO.0MO;
+select * from root.MO.MO;
+
+--7.删除校验：删除数据库和模板
+drop database root.0MO;
+drop database root.MO;
+drop device template 0MO;
+drop schema template MO;
+
+--8.查看数据库和模板：检查删除后的可见状态
+show databases root.0MO;
+show databases root.MO;
+show schema templates;
+show device templates;
+
+--9.清理环境：移除残留模板绑定、模板及数据库
+delete timeseries of device template 0MO from root.0MO.0MO;
+<<NULL;
+delete timeseries of device template MO from root.MO.MO;
+<<NULL;
+unset device template 0MO from from root.0MO.0MO;
+<<NULL;
+unset device template MO from from root.MO.MO;
+<<NULL;
+drop device template 0MO;<<null;
+drop device template MO;<<null;
+drop database root.0MO;<<null;
+drop database root.MO;<<null;
+

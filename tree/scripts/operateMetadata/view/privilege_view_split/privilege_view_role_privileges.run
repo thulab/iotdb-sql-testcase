@@ -1,0 +1,161 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+drop user u_security;
+<<null;
+drop role r_test;
+<<null;
+
+-- 2. 用户/角色管理
+CREATE USER u_security 'Pass@123456789';
+create role r_test;
+
+-- 3. 创建数据库
+create database root.db;
+create database root.view;
+
+-- 4. 创建时间序列
+create aligned timeseries root.db.d1(s01 INT32,s02 INT64);
+create timeseries root.db.d2.s01 with datatype=INT32;
+create timeseries root.db.d2.s02 with datatype=TEXT;
+
+-- 5. 写入数据
+insert into root.db.d1(time,s01,s02)aligned values(1000,123,456);
+insert into root.db.d1(time,s01,s02)aligned values(2000,1111,4444);
+insert into root.db.d2(time,s01,s02) values(2000,789,"hello");
+insert into root.db.d2(time,s01,s02) values(3000,009,"seize the day");
+
+-- 6. 查询验证
+select s01,s02 from root.db.d1;
+select s01,s02 from root.db.d2;
+LIST PRIVILEGES OF USER u_security;
+LIST PRIVILEGES OF role r_test;
+
+-- 7. 旧语法说明：grant role r_test privileges create_view,alter_view,delete_view on root.view.**;(旧语法)
+grant write_schema on root.view.** to role r_test;
+grant read_schema on root.db.** to role r_test;
+
+-- 8. 查看权限
+LIST PRIVILEGES OF USER u_security;
+LIST PRIVILEGES OF role r_test;
+select s01,s02 from root.db.d1;
+select s01,s02 from root.db.d2;
+show view root.db.**;
+
+-- 9. 切换连接用户
+connect u_security/Pass@123456789;
+
+-- 10. 查询验证
+show view root.view.v1.*;
+
+-- 11. 创建视图
+create view root.view.v1(c1) as select s01 from root.db.d1;
+<<sqlstate;
+create view root.view.v2(c2) as select concat(s02,",beijing") from root.db.d2;
+<<sqlstate;
+
+-- 12. 切换连接用户
+connect root/TimechoDB@2021;
+
+-- 13. 权限操作
+grant user u_security to r_test;
+<<sqlstate;
+grant role r_test to u_security;
+
+-- 14. 查看权限
+LIST PRIVILEGES OF USER u_security;
+LIST PRIVILEGES OF role r_test;
+select s01,s02,c1 from root.db.d1;
+select s01,s02,c2 from root.db.d2;
+show view root.view.**;
+
+-- 15. 切换连接用户
+connect u_security/Pass@123456789;
+
+-- 16. 创建视图
+create view root.view.v1(c1) as select s01 from root.db.d1;
+create view root.view.v2(c2) as select concat(s02,",beijing") from root.db.d2;
+
+-- 17. 查询验证
+show view root.view.**;
+
+-- 18. 切换连接用户
+connect root/TimechoDB@2021;
+
+-- 19. 查询验证
+show view root.db.**;
+select c1,c2 from root.view.v1;
+select s01,s02 from root.db.d1;
+select s01,s02 from root.db.d2;
+show view root.view.**;
+
+-- 20. 切换连接用户
+connect u_security/Pass@123456789;
+
+-- 21. 修改视图定义
+alter view root.view.v1.c1 upsert tags(city=beijing, description='this is a capital') attributes(speed=100, color=red);
+alter view root.view.v1.c2 upsert tags(color=blue, description='this is good day') attributes(temp=20, color=red);<<sqlstate;
+
+-- 22. 切换连接用户
+connect root/TimechoDB@2021;
+
+-- 23. 查询验证
+show view root.db.**;
+select c1,c2 from root.view.v1;
+select s01,s02 from root.db.d1;
+select s01,s02 from root.db.d2;
+
+-- 24. 切换连接用户
+connect u_security/Pass@123456789;
+
+-- 25. 删除视图
+drop view root.view.v1.c1;
+
+-- 26. 切换连接用户
+connect root/TimechoDB@2021;
+
+-- 27. 查询验证
+show view root.db.**;
+select c1,c2 from root.view.v1;
+select s01,s02 from root.db.d1;
+select s01,s02 from root.db.d2;
+
+-- 28. grant user u_security PRIVILEGES READ_TIMESERIES ON root.view.**;
+grant read_schema on root.view.** to user u_security;
+
+-- 29. 查看权限
+LIST PRIVILEGES OF USER u_security;
+LIST PRIVILEGES OF role r_test;
+
+-- 30. 切换连接用户
+connect u_security/Pass@123456789;
+
+-- 31. 查询验证
+show view root.view.**;
+
+-- 32. 删除视图
+drop view root.view.**;
+
+-- 33. 切换连接用户
+connect root/TimechoDB@2021;
+
+-- 34. 查询验证
+show view root.db.**;
+select c1,c2 from root.view.v1;
+select s01,s02 from root.db.d1;
+select s01,s02 from root.db.d2;
+
+-- 35. 清理环境
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+drop user u_security;
+<<null;
+drop role r_test;
+<<null;

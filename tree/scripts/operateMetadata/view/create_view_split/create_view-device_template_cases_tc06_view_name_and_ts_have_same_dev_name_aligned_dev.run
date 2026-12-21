@@ -1,0 +1,38 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理环境
+drop database root.db;
+<<null;
+drop device template t1;<<null;
+
+-- 2. 场景说明 view name and ts have same dev name ; aligned dev：创建数据库
+create database root.db;
+
+-- 3. 创建时间序列
+create aligned timeseries root.db.t1(col1 FLOAT encoding=PLAIN compressor=SNAPPY,col2 INT32 encoding=PLAIN compressor=SNAPPY);
+
+-- 4. 写入数据
+insert into root.db.t1(time,col1,col2)aligned values (1,1,11);
+insert into root.db.t1(time,col1,col2)aligned values (2,2,22);
+
+-- 5. 创建视图
+create view root.db.t1.v1 as select col1 from root.db.t1;
+
+-- 6. 查询验证
+select v1,col1,col2 from root.db.t1;
+show timeseries root.db.t1.**;
+show devices root.db.*;
+show view;
+count timeseries root.db.**;
+
+-- 7. 写入数据
+insert into root.db.t1(time,v1) values(3,3);
+insert into root.db.t1(time,v1) aligned values(4,4);
+
+-- 8. 查询验证
+select v1 from root.db.t1;
+
+-- 9. 清理环境
+drop database root.db;
+<<null;

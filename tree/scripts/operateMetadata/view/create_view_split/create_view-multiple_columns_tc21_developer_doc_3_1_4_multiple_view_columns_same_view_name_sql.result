@@ -1,0 +1,76 @@
+
+-- [1]9:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create timeseries root.db.device.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]13:create timeseries root.db.device.s02 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]17:CREATE VIEW root.db.device.status AS SELECT s01 FROM root.db.device
+STRICT{
+PASS
+}
+
+-- [1]18:CREATE VIEW root.db.device.sub.hardware AS SELECT s02 FROM root.db.device
+STRICT{
+PASS
+}
+
+-- [1]20:insert into root.db.device(time,s01,s02,status) values(1,1,1,2)
+STRICT{
+SQLSTATE : 300: Insertion is illegal because measurement [s01] under device [root.db.device] is duplicate.
+}
+
+-- [1]22:insert into root.db.device.sub(time,hardware) values(2,22)
+STRICT{
+0
+}
+Elapsed Time: 0.0.81
+
+-- [1]25:select sub.hardware,status,s01,s02 from root.db.device
+STRICT{
+Time(TIMESTAMP)      |root.db.device.sub.hardware(INT32)      |root.db.device.status(INT32)      |root.db.device.s01(INT32)      |root.db.device.s02(INT32)      |
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |22                                      |null                              |null                           |22                             |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]29:CREATE VIEW root.db.device.status, root.db.device.sub.hardware AS root.db.device.s01, root.db.device.s02
+STRICT{
+SQLSTATE : 503: Path [root.db.device.sub.hardware] already exist
+}
+
+-- [1]32:drop view root.db.device.**
+STRICT{
+PASS
+}
+
+-- [1]35:show view
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]39:CREATE VIEW root.db.device.status, root.db.device.sub.hardware AS root.db.device.s01, root.db.device.s02
+STRICT{
+PASS
+}
+
+-- [1]41:select sub.hardware,status,s01,s02 from root.db.device
+STRICT{
+Time(TIMESTAMP)      |root.db.device.sub.hardware(INT32)      |root.db.device.status(INT32)      |root.db.device.s01(INT32)      |root.db.device.s02(INT32)      |
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |22                                      |null                              |null                           |22                             |
+总数目：1
+}
+Elapsed Time: 0.0.3

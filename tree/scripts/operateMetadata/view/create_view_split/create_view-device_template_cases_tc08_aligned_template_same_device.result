@@ -1,0 +1,99 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]14:create schema template t1 aligned(s_0 DOUBLE compressor=SNAPPY ,s_1  DOUBLE ENCODING=RLE compressor=LZ4 ,s_2  DOUBLE ENCODING=TS_2DIFF compressor=GZIP,s_3 DOUBLE ENCODING=GORILLA compressor=ZSTD,s_4 DOUBLE compressor=ZSTD,s_5 DOUBLE ENCODING=CHIMP compressor=UNCOMPRESSED,s_6 DOUBLE compressor=LZ4,s_7 DOUBLE compressor=GZIP,s_8 DOUBLE compressor=ZSTD,s_9 DOUBLE compressor=ZSTD,s_10 DOUBLE compressor=SNAPPY,s_11 DOUBLE compressor=UNCOMPRESSED)
+STRICT{
+PASS
+}
+
+-- [1]17:set  schema template t1 to root.db
+STRICT{
+PASS
+}
+
+-- [1]20:show devices root.db.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]23:create view root.db.t1.v0 as select s_0 from root.db.t1
+STRICT{
+SQLSTATE : 300: Columns in the query statement is empty. Please check your SQL.
+}
+
+-- [1]27:insert into root.db.t1(time,s_1)aligned values (1,1.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.301
+
+-- [1]30:show devices root.db.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.db.t1        |true                 |t1                  |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]31:count timeseries root.db.t1.*
+STRICT{
+count(timeseries)(INT64)      |
+------------------------------
+12                            |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]34:create view root.db.t1.v0 as select s_0 from root.db.t1
+STRICT{
+SQLSTATE : 300: Can not create view under template.
+}
+
+-- [1]38:count timeseries root.db.t1.*
+STRICT{
+count(timeseries)(INT64)      |
+------------------------------
+12                            |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]39:select v0 from root.db.t1
+STRICT{
+Time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]40:show view
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]43:insert into root.db.t1(time,v0)aligned values(2,2.2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]46:select v0 from root.db.t1 order by time desc
+STRICT{
+Time(TIMESTAMP)      |root.db.t1.v0(DOUBLE)      |
+------------------------------------------------
+2                    |2.2                        |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]49:create view root.db.t1.v0 as select s_1 from root.db.t1
+STRICT{
+SQLSTATE : 300: Can not create view under template.
+}

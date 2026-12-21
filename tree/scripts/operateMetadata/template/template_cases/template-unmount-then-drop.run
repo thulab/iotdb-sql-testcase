@@ -1,0 +1,101 @@
+connect root/TimechoDB@2021;
+//模板管理 Device Template：解除、卸载与删除模板
+-- 0. 初始环境清理
+delete database root.**;
+<<NULL;
+delete timeseries of device template t1 from root.sg1.d1;
+<<NULL;
+unset device template t1 from root.sg1.d1;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of schema template t2 from root.sg1.d2;
+<<NULL;
+unset schema template t2 from root.sg1.d2;
+<<NULL;
+drop schema template t2;
+<<NULL;
+
+
+-- 0. 清理环境
+delete database root.**;
+<<NULL;
+delete timeseries of device template t1 from root.sg1.d1;
+<<NULL;
+unset device template t1 from root.sg1.d1;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg1.d2;
+<<NULL;
+unset device template t2 from root.sg1.d2;
+<<NULL;
+drop device template t2;
+<<NULL;
+
+-- 1. 创建模板
+create device template t1 (temperature FLOAT encoding=RLE, status BOOLEAN encoding=PLAIN compression=SNAPPY);
+create device template t2 aligned (lat FLOAT encoding=Gorilla, lon FLOAT encoding=Gorilla);
+show schema templates;
+show device templates;
+show nodes in schema template t1;
+show nodes in device template t1;
+show nodes in schema template t2;
+show nodes in device template t2;
+create database root.sg1;
+
+-- 2. 挂载模板
+set device template t1 to root.sg1.d1;
+set device template t2 to root.sg1.d2;
+show paths set device template t1;
+show paths set device template t2;
+
+-- 3. 激活模板
+create timeseries of device template on root.sg1.d1;
+create timeseries of device template on root.sg1.d2;
+show paths using schema template t1;
+show paths using device template t1;
+show paths using schema template t2;
+show paths using device template t2;
+show timeseries root.sg1.**;
+show devices root.sg1.**;
+
+-- 4. 解除模板（注：删除模板表示的某一组时间序列，需要解除模板操作）
+delete timeseries of device template t1 from root.sg1.d1;
+show timeseries root.sg1.**;
+show devices root.sg1.**;
+
+-- 5. 卸载模板
+-- 5.1 不支持卸载仍处于激活状态的模板:t2
+show paths using device template t2;
+unset schema device t2 from root.sg1.d2;
+<<SQLSTATE;
+-- 5.2 已解除模板后执行卸载
+show paths using device template t1;
+unset device template t1 from root.sg1.d1;
+show paths set device template t1;
+show paths using device template t1;
+
+-- 6. 删除模板
+drop device template t1;
+drop device template t2;
+<<SQLSTATE;
+deactivate device template t2 from root.sg1.d2;
+unset device template t2 from root.sg1.d2;
+drop device template t2;
+
+-- 7. 清理环境
+delete database root.**;
+<<NULL;
+delete timeseries of device template t1 from root.sg1.d1;
+<<NULL;
+unset device template t1 from root.sg1.d1;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg1.d2;
+<<NULL;
+unset device template t2 from root.sg1.d2;
+<<NULL;
+drop device template t2;
+<<NULL;

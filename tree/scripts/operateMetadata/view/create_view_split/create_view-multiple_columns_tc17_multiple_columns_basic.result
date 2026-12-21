@@ -1,0 +1,67 @@
+
+-- [1]9:create timeseries root.db.device.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]10:create timeseries root.db.device.s02 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]14:CREATE VIEW root.db.device.status, root.db.device.sub.hardware AS SELECT s01,s02 FROM root.db.device
+STRICT{
+PASS
+}
+
+-- [1]16:insert into root.db.device(time,s01,s02,status) values(1,1,1,2)
+STRICT{
+SQLSTATE : 300: Insertion is illegal because measurement [s01] under device [root.db.device] is duplicate.
+}
+
+-- [1]17:insert into root.db.device.sub(time,hardware) values(2,22)
+STRICT{
+0
+}
+Elapsed Time: 0.0.71
+
+-- [1]20:select hardware,status,s01,s02 from root.db.**
+STRICT{
+Time(TIMESTAMP)      |root.db.device.sub.hardware(INT32)      |root.db.device.status(INT32)      |root.db.device.s01(INT32)      |root.db.device.s02(INT32)      |
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |22                                      |null                              |null                           |22                             |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]21:show view root.db.**
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.db.device.sub.har|root.db             |INT32               |null            |null                  |VIEW                |root.db.device.s02|
+dware                 |                    |                    |                |                      |                    |                  |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.db.device.status |root.db             |INT32               |null            |null                  |VIEW                |root.db.device.s01|
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]24:delete timeseries root.db.**
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]27:show view root.db.**
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]28:show timeseries root.db.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1

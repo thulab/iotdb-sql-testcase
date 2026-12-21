@@ -1,0 +1,154 @@
+
+-- [1]9:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create aligned timeseries root.db.t1(s_0 DOUBLE compressor=SNAPPY ,s_1  DOUBLE ENCODING=RLE compressor=LZ4 ,s_2  DOUBLE ENCODING=TS_2DIFF compressor=GZIP,s_3 DOUBLE ENCODING=GORILLA compressor=ZSTD,s_4 DOUBLE compressor=ZSTD,s_5 DOUBLE ENCODING=CHIMP compressor=UNCOMPRESSED,s_6 DOUBLE compressor=LZ4,s_7 DOUBLE compressor=GZIP,s_8 DOUBLE compressor=ZSTD,s_9 DOUBLE compressor=ZSTD,s_10 DOUBLE compressor=SNAPPY,s_11 DOUBLE compressor=UNCOMPRESSED)
+STRICT{
+PASS
+}
+
+-- [1]15:insert into root.db.t1(time,s_0,s_1,s_2,s_3,s_4,s_5,s_6,s_7,s_8,s_9,s_10,s_11)aligned values(1,1.1,1.1,1.1,1.1,1.1,1.1,1.1,1.1,1.1,1.1,1.1,1.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.98
+
+-- [1]16:insert into root.db.t1(time,s_0,s_1,s_2,s_3,s_4,s_5,s_6,s_7,s_8,s_9,s_10,s_11)aligned values(2,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]17:insert into root.db.t1(time,s_0,s_1,s_2,s_3,s_4,s_5,s_6,s_7,s_8,s_9,s_10,s_11)aligned values(3,3.1,3.1,3.1,3.1,3.1,3.1,3.1,3.1,3.1,3.1,3.1,3.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]18:insert into root.db.t1(time,s_0,s_1,s_2,s_3,s_4,s_5,s_6,s_7,s_8,s_9,s_10,s_11)aligned values(4,4.1,4.1,4.1,4.1,4.1,4.1,4.1,4.1,4.1,4.1,4.1,4.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]21:create view root.db.view1.col0,root.db.view1.col1 as select s_0,s_1 from root.db.t1
+STRICT{
+PASS
+}
+
+-- [1]22:select col0,col1,col2 from root.db.view1
+STRICT{
+Time(TIMESTAMP)      |root.db.view1.col0(DOUBLE)      |root.db.view1.col1(DOUBLE)      |
+-------------------------------------------------------------------------------------
+1                    |1.1                             |1.1                             |
+-------------------------------------------------------------------------------------
+2                    |2.1                             |2.1                             |
+-------------------------------------------------------------------------------------
+3                    |3.1                             |3.1                             |
+-------------------------------------------------------------------------------------
+4                    |4.1                             |4.1                             |
+总数目：4
+}
+Elapsed Time: 0.0.2
+
+-- [1]23:select s_0,s_1,s_2,s_5,s_9,s_10,s_11 from root.db.t1
+STRICT{
+Time(TIMESTAMP)      |root.db.t1.s_0(DOUBLE)      |root.db.t1.s_1(DOUBLE)      |root.db.t1.s_2(DOUBLE)      |root.db.t1.s_5(DOUBLE)      |root.db.t1.s_9(DOUBLE)      |root.db.t1.s_10(DOUBLE)      |root.db.t1.s_11(DOUBLE)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |1.1                         |1.1                         |1.1                         |1.1                         |1.1                         |1.1                          |1.1                          |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |2.1                         |2.1                         |2.1                         |2.1                         |2.1                         |2.1                          |2.1                          |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+3                    |3.1                         |3.1                         |3.1                         |3.1                         |3.1                         |3.1                          |3.1                          |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+4                    |4.1                         |4.1                         |4.1                         |4.1                         |4.1                         |4.1                          |4.1                          |
+总数目：4
+}
+Elapsed Time: 0.0.3
+
+-- [1]24:show view
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.db.view1.col0    |root.db             |DOUBLE              |null            |null                  |VIEW                |root.db.t1.s_0    |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.db.view1.col1    |root.db             |DOUBLE              |null            |null                  |VIEW                |root.db.t1.s_1    |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]25:show devices root.db.*
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.db.view1     |null                 |null                |INF                |
+------------------------------------------------------------------------------
+root.db.t1        |true                 |null                |INF                |
+总数目：2
+}
+Elapsed Time: 0.0.0
+
+-- [1]28:drop view root.db.view1.col0
+STRICT{
+PASS
+}
+
+-- [1]31:show view
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.db.view1.col1    |root.db             |DOUBLE              |null            |null                  |VIEW                |root.db.t1.s_1    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]32:select * from root.db.view1
+STRICT{
+Time(TIMESTAMP)      |root.db.view1.col1(DOUBLE)      |
+-----------------------------------------------------
+1                    |1.1                             |
+-----------------------------------------------------
+2                    |2.1                             |
+-----------------------------------------------------
+3                    |3.1                             |
+-----------------------------------------------------
+4                    |4.1                             |
+总数目：4
+}
+Elapsed Time: 0.0.1
+
+-- [1]35:create view root.db.view1.col0 as select s_0 from root.db.t1
+STRICT{
+PASS
+}
+
+-- [1]38:insert into root.db.view1(time,col0,col1) values(5,5.1,5.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]39:insert into root.db.view1(time,col0,col1)aligned values(5,5.1,5.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]42:select col0,col1 from root.db.view1
+STRICT{
+Time(TIMESTAMP)      |root.db.view1.col0(DOUBLE)      |root.db.view1.col1(DOUBLE)      |
+-------------------------------------------------------------------------------------
+1                    |1.1                             |1.1                             |
+-------------------------------------------------------------------------------------
+2                    |2.1                             |2.1                             |
+-------------------------------------------------------------------------------------
+3                    |3.1                             |3.1                             |
+-------------------------------------------------------------------------------------
+4                    |4.1                             |4.1                             |
+-------------------------------------------------------------------------------------
+5                    |5.1                             |5.1                             |
+总数目：5
+}
+Elapsed Time: 0.0.1

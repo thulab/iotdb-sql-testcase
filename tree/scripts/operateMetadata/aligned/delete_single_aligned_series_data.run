@@ -1,0 +1,23 @@
+connect root/TimechoDB@2021;
+
+//对齐时间序列 - delete其中的1个序列的数据，查询
+--清理环境
+delete DATABASE root.**;
+<<NULL;
+--测试操作
+--1. 创建包含两个测点的对齐设备
+create aligned timeseries root.alignsg1.d1(s1 INT32, s2 DOUBLE);
+--2. 查看创建后的时间序列和设备信息
+show timeseries root.alignsg1.**;
+show devices root.alignsg1.*;
+--3. 写入三行对齐数据
+insert into root.alignsg1.d1(time, s1, s2) aligned values(1, 1, 1);
+insert into root.alignsg1.d1(time, s1, s2) aligned values(2, 2, 2), (3, 3, 3);
+--4. 删除s2测点的全部数据
+delete from root.alignsg1.d1.s2;
+--5. 查询设备数据，检查删除后的结果
+select * from root.alignsg1.d1 ORDER BY time ASC;
+
+--清理环境
+delete DATABASE root.**;
+<<NULL;

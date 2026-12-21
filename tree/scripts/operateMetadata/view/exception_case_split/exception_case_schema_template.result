@@ -1,0 +1,122 @@
+
+-- [1]13:create schema template t1 (temperature FLOAT encoding=RLE, status BOOLEAN encoding=PLAIN compression=SNAPPY)
+STRICT{
+PASS
+}
+
+-- [1]16:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]17:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]20:create aligned timeseries root.db.d1(s01 FLOAT,s02 BOOLEAN)
+STRICT{
+PASS
+}
+
+-- [1]21:create timeseries root.db.d2.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]22:create timeseries root.db.d2.s02 with datatype=TEXT
+STRICT{
+PASS
+}
+
+-- [1]25:insert into root.db.d1(time,s01,s02) aligned values(1,1.2,true)
+STRICT{
+0
+}
+Elapsed Time: 0.0.98
+
+-- [1]26:insert into root.db.d1(time,s01,s02) aligned values(2,2.2,false)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]29:set schema template t1 to root.view.v1
+STRICT{
+PASS
+}
+
+-- [1]32:create view using schema template on root.view.v1
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:18 missing '(' at 'schema'
+}
+
+-- [1]36:create timeseries using schema template on root.view.v1
+STRICT{
+PASS
+}
+
+-- [1]39:show timeseries root.view.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.temperatu|null             |root.view           |FLOAT               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+re                    |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.status   |null             |root.view           |BOOLEAN             |PLAIN               |SNAPPY                 |null            |null                  |null                |null                          |BASE                |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]42:alter view root.view.v1.temperature as select s01 from root.db.d1
+STRICT{
+SQLSTATE : 300: Can not create view under template.
+}
+
+-- [1]46:create view root.view.v1(c1) as select temperature from root.view.v1
+STRICT{
+SQLSTATE : 300: Can not create view under template.
+}
+
+-- [1]50:deactivate schema template t1 from root.view.v1
+STRICT{
+PASS
+}
+
+-- [1]53:show paths using schema template t1
+STRICT{
+Paths(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]56:create view root.view.v1(c1) as select s01 from root.db.d1
+STRICT{
+SQLSTATE : 300: Can not create view under template.
+}
+
+-- [1]60:unset schema template t1 from root.view.v1
+STRICT{
+PASS
+}
+
+-- [1]63:create view root.view.v1(c1) as select s01 from root.db.d1
+STRICT{
+PASS
+}
+
+-- [1]66:select * from root.view.v1
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.c1(FLOAT)      |
+-------------------------------------------------
+1                    |1.2                         |
+-------------------------------------------------
+2                    |2.2                         |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]69:set schema template t1 to root.view.v1
+STRICT{
+SQLSTATE : 516: Cannot set device template [t1] to path [root.view.v1] since there's timeseries under path [root.view.v1].
+}

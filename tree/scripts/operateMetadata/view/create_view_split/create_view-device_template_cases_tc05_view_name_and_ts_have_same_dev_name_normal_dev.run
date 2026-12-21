@@ -1,0 +1,37 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理环境
+drop database root.db;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+
+-- 3. 创建时间序列
+create timeseries root.db.t1.col1 with datatype=INT32;
+create timeseries root.db.t1.col2 with datatype=INT32;
+
+-- 4. 写入数据
+insert into root.db.t1(time,col1,col2)values (1,1,11);
+insert into root.db.t1(time,col1,col2)values (2,2,22);
+
+-- 5. 创建视图
+create view root.db.t1.v1 as select col1 from root.db.t1;
+
+-- 6. 视图操作
+create aligned view root.db.t1.v2 as select col1 from root.db.t1;
+<<sqlstate;
+
+-- 7. 创建时间序列
+create aligned timeseries root.db.t1.v2 as select col1 from root.db.t1;
+<<sqlstate;
+create aligned timeseries root.db.t1(v2 FLOAT encoding=PLAIN compressor=SNAPPY);
+
+-- 8. 查询验证
+select v1,col1,col2 from root.db.t1;
+show timeseries root.db.t1.**;
+
+-- 9. 清理环境
+drop database root.db;
+<<null;

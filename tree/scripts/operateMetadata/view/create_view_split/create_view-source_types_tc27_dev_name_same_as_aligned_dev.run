@@ -1,0 +1,44 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理环境
+drop database root.db;<<null;
+
+-- 2. 创建数据库
+create database root.db;
+
+-- 3. 创建时间序列
+create aligned timeseries root.db.d_aligned(s01 INT32 encoding=TS_2DIFF compressor=ZSTD ,s01 INT32 encoding=GORILLA compressor=GZIP );
+<<sqlstate;
+create aligned timeseries root.db.d_aligned(s01 INT32 encoding=TS_2DIFF compressor=ZSTD ,s02 INT32 encoding=GORILLA compressor=GZIP );
+
+-- 4. 创建视图
+create view root.db.d_aligned(v1) as root.db.d_aligned(s01);
+
+-- 5. 写入数据
+insert into root.db.d_aligned(time,v1) values(1,100);
+
+-- 6. 创建时间序列
+create timeseries root.db.d_normal.speed with datatype=INT64;
+
+-- 7. 创建视图
+create view root.db.d_aligned(v2) as root.db.d_normal(speed);
+
+-- 8. 查询验证
+show view root.db.d_aligned.*;
+select v1,v2,s01,s02 from root.db.d_aligned;
+select * from root.db.d_normal;
+
+-- 9. 写入数据
+insert into root.db.d_aligned(time,v2,v1) values(1,200,100);
+insert into root.db.d_aligned(time,v2,v1)aligned values(1,200,100);
+insert into root.db.d_aligned(time,v2,v1) values(1,200,100);
+
+-- 10. 查询验证
+select v1,v2,s01,s02 from root.db.d_aligned;
+select * from root.db.d_normal;
+show timeseries root.db.**;
+
+-- 11. 清理环境
+drop database root.db;
+<<null;

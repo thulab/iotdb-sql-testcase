@@ -1,0 +1,119 @@
+
+-- [1]15:create schema template root.1Y(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4,1MO int32 compressor=SNAPPY)
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:23 mismatched input 'root' expecting {ID, QUOTED_ID}
+}
+
+-- [1]17:create schema template 1MO(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4,1MO int32 compressor=SNAPPY)
+STRICT{
+SQLSTATE : 509: Path duplicated: 1MO is not a legal path
+}
+
+-- [1]20:show schema templates
+STRICT{
+TemplateName(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]23:create database root.1MO
+STRICT{
+PASS
+}
+
+-- [1]24:create database root.0MO
+STRICT{
+PASS
+}
+
+-- [1]27:set schema template 1MO to root.1MO.1MO
+STRICT{
+SQLSTATE : 507: Template 1MO does not exist
+}
+
+-- [1]28:set schema template 1MO to root.0MO.1MO
+STRICT{
+SQLSTATE : 507: Template 1MO does not exist
+}
+
+-- [1]31:insert into root.1MO.1MO(time,1mo,1MO)  values(1,2,2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.261
+
+-- [1]32:insert into root.1MO.1MO(time,1mo,1MO)  values(2,20,20)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]35:select * from root.1MO.1MO
+STRICT{
+Time(TIMESTAMP)      |root.1MO.1MO.1MO(DOUBLE)      |root.1MO.1MO.1mo(DOUBLE)      |
+---------------------------------------------------------------------------------
+1                    |2.0                           |2.0                           |
+---------------------------------------------------------------------------------
+2                    |20.0                          |20.0                          |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]38:flush
+STRICT{
+PASS
+}
+
+-- [1]41:select * from root.1MO.1MO
+STRICT{
+Time(TIMESTAMP)      |root.1MO.1MO.1MO(DOUBLE)      |root.1MO.1MO.1mo(DOUBLE)      |
+---------------------------------------------------------------------------------
+1                    |2.0                           |2.0                           |
+---------------------------------------------------------------------------------
+2                    |20.0                          |20.0                          |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]44:create view root.0MO.1MO(1mo,1MO) as select 1mo,1MO from root.1MO.1MO
+STRICT{
+PASS
+}
+
+-- [1]47:unset schema template 1MO from root.0MO.1MO
+STRICT{
+SQLSTATE : 507: Template 1MO does not exist
+}
+
+-- [1]50:create view root.0MO.1MO(1mo,1MO) as select 1mo,1MO from root.1MO.1MO
+STRICT{
+SQLSTATE : 302: Path [root.0MO.1MO.1mo] already exist; Path [root.0MO.1MO.1MO] already exist; 
+}
+
+-- [1]53:select 1mo,1MO from root.*.1MO
+STRICT{
+Time(TIMESTAMP)      |root.1MO.1MO.1mo(DOUBLE)      |root.0MO.1MO.1mo(DOUBLE)      |root.1MO.1MO.1MO(DOUBLE)      |root.0MO.1MO.1MO(DOUBLE)      |
+---------------------------------------------------------------------------------------------------------------------------------------------
+1                    |2.0                           |2.0                           |2.0                           |2.0                           |
+---------------------------------------------------------------------------------------------------------------------------------------------
+2                    |20.0                          |20.0                          |20.0                          |20.0                          |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]56:set schema template 1MO to root.0MO.1MO
+STRICT{
+SQLSTATE : 507: Template 1MO does not exist
+}
+
+-- [1]60:drop database root.0MO
+STRICT{
+PASS
+}
+
+-- [1]63:show view root.0MO.**
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1

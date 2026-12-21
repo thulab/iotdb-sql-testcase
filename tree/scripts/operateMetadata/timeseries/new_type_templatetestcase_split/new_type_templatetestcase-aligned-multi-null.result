@@ -1,0 +1,74 @@
+
+-- [1]13:create database root.ln
+STRICT{
+PASS
+}
+
+-- [1]16:create device template dq aligned (zf string encoding=plain, ejz blob encoding=PLAIN, rq date encoding=plain, sjc timestamp encoding=plain, dwb text encoding=plain)
+STRICT{
+PASS
+}
+
+-- [1]19:set device template dq to root.ln
+STRICT{
+PASS
+}
+
+-- [1]22:create timeseries using device template on root.ln.dqsjxl
+STRICT{
+PASS
+}
+
+-- [1]25:show device templates
+STRICT{
+TemplateName(TEXT)      |
+------------------------
+dq                      |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]28:insert into root.ln.dqsjxl(timestamp, zf, ejz) values(51, "abc123!@#！￥（）——", X'696F746462')
+STRICT{
+0
+}
+Elapsed Time: 0.0.101
+
+-- [1]30:insert into root.ln.dqsjxl(timestamp,rq, sjc, dwb) values(52, '2024-07-10', 2024-07-10 12:00:00, "abc123!@#！￥（）——没问题")
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]33:select zf, ejz, rq, sjc, dwb from root.ln.dqsjxl order by time
+STRICT{
+Time(TIMESTAMP)      |root.ln.dqsjxl.zf(STRING)      |root.ln.dqsjxl.ejz(BLOB)      |root.ln.dqsjxl.rq(DATE)      |root.ln.dqsjxl.sjc(TIMESTAMP)      |root.ln.dqsjxl.dwb(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+51                   |abc123!@#！￥（）——                |0x696f746462                  |null                         |null                               |null                          |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+52                   |null                           |null                          |2024-07-10                   |2024-07-10T12:00:00.000+08:00      |abc123!@#！￥（）——没问题            |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]36:delete timeseries of device template dq from root.ln.dqsjxl
+STRICT{
+0
+}
+Elapsed Time: 0.0.35
+
+-- [1]39:unset device template dq from root.ln
+STRICT{
+PASS
+}
+
+-- [1]42:drop device template dq
+STRICT{
+PASS
+}
+
+-- [1]45:delete database root.ln
+STRICT{
+0
+}
+Elapsed Time: 0.0.33

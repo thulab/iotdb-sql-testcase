@@ -1,0 +1,47 @@
+// 时间序列管理 Timeseries：对齐模板生成方式且多列插入含空值
+// 连接数据库
+-- 0. 连接 TimechoDB 实例
+connect root/TimechoDB@2021;
+// 清除数据库
+-- 1. 清理遗留测试库 root.ln
+delete database root.ln;
+<<NULL;
+
+
+
+-- 2. 创建数据库 root.ln
+create database root.ln;
+
+-- 3. 创建对齐模板 dq，定义 STRING、BLOB、DATE、TIMESTAMP、TEXT 测点
+create device template dq aligned (zf string encoding=plain, ejz blob encoding=PLAIN, rq date encoding=plain, sjc timestamp encoding=plain, dwb text encoding=plain);
+
+-- 4. 将模板 dq 挂载到 root.ln
+set device template dq to root.ln;
+
+-- 5. 激活模板并创建设备 root.ln.dqsjxl
+create timeseries using device template on root.ln.dqsjxl;
+
+-- 6. 查看设备模板列表
+show device templates;
+
+-- 7. 插入 STRING、BLOB 类型数据，未指定测点保持空值
+insert into root.ln.dqsjxl(timestamp, zf, ejz) values(51, "abc123!@#！￥（）——", X'696F746462');
+-- 8. 插入 DATE、TIMESTAMP、TEXT 类型数据，未指定测点保持空值
+insert into root.ln.dqsjxl(timestamp,rq, sjc, dwb) values(52, '2024-07-10', 2024-07-10 12:00:00, "abc123!@#！￥（）——没问题");
+
+-- 9. 查询各测点数据并检查未指定测点的空值
+select zf, ejz, rq, sjc, dwb from root.ln.dqsjxl order by time;
+
+-- 10. 从设备 root.ln.dqsjxl 解除模板 dq
+delete timeseries of device template dq from root.ln.dqsjxl;
+
+-- 11. 从数据库 root.ln 卸载模板 dq
+unset device template dq from root.ln;
+
+-- 12. 删除设备模板 dq
+drop device template dq;
+
+-- 13. 删除测试库 root.ln 及其数据
+delete database root.ln;
+
+

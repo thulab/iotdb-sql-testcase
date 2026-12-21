@@ -1,0 +1,55 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.db1;
+<<null;
+drop database root.db2;
+<<null;
+drop device template t1;
+<<null;
+
+-- 2. 模板操作
+create schema template t1 (s_0 FLOAT);
+
+-- 3. 创建数据库
+create database root.db1;
+
+-- 4. 设置/取消模板
+set schema template t1 to root.db1;
+
+-- 5. 创建时间序列
+create timeseries of schema template on root.db1.t1;
+
+-- 6. 创建数据库
+create database root.db2;
+
+-- 7. 设置/取消模板
+set schema template t1 to root.db2;
+
+-- 8. 写入数据
+insert into root.db2.t1(time,s_0) aligned values(1,1);
+
+-- 9. 清理环境
+drop database root.db2;
+
+-- 10. 创建数据库
+create database root.db2;
+
+-- 11. 创建时间序列
+create aligned timeseries root.db2.t1(s_0 FLOAT );
+
+-- 12. 写入数据
+insert into root.db2.t1(time,s_0) values (1,99.8);
+
+-- 13. 查询验证
+select s_0 from root.db2.t1;
+show devices root.db2.t1;
+
+-- 14. 清理环境
+drop database root.db1;
+<<null;
+drop database root.db2;
+<<null;
+drop device template t1;
+<<null;

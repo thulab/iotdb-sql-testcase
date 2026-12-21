@@ -1,0 +1,82 @@
+connect root/TimechoDB@2021;
+//模板管理 Device Template：创建、查看与删除模板
+-- 0. 初始环境清理
+delete database root.**;
+<<NULL;
+delete timeseries of device template t1 from root.sg1.d1;
+<<NULL;
+unset device template t1 from root.sg1.d1;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of schema template t2 from root.sg1.d2;
+<<NULL;
+unset schema template t2 from root.sg1.d2;
+<<NULL;
+drop schema template t2;
+<<NULL;
+
+
+-- 0. 清理环境
+delete database root.**;
+<<NULL;
+delete timeseries of device template t1 from root.sg1.d1;
+<<NULL;
+unset device template t1 from root.sg1.d1;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg1.d2;
+<<NULL;
+unset device template t2 from root.sg1.d2;
+<<NULL;
+drop device template t2;
+<<NULL;
+
+-- 1. 创建元数据模板：
+-- 1.1 非对齐元数据模板
+create device template t1 (temperature FLOAT encoding=RLE, status BOOLEAN encoding=PLAIN compression=SNAPPY);
+-- 1.2 创建对齐元数据模板
+create schema template t2 aligned (lat FLOAT encoding=Gorilla, lon FLOAT encoding=Gorilla);
+
+-- 2. 查看元数据模板
+-- 2.1 查看所有元数据模板
+show schema templates;
+show device templates;
+-- 2.2 查看某个元数据模板下的物理量
+show nodes in schema template t1;
+show nodes in device template t1;
+show nodes in schema template t2;
+show nodes in device template t2;
+-- 2.3 查看挂载了某个元数据模板的路径
+show paths set device template t1;
+show paths set schema template t2;
+-- 2.4 查看使用了某个元数据模板的路径(注：模板在该路径上已激活，序列已创建)
+show paths using device template t1;
+show paths using schema template t2;
+-- 2.5 删除元数据模板
+-- 2.5.1 删除存在的元数据模板，并检查模板列表
+drop device template t1;
+show device templates;
+drop schema template t2;
+show schema templates;
+show device templates;
+-- 2.5.2 删除不存在的元数据模板
+drop device template t3;
+<<SQLSTATE;
+
+-- 3. 清理环境
+delete database root.**;
+<<NULL;
+delete timeseries of device template t1 from root.sg1.d1;
+<<NULL;
+unset device template t1 from root.sg1.d1;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg1.d2;
+<<NULL;
+unset device template t2 from root.sg1.d2;
+<<NULL;
+drop device template t2;
+<<NULL;

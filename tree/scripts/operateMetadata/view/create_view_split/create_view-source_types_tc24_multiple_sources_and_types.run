@@ -1,0 +1,72 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理环境
+drop database root.view;
+<<null;
+drop database root.db;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+create database root.view;
+
+-- 3. 创建时间序列
+create timeseries root.db.d01.s01 with datatype=INT32;
+create timeseries root.db.d01.s02 with datatype=INT64;
+create timeseries root.db.d02.s01 with datatype=BOOLEAN;
+create timeseries root.db.d02.s02 with datatype=TEXT;
+
+-- 4. 创建视图
+CREATE VIEW root.view.d(alpha, beta, gamma) AS SELECT s01, s02 FROM root.db.d01, root.db.d02;
+<<sqlstate;
+CREATE VIEW root.view.d(alpha, beta, gamma,delta) AS SELECT s01, s02 FROM root.db.d01, root.db.d02;
+
+-- 5. 查询验证
+show view root.view.d.*;
+
+-- 6. 写入数据
+insert into root.db.d01(time,s01,s02) values(1,1,1);
+insert into root.db.d02(time,s01,s02) values(2,true,"hello");
+
+-- 7. 查询验证
+select alpha, beta, gamma,delta from root.view.d;
+show view root.view.d.delta;
+
+-- 8. 删除时间序列
+delete timeseries root.db.d02.s02;
+
+-- 9. 查询验证
+show view root.view.d.delta;
+
+-- 10. 删除视图
+drop view root.view.d.delta;
+
+-- 11. 查询验证
+show view root.view.d.delta;
+
+-- 12. 创建时间序列
+create timeseries root.db.d02.s02 with datatype=TEXT;
+
+-- 13. 查询验证
+show view root.view.d.*;
+show view root.view.d.gamma;
+
+-- 14. 删除时间序列
+delete timeseries root.db.d01.s02;
+
+-- 15. 查询验证
+show view root.view.d.gamma;
+show view;
+
+-- 16. 删除视图
+drop view root.view.d.gamma;
+
+-- 17. 查询验证
+show view;
+
+-- 18. 清理环境
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;

@@ -1,0 +1,56 @@
+connect root/TimechoDB@2021;
+-- 0. 前置清理：保证测试环境无残留数据
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 用例初始化：再次清理数据库，保证从空环境开始
+delete DATABASE root.**;
+<<NULL;
+
+-- 2. 正例：PLAIN 编码覆盖全部支持的压缩方式
+create timeseries root.g1.string.plain.uncompressed with datatype=STRING,encoding=PLAIN,compressor=UNCOMPRESSED;
+create timeseries root.g1.string.plain.snappy with datatype=STRING,encoding=PLAIN,compressor=SNAPPY;
+create timeseries root.g1.string.plain.lz4 with datatype=STRING,encoding=PLAIN,compressor=LZ4;
+create timeseries root.g1.string.plain.gzip with datatype=STRING,encoding=PLAIN,compressor=GZIP;
+create timeseries root.g1.string.plain.zstd with datatype=STRING,encoding=PLAIN,compressor=ZSTD;
+create timeseries root.g1.string.plain.lzma2 with datatype=STRING,encoding=PLAIN,compressor=LZMA2;
+
+-- 3. 正例：DICTIONARY 编码覆盖全部支持的压缩方式
+create timeseries root.g1.string.dictionary.uncompressed with datatype=STRING,encoding=DICTIONARY,compressor=UNCOMPRESSED;
+create timeseries root.g1.string.dictionary.snappy with datatype=STRING,encoding=DICTIONARY,compressor=SNAPPY;
+create timeseries root.g1.string.dictionary.lz4 with datatype=STRING,encoding=DICTIONARY,compressor=LZ4;
+create timeseries root.g1.string.dictionary.gzip with datatype=STRING,encoding=DICTIONARY,compressor=GZIP;
+create timeseries root.g1.string.dictionary.zstd with datatype=STRING,encoding=DICTIONARY,compressor=ZSTD;
+create timeseries root.g1.string.dictionary.lzma2 with datatype=STRING,encoding=DICTIONARY,compressor=LZMA2;
+
+-- 4. 反例：RLE 编码不受 STRING 类型支持，预期返回 SQLSTATE
+create timeseries root.g1.string.rle.uncompressed with datatype=STRING,encoding=RLE,compressor=UNCOMPRESSED;
+<<SQLSTATE;
+-- 5. 反例：TS_2DIFF 编码不受 STRING 类型支持，预期返回 SQLSTATE
+create timeseries root.g1.string.ts_2diff.uncompressed with datatype=STRING,encoding=TS_2DIFF,compressor=UNCOMPRESSED;
+<<SQLSTATE;
+-- 6. 反例：GORILLA 编码不受 STRING 类型支持，预期返回 SQLSTATE
+create timeseries root.g1.string.gorilla.uncompressed with datatype=STRING,encoding=GORILLA,compressor=UNCOMPRESSED;
+<<SQLSTATE;
+-- 7. 反例：FREQ 编码不受 STRING 类型支持，预期返回 SQLSTATE
+create timeseries root.g1.string.freq.uncompressed with datatype=STRING,encoding=FREQ,compressor=UNCOMPRESSED;
+<<SQLSTATE;
+-- 8. 反例：ZIGZAG 编码不受 STRING 类型支持，预期返回 SQLSTATE
+create timeseries root.g1.string.zigzag.uncompressed with datatype=STRING,encoding=ZIGZAG,compressor=UNCOMPRESSED;
+<<SQLSTATE;
+-- 9. 反例：CHIMP 编码不受 STRING 类型支持，预期返回 SQLSTATE
+create timeseries root.g1.string.chimp.uncompressed with datatype=STRING,encoding=CHIMP,compressor=UNCOMPRESSED;
+<<SQLSTATE;
+-- 10. 反例：SPRINTZ 编码不受 STRING 类型支持，预期返回 SQLSTATE
+create timeseries root.g1.string.sprintz.uncompressed with datatype=STRING,encoding=SPRINTZ,compressor=UNCOMPRESSED;
+<<SQLSTATE;
+-- 11. 反例：RLBE 编码不受 STRING 类型支持，预期返回 SQLSTATE
+create timeseries root.g1.string.rlbe.uncompressed with datatype=STRING,encoding=RLBE,compressor=UNCOMPRESSED;
+<<SQLSTATE;
+
+-- 12. 结果检查：查询本用例创建的时间序列
+show timeseries root.g1.**;
+
+-- 13. 后置清理：删除本用例创建的数据
+delete DATABASE root.**;
+<<NULL;

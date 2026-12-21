@@ -1,0 +1,116 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]15:create aligned timeseries root.db.d1(s01 INT64,s02 INT64)
+STRICT{
+PASS
+}
+
+-- [1]16:create timeseries root.db.d2.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]17:create timeseries root.db.d2.s02 with datatype=TEXT
+STRICT{
+PASS
+}
+
+-- [1]20:create view root.view.v1(col1,col2) as select s01 from root.db.*
+STRICT{
+PASS
+}
+
+-- [1]23:select col1 from root.view.v1 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |col1(INT64)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]26:insert into root.db.d1(time,s01,s02)aligned values(100,200,300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.81
+
+-- [1]27:insert into root.db.d1(time,s01,s02)aligned values(200,300,400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]28:insert into root.db.d1(time,s01,s02)aligned values(1100,2200,2300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]29:insert into root.db.d1(time,s01,s02)aligned values(1200,3300,3400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]30:insert into root.db.d2(time,s01,s02)values(100,200,300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.7
+
+-- [1]31:insert into root.db.d2(time,s01,s02)values(200,300,400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]32:insert into root.db.d2(time,s01,s02)values(1100,2200,2300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]33:insert into root.db.d2(time,s01,s02)values(1200,3300,3400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]34:insert into root.db.d2(time,s01,s02)values(120000,3300,3400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]37:select col1 from root.view.v1 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |col1(INT64)      |
+--------------------------------------------------------
+100                  |root.view.v1      |200              |
+--------------------------------------------------------
+200                  |root.view.v1      |300              |
+--------------------------------------------------------
+1100                 |root.view.v1      |2200             |
+--------------------------------------------------------
+1200                 |root.view.v1      |3300             |
+总数目：4
+}
+Elapsed Time: 0.0.1
+
+-- [1]38:select * from root.db.** ,root.view.** align by device
+STRICT{
+SQLSTATE : 701: ALIGN BY DEVICE: the data types of the same measurement column should be the same across devices.
+}
+
+-- [1]40:select * from root.** align by device
+STRICT{
+SQLSTATE : 701: ALIGN BY DEVICE: the data types of the same measurement column should be the same across devices.
+}

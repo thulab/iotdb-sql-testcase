@@ -1,0 +1,79 @@
+connect root/TimechoDB@2021;
+//模板管理 Device Template：挂载与激活模板
+-- 0. 初始环境清理
+delete database root.**;
+<<NULL;
+delete timeseries of device template t1 from root.sg1.d1;
+<<NULL;
+unset device template t1 from root.sg1.d1;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of schema template t2 from root.sg1.d2;
+<<NULL;
+unset schema template t2 from root.sg1.d2;
+<<NULL;
+drop schema template t2;
+<<NULL;
+
+
+-- 0. 清理环境
+delete database root.**;
+<<NULL;
+delete timeseries of device template t1 from root.sg1.d1;
+<<NULL;
+unset device template t1 from root.sg1.d1;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg1.d2;
+<<NULL;
+unset device template t2 from root.sg1.d2;
+<<NULL;
+drop device template t2;
+<<NULL;
+
+-- 1. 挂载元数据模板
+-- 1.1 针对已存在的元数据模板，执行挂载
+create device template t1 (temperature FLOAT encoding=RLE, status BOOLEAN encoding=PLAIN compression=SNAPPY);
+create device template t2 aligned (lat FLOAT encoding=Gorilla, lon FLOAT encoding=Gorilla);
+show nodes in device template t1;
+show nodes in device template t2;
+create database root.sg1;
+set device template t1 to root.sg1.d1;
+set device template t2 to root.sg1.d2;
+
+-- 1.2 针对不存在的元数据模板，执行挂载校验
+set device template t3 to root.sg1.d3;
+<<SQLSTATE;
+-- 1.3 针对不存在的时间序列路径，执行挂载校验(注：0.14版本在挂载元数据模板时，不再支持自动创建元数据)
+set device template t1 to root.sg2.d1;
+<<SQLSTATE;
+
+-- 2. 激活元数据模板
+-- 2.1 挂载模板后创建时间序列以激活模板，并检查设备和时间序列列表
+show timeseries root.sg1.**;
+create timeseries of device template on root.sg1.d1;
+show paths set schema template t1;
+show paths set device template t1;
+create timeseries of device template on root.sg1.d2;
+show paths set schema template t2;
+show paths set device template t2;
+show timeseries root.sg1.**;
+show devices root.sg1.**;
+
+-- 3. 清理环境
+delete database root.**;
+<<NULL;
+delete timeseries of device template t1 from root.sg1.d1;
+<<NULL;
+unset device template t1 from root.sg1.d1;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg1.d2;
+<<NULL;
+unset device template t2 from root.sg1.d2;
+<<NULL;
+drop device template t2;
+<<NULL;

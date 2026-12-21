@@ -1,0 +1,25 @@
+connect root/TimechoDB@2021;
+
+//对齐时间序列 - 添加与未添加aligned关键字写入
+--清理环境
+delete DATABASE root.**;
+<<NULL;
+--测试操作
+--1. 创建包含INT32和DOUBLE测点的对齐设备
+create aligned timeseries root.alignsg1.d1(s1 INT32, s2 DOUBLE);
+--2. 查看创建后的时间序列和设备信息
+show timeseries root.alignsg1.**;
+show devices root.alignsg1.*;
+--3. 使用aligned关键字执行单行和多行写入
+insert into root.alignsg1.d1(time, s1, s2) aligned values(1, 1, 1);
+insert into root.alignsg1.d1(time, s1, s2) aligned values(2, 2, 2), (3, 3, 3);
+--4. 查询数据，检查aligned写入结果
+select * from root.alignsg1.d1 ORDER BY time ASC;
+--5. 不使用aligned关键字执行单行和多行写入
+insert into root.alignsg1.d1(time, s1, s2) values(4, 4, 4);
+insert into root.alignsg1.d1(time, s1, s2) values(5, 5, 5), (6, 6, 6);
+--6. 查询数据，检查普通写入结果
+select * from root.alignsg1.d1 ORDER BY time ASC;
+--清理环境
+delete DATABASE root.**;
+<<NULL;

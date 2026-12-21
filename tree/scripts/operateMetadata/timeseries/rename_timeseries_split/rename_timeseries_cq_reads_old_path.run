@@ -1,0 +1,32 @@
+// 时间序列管理 Timeseries：CQ 改名后，CQ select 源序列
+-- 0. 用例执行前清理本场景涉及的数据和对象
+connect root/TimechoDB@2021;
+drop continuous query cq1;
+<<NULL;
+drop database root.g1;
+<<NULL;
+drop database root.g2;
+<<NULL;
+-- 1. 写入测试数据
+insert into root.g1.d1(time, s1,s2) values(now(),1,1);
+-- 2. 刷新数据
+flush;
+-- 3. 写入测试数据
+insert into root.g1.d1(time, s1,s2) values(now(),2,2);
+-- 4. 刷新数据
+flush;
+-- 5. 改名或修改时间序列属性
+alter timeseries root.g1.d1.s1 rename to root.g1.d2.s1;
+-- 6. 创建连续查询
+CREATE CONTINUOUS QUERY cq1 RESAMPLE EVERY 5s BEGIN SELECT max_value(s1) INTO root.g2.d1(s1_from_cq) FROM root.g1.d1 END;
+-- 7. 查询并验证改名结果
+select * from root.g1.**;
+select d2.s1 from root.g1;
+-- 8. 用例执行后清理本场景创建的数据和对象
+connect root/TimechoDB@2021;
+drop continuous query cq1;
+<<NULL;
+drop database root.g1;
+<<NULL;
+drop database root.g2;
+<<NULL;

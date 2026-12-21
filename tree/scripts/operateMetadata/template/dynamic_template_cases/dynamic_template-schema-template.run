@@ -1,0 +1,47 @@
+connect root/TimechoDB@2021;
+
+-- 0. 清理 schema template 同名模版并准备测试数据库
+drop schema template nonAlignedTemplate; <<NULL;
+create database root.template.db1;
+create database root.template.db2;
+
+-- 1. 创建非对齐 schema template，定义多种数据类型及编码压缩方式
+create schema template nonAlignedTemplate (s_boolean BOOLEAN encoding=PLAIN compression=ZSTD, s_int INT32 encoding=ZIGZAG compression=ZSTD, s_long INT64 encoding=TS_2DIFF compression=ZSTD, s_float FLOAT encoding=Gorilla compression=GZIP, s_double double encoding=rle compression=SNAPPY, s_txt text encoding=dictionary compression=UNCOMPRESSED);
+
+-- 2. 将 schema template 挂载到不同数据库下的设备路径
+set schema template nonAlignedTemplate to root.template.db1.d1.g2;
+set schema template nonAlignedTemplate to root.template.db2.d_nonAligned.g2;
+set schema template nonAlignedTemplate to root.template.db1.d2.g2;
+
+-- 3. 激活 schema template 并验证按模版创建序列
+create timeseries using schema template on root.template.db1.d1.g2;
+create timeseries using schema template on root.template.db2.d_nonAligned.g2;
+
+-- 4. 向 schema template 激活后的非对齐序列写入基础数据
+insert into root.template.db1.d1.g2 (time, s_boolean,s_int, s_long, s_float, s_double, s_txt) values (1684828987000, true, 15, 1684828987000, 13.4, 1684828987000.88, "SH7678");
+insert into root.template.db1.d1.g2 (time, s_boolean,s_int, s_long, s_float, s_double, s_txt) values (1684828988000, false, 25, 1684828988000, 213.4, 1684828988000.88, "SH7678");
+insert into root.template.db2.d_nonAligned.g2 (time, s_boolean,s_int, s_long, s_float, s_double, s_txt) values (1684828988000, false, 55, 1684828988000, 213.4, 1684828988000.88, "BJ2123");
+insert into root.template.db1.d2.g2 (time, s_boolean,s_int, s_long, s_float, s_double, s_txt) values (1684828988000, false, 25, 1684828988000, 313.4, 1684828987000.88, "SH7578");
+
+-- 5. 查询 schema template 定义及其测点节点
+show schema templates;
+show nodes in schema template nonAlignedTemplate;
+
+-- 6. 查询 schema template 生成的非对齐序列数据
+select s_* from root.template.db1.d1.g2;
+select count(*) from root.template.db1.d2.g2;
+
+-- 7. 查询 schema template 的挂载路径与实际使用路径
+show paths set schema template nonAlignedTemplate;
+show paths using schema template nonAlignedTemplate;
+
+-- 8. 清理：解除已激活的 schema template
+deactivate schema template nonAlignedTemplate from root.template.**;
+
+-- 9. 清理：卸载 schema template 并删除测试资源
+unset schema template nonAlignedTemplate from root.template.db1.d1.g2;
+unset schema template nonAlignedTemplate from root.template.db2.d_nonAligned.g2;
+unset schema template nonAlignedTemplate from root.template.db1.d2.g2;
+drop schema template nonAlignedTemplate;
+drop database root.template.db1;
+drop database root.template.db2;

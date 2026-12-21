@@ -1,0 +1,73 @@
+// 时间序列管理 Timeseries：对齐序列单列写入 TIMESTAMP 格式与边界值
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+-- 1. 清理上次运行留下的测试库 root.ln
+delete database root.ln;
+<<NULL;
+
+// ------------------说明-------------------
+// 每次仅写入一个测点，查询时检查其余四个测点的空值
+// dqsjxl：对齐时间序列
+// zf：字符，string类型
+// ejz：大二进制对象，blob类型
+// rq：日期，date类型
+// dwb：大文本，text类型
+// sjc：时间戳，timestamp类型
+
+-- 2. 创建测试数据库
+create database root.ln;
+-- 3. 创建包含所有目标类型的对齐时间序列
+create aligned timeseries root.ln.dqsjxl(zf string, ejz blob, rq date, sjc timestamp, dwb text);
+-- 4. 插入整数形式的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(14,0);
+-- 5. 插入整数形式的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(15,9223372036854775807);
+-- 6. 插入整数形式的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(16,4223372036854775807);
+-- 7. 插入常规格式的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(17,2024-07-10 12:00:00);
+-- 8. 插入斜杠分隔格式的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(18,2024/07/10 12:00:00);
+-- 9. 插入点号分隔格式的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(19,2024.07.10 12:00:00);
+-- 10. 插入带时区偏移的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(20,2024-07-10 12:00:00+08:00);
+-- 11. 插入带时区偏移的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(21,2024/07/10 12:00:00+08:00);
+-- 12. 插入带时区偏移的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(22,2024.07.10 12:00:00+08:00);
+-- 13. 插入毫秒精度的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(23,2024-07-10 12:00:00.555);
+-- 14. 插入毫秒精度的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(24,2024/07/10 12:00:00.555);
+-- 15. 插入毫秒精度的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(25,2024.07.10 12:00:00.555);
+-- 16. 插入带时区偏移的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(26,2024-07-10 12:00:00.555+08:00);
+-- 17. 插入带时区偏移的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(27,2024/07/10 12:00:00.555+08:00);
+-- 18. 插入带时区偏移的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(28,2024.07.10 12:00:00.555+08:00);
+-- 19. 插入上边界日期时间值 9999-12-31 23:59:59
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(29,9999-12-31 23:59:59);
+-- 20. 插入下边界日期时间值 1000-01-01 00:00:00
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(31,1000-01-01 00:00:00);
+-- 21. 插入整数形式的 TIMESTAMP 值
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(32,-1000);
+-- 22. 暂不执行 now() 相对时间输入示例
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(32,now());
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(33,now()+1y);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(34,now()+1mo);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(35,now()+1w);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(36,now()+1d);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(37,now()+1h);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(38,now()+1m);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(39,now()+1s);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(40,now()+1ms);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(41,now()+1us);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(42,now()+1ns);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(43,now()+1y1mo1w1d1h1m1s1ms1us1ns);
+-- 23. 查询写入结果
+select zf, ejz, rq, sjc, dwb from root.ln.dqsjxl order by time;
+-- 24. 删除测试库 root.ln
+delete database root.ln;

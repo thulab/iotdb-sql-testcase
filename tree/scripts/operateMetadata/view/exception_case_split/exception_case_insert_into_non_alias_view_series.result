@@ -1,0 +1,80 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create database root.view
+STRICT{
+PASS
+}
+
+-- [1]15:create aligned timeseries root.db.d1(s01 INT32,s02 INT64)
+STRICT{
+PASS
+}
+
+-- [1]16:create timeseries root.db.d2.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]17:create timeseries root.db.d2.s02 with datatype=TEXT
+STRICT{
+PASS
+}
+
+-- [1]20:create view root.view.v1(col_sum) as select s01+s02 from root.db.d1
+STRICT{
+PASS
+}
+
+-- [1]23:show view root.view.v1.*
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.view.v1.col_sum  |root.view           |DOUBLE              |null            |null                  |VIEW                |root.db.d1.s01 + r|
+                      |                    |                    |                |                      |                    |oot.db.d1.s02     |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]26:insert into root.view.v1(time,col_sum) aligned values(300,2147483647)
+STRICT{
+SQLSTATE : 507: Can not insert data to a view which is not alias series. (View path: root.view.v1.col_sum)
+}
+
+-- [1]28:insert into root.view.v1(time,col_sum) aligned values(300,2147483647)
+STRICT{
+SQLSTATE : 507: Can not insert data to a view which is not alias series. (View path: root.view.v1.col_sum)
+}
+
+-- [1]32:select * from root.view.v1
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.col_sum(DOUBLE)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]35:insert into root.db.d1(time,s01,s02)aligned values(100,200,300)
+STRICT{
+0
+}
+Elapsed Time: 0.0.72
+
+-- [1]36:insert into root.db.d1(time,s01,s02)aligned values(200,300,400)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]39:select * from root.view.v1
+STRICT{
+Time(TIMESTAMP)      |root.view.v1.col_sum(DOUBLE)      |
+-------------------------------------------------------
+100                  |500.0                             |
+-------------------------------------------------------
+200                  |700.0                             |
+总数目：2
+}
+Elapsed Time: 0.0.2

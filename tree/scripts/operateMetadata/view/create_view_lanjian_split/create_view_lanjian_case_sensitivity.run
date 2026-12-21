@@ -1,0 +1,57 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.1Y;
+<<null;
+drop database root.0Y;
+<<null;
+
+-- 2. 创建数据库
+create database root.1Y;
+create database root.0Y;
+
+-- 3. 创建时间序列
+create ALIGNED timeseries root.1Y.2MO(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4,1MO int32 compressor=SNAPPY);
+<<sqlstate;
+create ALIGNED timeseries root.1Y.2MO(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4);
+
+-- 4. 写入数据
+insert into root.1Y.2MO(time,1mo,1MO) ALIGNED values(1,2,2);
+
+-- 5. 查询验证
+select * from root.1Y.2MO;
+
+-- 6. 刷新数据
+flush;
+
+-- 7. 查询验证
+select * from root.1Y.2MO;
+
+-- 8. 创建视图
+create view root.0Y.2MO(time,1mo,1MO) as select time,1mo,1MO from root.1Y.2MO;
+<<sqlstate;
+create view root.0Y.2MO(1mo,1MO) as select 1mo,1MO from root.1Y.2MO;
+
+-- 9. 查询验证
+show view root.0Y.2MO.*;
+
+-- 10. 写入数据
+insert into root.1Y.2MO(time,1mo,1MO) ALIGNED values(2,3,4);
+insert into root.0Y.2MO(time,1mo,1MO) ALIGNED values(3,4,5);
+insert into root.0Y.2MO(time,1mo,1MO) ALIGNED values(4,5,6);
+
+-- 11. 查询验证
+select 1mo,1MO from root.*.2MO;
+
+-- 12. 删除时间序列
+delete timeseries root.*.2MO.*;
+
+-- 13. 查询验证
+show timeseries root.*.2MO.*;
+
+-- 14. 清理环境
+drop database root.1Y;
+<<null;
+drop database root.0Y;
+<<null;

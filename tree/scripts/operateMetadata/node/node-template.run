@@ -1,0 +1,67 @@
+//节点管理
+
+--0.清理残留环境
+connect root/TimechoDB@2021;
+
+--清理上次运行遗留的本用例数据库
+--删除本用例数据库 root.sg
+DELETE DATABASE root.sg;
+<<NULL;
+--删除可能残留的模板 t1
+drop device template t1;
+<<NULL;
+--删除可能残留的模板 t2
+drop device template t2;
+<<NULL;
+
+--1.创建数据库
+--为模板操作准备数据库
+CREATE DATABASE root.sg;
+
+--2.创建、挂载并激活对齐设备模板
+--创建包含温度与状态测点的对齐模板 t1
+create device template t1 aligned (temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+--检查设备模板列表中是否包含本次模板
+show device templates;
+--查看对齐模板 t1 的节点结构
+show nodes in device template t1;
+--将对齐模板 t1 挂载到 root.sg.aligned_template
+set device template t1 to root.sg.aligned_template;
+--确认模板 t1 已挂载到指定路径
+show paths set device template t1;
+--激活模板 t1，在挂载路径上生成时间序列
+create timeseries using device template on root.sg.aligned_template;
+--确认模板 t1 已生成对应路径
+show paths using device template t1;
+
+--3.创建、挂载并激活非对齐设备模板
+--创建包含温度与状态测点的非对齐模板 t2
+create device template t2(temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+--检查设备模板列表中是否包含本次模板
+show device templates;
+--查看非对齐模板 t2 的节点结构
+show nodes in device template t2;
+--将非对齐模板 t2 挂载到 root.sg.nonaligned_template
+set device template t2 to root.sg.nonaligned_template;
+--确认模板 t2 已挂载到指定路径
+show paths set device template t2;
+--激活模板 t2，在挂载路径上生成时间序列
+create timeseries using device template on root.sg.nonaligned_template;
+--确认模板 t2 已生成对应路径
+show paths using device template t2;
+
+--4.清理环境
+--删除本次测试创建的本用例数据库
+--删除本用例数据库 root.sg
+DELETE DATABASE root.sg;
+<<NULL;
+--删除对齐设备模板
+drop device template t1;
+<<NULL;
+--删除非对齐设备模板
+drop device template t2;
+<<NULL;
+
+
+
+

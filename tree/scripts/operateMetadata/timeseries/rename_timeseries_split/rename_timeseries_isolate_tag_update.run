@@ -1,0 +1,23 @@
+// 时间序列管理 Timeseries：标签 tag 重命名后，修改 tag 时，不会连带修改原序列。
+-- 0. 用例执行前清理本场景涉及的数据和对象
+connect root/TimechoDB@2021;
+drop database root.g1;
+<<NULL;
+-- 1. 创建时间序列
+create timeseries root.g1.d1.s1 float tags(tag1=v1, tag2=v2) attributes(attr1=v1, attr2=v2);
+-- 2. 写入测试数据
+insert into root.g1.d1(s1) values(3.14);
+-- 3. 刷新数据
+flush;
+-- 4. 改名或修改时间序列属性
+alter timeseries root.g1.d1.s1 rename to root.g1.d2.s1;
+alter timeseries root.g1.d2.s1 add tags newtag1=newtag1;
+-- 5. 查看改名后的元数据
+show invalid timeseries root.g1.**;
+show timeseries root.g1.**;
+-- 6. 查询并验证改名结果
+select d2.s1 from root.g1;
+-- 7. 用例执行后清理本场景创建的数据和对象
+connect root/TimechoDB@2021;
+drop database root.g1;
+<<NULL;

@@ -1,0 +1,86 @@
+
+-- [1]9:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]12:create timeseries root.db.device.s01 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]13:create timeseries root.db.device.s02 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]17:CREATE VIEW root.db.device(status, sub.hardware) AS root.db.device(s01, s02)
+STRICT{
+PASS
+}
+
+-- [1]19:show view root.db.device.status
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.db.device.status |root.db             |INT32               |null            |null                  |VIEW                |root.db.device.s01|
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]20:show view root.db.device.sub.*
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.db.device.sub.har|root.db             |INT32               |null            |null                  |VIEW                |root.db.device.s02|
+dware                 |                    |                    |                |                      |                    |                  |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]21:select sub.hardware,status,s01,s02 from root.db.device
+STRICT{
+Time(TIMESTAMP)      |root.db.device.sub.hardware(INT32)      |root.db.device.status(INT32)      |root.db.device.s01(INT32)      |root.db.device.s02(INT32)      |
+总数目：0
+}
+Elapsed Time: 0.0.4
+
+-- [1]24:insert into root.db.device(time,status,sub.hardware) values(3,3,3)
+STRICT{
+SQLSTATE : 700: Error occurred while parsing SQL to physical plan: line 1:42 extraneous input '.' expecting {',', ')'}
+}
+
+-- [1]26:insert into root.db.device(time,status,`sub.hardware`) values(4,4,4)
+STRICT{
+0
+}
+Elapsed Time: 0.0.92
+
+-- [1]29:select `sub.hardware`,sub.hardware from root.db.device
+STRICT{
+Time(TIMESTAMP)      |root.db.device.`sub.hardware`(DOUBLE)      |root.db.device.sub.hardware(INT32)      |
+--------------------------------------------------------------------------------------------------------
+4                    |4.0                                        |null                                    |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]32:drop view root.db.device.`sub.hardware`
+STRICT{
+SQLSTATE : 508: View [root.db.device.`sub.hardware`] does not exist
+}
+
+-- [1]36:show timeseries root.db.device.`sub.hardware`
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.device.`sub.ha|null             |root.db             |DOUBLE              |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+rdware`               |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]39:drop view root.db.device.is_not_exist
+STRICT{
+SQLSTATE : 508: View [root.db.device.is_not_exist] does not exist
+}

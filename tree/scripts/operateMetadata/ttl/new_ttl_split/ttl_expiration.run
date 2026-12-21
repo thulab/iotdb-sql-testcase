@@ -1,0 +1,42 @@
+// 验证设备级 TTL 到期后数据不再可查询
+connect root/TimechoDB@2021;
+
+--0. 清理数据
+unset ttl from root.**;
+<<NULL;
+drop database root.sg;
+<<NULL;
+
+--1. 准备时间序列并设置 TTL
+create timeseries root.sg.d1.s1 int32;
+create timeseries root.sg.d3.s1 float;
+set ttl to root.** INF;
+set ttl to root.sg.d1.s1 3600000;
+set ttl to root.sg.d3 60000;
+
+--2. 验证短 TTL 到期
+insert into root.sg.d3(time,s1) values(now(),1.1);
+select count(s1) from root.sg.d3;
+sleep 100000;
+select count(s1) from root.sg.d3;
+
+--3. 验证不同时间戳数据的 TTL 清理
+insert into root.sg.d1(s1) values(1000);
+select count(s1) from root.sg.d1;
+insert into root.sg.d1(time,s1) values(now()-30ms,1);
+select count(s1) from root.sg.d1;
+insert into root.sg.d1(time,s1) values(now()-1h,2);
+select count(s1) from root.sg.d1;
+insert into root.sg.d1(time,s1) values(now()-12h,3);
+select count(s1) from root.sg.d1;
+insert into root.sg.d1(time,s1) values(now()-23h59m,4);
+select count(s1) from root.sg.d1;
+insert into root.sg.d1(time,s1) values(now()-86395000ms,5);
+sleep 6000;
+select count(s1) from root.sg.d1;
+
+--4. 清理数据
+unset ttl from root.**;
+<<NULL;
+drop database root.sg;
+<<NULL;

@@ -1,0 +1,56 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理环境
+drop database root.db;
+<<null;
+drop device template t1;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+
+-- 3. 创建模板
+create schema template t1 aligned(s_0 DOUBLE compressor=SNAPPY ,s_1  DOUBLE ENCODING=RLE compressor=LZ4 ,s_2  DOUBLE ENCODING=TS_2DIFF compressor=GZIP,s_3 DOUBLE ENCODING=GORILLA compressor=ZSTD,s_4 DOUBLE compressor=ZSTD,s_5 DOUBLE ENCODING=CHIMP compressor=UNCOMPRESSED,s_6 DOUBLE compressor=LZ4,s_7 DOUBLE compressor=GZIP,s_8 DOUBLE compressor=ZSTD,s_9 DOUBLE compressor=ZSTD,s_10 DOUBLE compressor=SNAPPY,s_11 DOUBLE compressor=UNCOMPRESSED);
+
+-- 4. 挂载模板
+set  schema template t1 to root.db;
+
+-- 5. 查询验证
+show devices root.db.**;
+
+-- 6. 视图操作
+create view root.db.t1.v0 as select s_0 from root.db.t1;
+<<sqlstate;
+
+-- 7. 写入数据
+insert into root.db.t1(time,s_1)aligned values (1,1.1);
+
+-- 8. 查询验证
+show devices root.db.**;
+count timeseries root.db.t1.*;
+
+-- 9. 视图操作
+create view root.db.t1.v0 as select s_0 from root.db.t1;
+<<sqlstate;
+
+-- 10. 查询验证
+count timeseries root.db.t1.*;
+select v0 from root.db.t1;
+show view;
+
+-- 11. 写入数据
+insert into root.db.t1(time,v0)aligned values(2,2.2);
+
+-- 12. 查询验证
+select v0 from root.db.t1 order by time desc;
+
+-- 13. 创建视图
+create view root.db.t1.v0 as select s_1 from root.db.t1;
+<<sqlstate;
+
+-- 14. 清理环境
+drop database root.db;
+<<null;
+drop device template t1;
+<<null;

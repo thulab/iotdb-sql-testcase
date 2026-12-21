@@ -1,0 +1,38 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+
+-- 2. 创建时间序列
+create timeseries root.db.d1.s0 with  datatype=DOUBLE,compressor=SNAPPY tags(s0_tag1=s0_tag1, s0_tag2=s0_tag2) attributes(s0_attr1=s0_attr1, s0_attr2=s0_attr2);
+create ALIGNED  timeseries root.db.d2(s0 DOUBLE compressor=SNAPPY tags(s0_tag1=s0_tag1, s0_tag2=s0_tag2) attributes(s0_attr1=s0_attr1, s0_attr2=s0_attr2));
+
+-- 3. 创建视图
+create view root.view.v1(c1,c2,c3,c4) as root.db.d1.s0,root.db.d1.s0,root.db.d2.s0,root.db.d2.s0;
+
+-- 4. SELECT INTO 写入
+select c1,c2,c3,c4 into root.view.v1(c1,c2,c3,c4)  from root.view.v1;
+
+-- 5. 写入数据
+insert into root.db.d1(time,s0) values(1000,123);
+insert into root.db.d2(time,s0) values(2000,456);
+
+-- 6. SELECT INTO 写入
+select c1,c2,c3,c4 into root.view.v1(c1,c2,c3,c4)  from root.view.v1;
+<<sqlstate;
+
+-- 7. 写入数据
+insert into root.view.v1(time,c1,c2,c3,c4) values(1,1,1,1,1);<<sqlstate;
+
+-- 8. 查询验证
+select c1,c2,c3,c4 from root.view.v1;
+
+-- 9. 清理环境
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;

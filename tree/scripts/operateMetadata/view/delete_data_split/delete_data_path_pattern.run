@@ -1,0 +1,101 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.view;
+<<null;
+drop database root.db;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+
+-- 3. 创建时间序列
+create aligned timeseries root.db.d1(s01 INT32,s02 INT64,s03 boolean,s04 float,s05 double,s06 text);
+create timeseries root.db.d2.s01 with datatype=INT32;
+create timeseries root.db.d2.s02 with datatype=INT64;
+create timeseries root.db.d2.s03 with datatype=boolean;
+create timeseries root.db.d2.s04 with datatype=float;
+create timeseries root.db.d2.s05 with datatype=double;
+create timeseries root.db.d2.s06 with datatype=TEXT;
+
+-- 4. 写入数据
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(1,1,1,true,1,1,"aligned 1");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(2,2,2,false,2,2,"aligned row 2");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(3,3,3,true,3,3,"aligned row 3");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(4,4,4,true,4,4,"aligned 4");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(5,5,5,false,5,5,"aligned row 5");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(6,6,6,true,6,6,"aligned row 6");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(7,7,7,true,7,7,"aligned 7");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(8,8,8,false,8,8,"aligned row 8");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(9,9,9,true,9,9,"aligned row 9");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(10,10,10,true,10,10,"aligned row 10");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(1,1,1,true,1,1,"normal 1");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(2,2,2,false,2,2,"normal row 2");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(3,3,3,true,3,3,"normal row 3");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(4,4,4,true,4,4,"normal 4");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(5,5,5,false,5,5,"normal row 5");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(6,6,6,true,6,6,"normal row 6");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(7,7,7,true,7,7,"normal 7");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(8,8,8,false,8,8,"normal row 8");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(9,9,9,true,9,9,"normal row 9");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(10,10,10,true,10,10,"normal row 10");
+
+-- 5. 创建视图
+create view root.db.d1(c1,c2,c3,c4,c5,c6) as select s01,s02,s03,s04,s05,concat(s06,",delete test") from root.db.d1;
+create view root.db.d2(c1,c2,c3,c4,c5,c6) as select s01,s02,s03,s04,s05,concat(s06,",delete test") from root.db.d2;
+
+-- 6. 查询验证
+select c1,c2,c3,c4,c5,c6 from root.db.d1;
+select c1,c2,c3,c4,c5,c6 from root.db.d2;
+
+-- 7. 刷新数据
+flush;
+
+-- 8. 删除数据
+delete from root.db.d1.* where time > 5;
+
+-- 9. 刷新数据
+flush;
+
+-- 10. 删除数据
+delete from root.db.d2.* where time > 5;
+
+-- 11. 刷新数据
+flush;
+
+-- 12. 查询验证
+select c1,c2,c3,c4,c5,c6 from root.db.d1;
+select c1,c2,c3,c4,c5,c6 from root.db.d2;
+
+-- 13. 写入数据
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(6,6,6,true,6,6,"after delete normal row 6");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(7,7,7,true,7,7,"after delete normal 7");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(8,8,8,false,8,8,"after delete normal row 8");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(9,9,9,true,9,9,"after delete normal row 9");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06)  values(10,10,10,true,10,10,"after delete normal row 10");
+
+-- 14. 刷新数据
+flush;
+
+-- 15. 写入数据
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(6,6,6,true,6,6,"after delete aligned row 6");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(7,7,7,true,7,7,"after delete aligned 7");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(8,8,8,false,8,8,"after delete aligned row 8");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(9,9,9,true,9,9,"after delete aligned row 9");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06)  values(10,10,10,true,10,10,"after delete aligned row 10");
+
+-- 16. 刷新数据
+flush;
+
+-- 17. 查询验证
+select c1,c2,c3,c4,c5,c6 from root.db.d1;
+select c1,c2,c3,c4,c5,c6 from root.db.d2;
+select s01,s02,s03,s04,s05,s06 from root.db.d1;
+select s01,s02,s03,s04,s05,s06 from root.db.d2;
+
+-- 18. 清理环境
+drop database root.view;
+<<null;
+drop database root.db;
+<<null;

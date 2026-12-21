@@ -1,0 +1,27 @@
+// 时间序列管理 Timeseries：对齐时间序列多列写入非空数据后 SELECT INTO
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+-- 1. 清理测试库 root.ln
+delete database root.ln;
+<<NULL;
+
+
+-- 2. 创建数据库 root.ln
+create database root.ln;
+
+-- 3. 创建对齐时间序列 root.ln.dqsjxl
+create aligned timeseries root.ln.dqsjxl(zf string, ejz blob, rq date, sjc timestamp, dwb text);
+-- 4. 创建对齐时间序列 root.ln.dqsjxl
+create aligned timeseries root.ln.dqsjxl(zf2 string, ejz2 blob, rq2 date, sjc2 timestamp, dwb2 text);
+
+-- 5. 向 root.ln.dqsjxl 写入 STRING、BLOB、DATE、TIMESTAMP、TEXT 数据，时间戳 1
+insert into root.ln.dqsjxl(timestamp, zf, ejz, rq, sjc, dwb) aligned values(1, "abc123!@#！￥（）——", X'696F746462', '2024-07-10', 2024-07-10 12:00:00, "abc123！￥（）——!@()没问题");
+
+-- 6. 按时间顺序查询时间序列 root.ln.dqsjxl
+select zf, ejz, rq, sjc, dwb from root.ln.dqsjxl order by time;
+
+-- 7. 将查询结果按时间顺序写入 root.ln.dqsjxl
+select zf, ejz, rq, sjc, dwb into root.ln.dqsjxl(zf2, ejz2, rq2, sjc2, dwb2) from root.ln.dqsjxl order by time;
+
+-- 8. 清理测试库 root.ln
+delete database root.ln;

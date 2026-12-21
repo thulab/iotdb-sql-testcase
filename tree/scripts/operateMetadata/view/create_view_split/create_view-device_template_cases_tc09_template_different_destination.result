@@ -1,0 +1,108 @@
+
+-- [1]11:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]14:create schema template t1(s_0 DOUBLE compressor=SNAPPY ,s_1  DOUBLE ENCODING=RLE compressor=LZ4 ,s_2  DOUBLE ENCODING=TS_2DIFF compressor=GZIP,s_3 DOUBLE ENCODING=GORILLA compressor=ZSTD,s_4 DOUBLE compressor=ZSTD,s_5 DOUBLE ENCODING=CHIMP compressor=UNCOMPRESSED,s_6 DOUBLE compressor=LZ4,s_7 DOUBLE compressor=GZIP,s_8 DOUBLE compressor=ZSTD,s_9 DOUBLE compressor=ZSTD,s_10 DOUBLE compressor=SNAPPY,s_11 DOUBLE compressor=UNCOMPRESSED)
+STRICT{
+PASS
+}
+
+-- [1]17:set schema template t1 to root.db
+STRICT{
+PASS
+}
+
+-- [1]20:insert into root.db.t1(time,s_1) values (1,1.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.257
+
+-- [1]23:create view root.db.t1.v0 as select s_not_exist from root.db.t1
+STRICT{
+SQLSTATE : 300: Columns in the query statement is empty. Please check your SQL.
+}
+
+-- [1]25:create view root.db.dev_of_view1.col0 as select s_0 from root.db.t1
+STRICT{
+SQLSTATE : 300: Can not create view under template.
+}
+
+-- [1]29:show timeseries root.db.dev_of_view1.*
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]30:select col0 from root.db.dev_of_view1
+STRICT{
+Time(TIMESTAMP)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]33:insert into root.db.dev_of_view1(time,col0) values(1,101.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.43
+
+-- [1]36:select col0 from root.db.dev_of_view1
+STRICT{
+Time(TIMESTAMP)      |root.db.dev_of_view1.col0(DOUBLE)      |
+------------------------------------------------------------
+1                    |101.1                                  |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]37:show devices root.db.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.db.dev_of_vie|false                |t1                  |INF                |
+w1                |                     |                    |                   |
+------------------------------------------------------------------------------
+root.db.t1        |false                |t1                  |INF                |
+总数目：2
+}
+Elapsed Time: 0.0.0
+
+-- [1]40:create view root.db.dev_of_view2.col0 as select s_0 from root.db.t1
+STRICT{
+SQLSTATE : 300: Can not create view under template.
+}
+
+-- [1]44:insert into root.db.dev_of_view2(time,col0) values(2,202.1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.6
+
+-- [1]47:select col0 from root.db.dev_of_view2
+STRICT{
+Time(TIMESTAMP)      |root.db.dev_of_view2.col0(DOUBLE)      |
+------------------------------------------------------------
+2                    |202.1                                  |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]48:select col0 from root.db.dev_of_view1
+STRICT{
+Time(TIMESTAMP)      |root.db.dev_of_view1.col0(DOUBLE)      |
+------------------------------------------------------------
+1                    |101.1                                  |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]49:select s_0 from root.db.t1
+STRICT{
+Time(TIMESTAMP)      |root.db.t1.s_0(DOUBLE)      |
+总数目：0
+}
+Elapsed Time: 0.0.1

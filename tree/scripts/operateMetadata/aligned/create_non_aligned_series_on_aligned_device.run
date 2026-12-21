@@ -1,0 +1,26 @@
+connect root/TimechoDB@2021;
+
+//在对齐时序所属设备下创建非对齐时序
+--清理环境
+delete DATABASE root.**;
+<<NULL;
+--测试操作
+--1. 创建GPS设备及其对齐测点
+CREATE ALIGNED TIMESERIES root.ln.wf01.GPS(latitude FLOAT encoding=PLAIN compressor=SNAPPY, longitude FLOAT encoding=PLAIN compressor=SNAPPY);
+--2. 查看初始时间序列和设备信息
+show timeseries root.ln.**;
+show devices root.ln.wf01.*;
+--3. 在GPS设备下创建非对齐测点
+create timeseries root.ln.wf01.GPS.status with datatype=BOOLEAN,encoding=PLAIN;
+--4. 在同一层级创建另一个非对齐设备及其测点
+create timeseries root.ln.wf01.status with datatype=BOOLEAN,encoding=PLAIN;
+--5. 分别向对齐设备和非对齐设备写入数据
+insert into root.ln.wf01.GPS(time, latitude, longitude) aligned values(1, 1, 1);
+insert into root.ln.wf01.GPS(time, latitude, longitude) aligned values(2, 2, 2), (3, 3, 3);
+insert into root.ln.wf01(time, status) values(1, true),(2, false), (3, true);
+--6. 查询设备下的时间序列数据
+select ** from root.ln.wf01 ORDER BY time ASC;
+
+--清理环境
+delete DATABASE root.**;
+<<NULL;

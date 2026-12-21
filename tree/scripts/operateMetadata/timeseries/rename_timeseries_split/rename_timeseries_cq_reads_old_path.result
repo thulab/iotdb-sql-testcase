@@ -1,0 +1,55 @@
+
+-- [1]11:insert into root.g1.d1(time, s1,s2) values(now(),1,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.665
+
+-- [1]13:flush
+STRICT{
+PASS
+}
+
+-- [1]15:insert into root.g1.d1(time, s1,s2) values(now(),2,2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.4
+
+-- [1]17:flush
+STRICT{
+PASS
+}
+
+-- [1]19:alter timeseries root.g1.d1.s1 rename to root.g1.d2.s1
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]22:CREATE CONTINUOUS QUERY cq1 RESAMPLE EVERY 5s BEGIN SELECT max_value(s1) INTO root.g2.d1(s1_from_cq) FROM root.g1.d1 END
+STRICT{
+PASS
+}
+
+-- [1]23:select * from root.g1.**
+STRICT{
+Time(TIMESTAMP)      |root.g1.d1.s2(DOUBLE)      |root.g1.d2.s1(DOUBLE)      |
+---------------------------------------------------------------------------
+1797836775002        |1.0                        |1.0                        |
+---------------------------------------------------------------------------
+1797836775690        |2.0                        |2.0                        |
+总数目：2
+}
+Elapsed Time: 0.0.4
+
+-- [1]24:select d2.s1 from root.g1
+STRICT{
+Time(TIMESTAMP)      |root.g1.d2.s1(DOUBLE)      |
+------------------------------------------------
+1797836775002        |1.0                        |
+------------------------------------------------
+1797836775690        |2.0                        |
+总数目：2
+}
+Elapsed Time: 0.0.3

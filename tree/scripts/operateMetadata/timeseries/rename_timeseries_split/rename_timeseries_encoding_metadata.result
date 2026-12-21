@@ -1,0 +1,65 @@
+
+-- [1]7:create timeseries root.g1.d1.s1 with datatype=float, encoding=gorilla
+STRICT{
+PASS
+}
+
+-- [1]9:insert into root.g1.d1(s1) values(3.14)
+STRICT{
+0
+}
+Elapsed Time: 0.0.85
+
+-- [1]11:flush
+STRICT{
+PASS
+}
+
+-- [1]13:alter timeseries root.g1.d1.s1 rename to root.g1.d2.s1
+STRICT{
+0
+}
+Elapsed Time: 0.0.47
+
+-- [1]14:alter timeseries root.g1.d2.s1 set storage_properties encoding=rlbe
+STRICT{
+0
+}
+Elapsed Time: 0.0.43
+
+-- [1]16:insert into root.g1.d1(s1) values(6.28)
+STRICT{
+SQLSTATE : 507: Cannot insert data into invalid series: root.g1.d1.s1
+}
+
+-- [1]19:flush
+STRICT{
+PASS
+}
+
+-- [1]21:show invalid timeseries root.g1.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |NewPath(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.g1.d1.s1         |null             |root.g1             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |root.g1.d2.s1      |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]22:show timeseries root.g1.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.g1.d2.s1         |null             |root.g1             |FLOAT               |RLBE                |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]24:select d2.s1 from root.g1
+STRICT{
+Time(TIMESTAMP)      |root.g1.d2.s1(FLOAT)      |
+-----------------------------------------------
+1797836751038        |3.14                      |
+总数目：1
+}
+Elapsed Time: 0.0.2

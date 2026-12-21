@@ -1,0 +1,94 @@
+// 时间序列管理 Timeseries：模板方式生成的timestamp单列写入及空值检查
+// 连接数据库
+-- 0. 连接 TimechoDB 实例
+connect root/TimechoDB@2021;
+// 清除数据库
+-- 1. 清理遗留测试库 root.ln
+delete database root.ln;
+<<NULL;
+
+
+
+-- 2. 创建数据库 root.ln
+create database root.ln;
+
+-- 3. 创建对齐模板 dq，定义 STRING、BLOB、DATE、TIMESTAMP、TEXT 测点
+create device template dq aligned (zf string encoding=plain, ejz blob encoding=PLAIN, rq date encoding=plain, sjc timestamp encoding=plain, dwb text encoding=plain);
+
+-- 4. 将模板 dq 挂载到 root.ln
+set device template dq to root.ln;
+
+-- 5. 激活模板并创建设备 root.ln.dqsjxl
+create timeseries using device template on root.ln.dqsjxl;
+
+-- 6. 查看设备模板列表
+show device templates;
+
+// timestamp类型
+-- 7. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(14,0);
+-- 8. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(15,9223372036854775807);
+-- 9. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(16,4223372036854775807);
+-- 10. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(17,2024-07-10 12:00:00);
+-- 11. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(18,2024/07/10 12:00:00);
+-- 12. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(19,2024.07.10 12:00:00);
+-- 13. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(20,2024-07-10 12:00:00+08:00);
+-- 14. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(21,2024/07/10 12:00:00+08:00);
+-- 15. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(22,2024.07.10 12:00:00+08:00);
+-- 16. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(23,2024-07-10 12:00:00.555);
+-- 17. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(24,2024/07/10 12:00:00.555);
+-- 18. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(25,2024.07.10 12:00:00.555);
+-- 19. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(26,2024-07-10 12:00:00.555+08:00);
+-- 20. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(27,2024/07/10 12:00:00.555+08:00);
+-- 21. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(28,2024.07.10 12:00:00.555+08:00);
+-- 22. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(29,9999-12-31 23:59:59);
+-- 23. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(30,2024-07-10 12:00:00);
+-- 24. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(31,1000-01-01 00:00:00);
+-- 25. 插入 TIMESTAMP 类型单列数据
+insert into root.ln.dqsjxl(timestamp,sjc) aligned values(32,-1000);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(32,now());
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(33,now()+1y);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(34,now()+1mo);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(35,now()+1w);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(36,now()+1d);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(37,now()+1h);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(38,now()+1m);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(39,now()+1s);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(40,now()+1ms);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(41,now()+1us);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(42,now()+1ns);
+--insert into root.ln.dqsjxl(timestamp,sjc) aligned values(43,now()+1y1mo1w1d1h1m1s1ms1us1ns);
+
+-- 26. 查询各测点数据并检查未写入测点的空值
+select zf, ejz, rq, sjc, dwb from root.ln.dqsjxl order by time;
+
+-- 27. 从设备 root.ln.dqsjxl 解除模板 dq
+delete timeseries of device template dq from root.ln.dqsjxl;
+
+-- 28. 从数据库 root.ln 卸载模板 dq
+unset device template dq from root.ln;
+
+-- 29. 删除设备模板 dq
+drop device template dq;
+
+-- 30. 删除测试库 root.ln 及其数据
+delete database root.ln;
+
+

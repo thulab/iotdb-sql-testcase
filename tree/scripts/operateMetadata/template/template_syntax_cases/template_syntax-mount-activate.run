@@ -1,0 +1,86 @@
+connect root/TimechoDB@2021;
+// 模板管理 Device Template：挂载与激活语法校验
+-- 0. 清理历史模板
+deactivate device template t1 from root.template.syntax.*;<<NULL;
+unset device template t1 from root.template.syntax;<<NULL;
+unset device template null from root.template.syntax_1;<<NULL;
+unset device template t2 from root.template.syntax_2;<<NULL;
+drop database root.template.syntax;<<NULL;
+drop database root.template.syntax_1;<<NULL;
+drop database root.template.syntax_2;<<NULL;
+drop device template t1;<<NULL;
+drop device template null;<<NULL;
+drop device template t2;<<NULL;
+drop device template t22;<<NULL;
+-- 1. 创建测试数据库及挂载用模板
+create database root.template.syntax;
+create database root.template.syntax_1;
+create database root.template.syntax_2;
+create device template t1 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template null aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template t2 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+
+-- 2. 验证未挂载模板时激活、解除和卸载的错误处理
+create timeseries using schema template on root.template.syntax.d2;
+<<SQLSTATE;
+deactivate schema template t1 from root.template.syntax.*;
+<<SQLSTATE;
+deactivate schema template t1 from root.template.syntax.d2;
+<<SQLSTATE;
+unset schema template t1 from root.template.syntax.d1;
+<<SQLSTATE;
+
+-- 3. 验证挂载有效模板以及无效模板名和路径的错误处理
+set schema template t1 to root.template.syntax;
+set schema template nonExistTemplate to root.template.syntax;
+<<SQLSTATE;
+set schema template null to root.template.syntax_1;
+set schema template t2 to root.template.syntax_2;
+set schema template to root.template.syntax;
+<<SQLSTATE;
+set schema template t1 to root.nonExist.syntax;
+<<SQLSTATE;
+set schema template t1 to null;
+<<SQLSTATE;
+set schema template t1 to ;
+<<SQLSTATE;
+set schema template t1 to path123;
+<<SQLSTATE;
+-- 4. 验证已挂载模板不能删除
+drop schema template t1;
+<<SQLSTATE;
+-- 5. 验证激活模板的有效、无效命令及路径参数
+create timeseries of device template on root.template.syntax.d1;
+create timeserie of device template on root.template.syntax.d1;
+<<SQLSTATE;
+create timeseries of device template on null;
+<<SQLSTATE;
+create timeseries of device template on ;
+<<SQLSTATE;
+create timeseries of device template on "";
+<<SQLSTATE;
+create timeseries of device template on root.nonExist.d1;
+<<SQLSTATE;
+create timeseries using device template on root.template.syntax.d2;
+create timeseries using device template on root.nonExist.d2;
+<<SQLSTATE;
+create timeseries using device template on null;
+<<SQLSTATE;
+create timeseries using device template on ;
+<<SQLSTATE;
+create timeseries using device template on path123;
+<<SQLSTATE;
+create timeseries device template on root.template.syntax.d2;
+<<SQLSTATE;
+
+-- 6. 清理挂载关系、模板定义和测试数据库
+deactivate device template t1 from root.template.syntax.d1;<<NULL;
+unset device template t1 from root.template.syntax;<<NULL;
+unset device template null from root.template.syntax_1;<<NULL;
+unset device template t2 from root.template.syntax_2;<<NULL;
+drop device template t1;<<NULL;
+drop device template null;<<NULL;
+drop device template t2;<<NULL;
+drop database root.template.syntax;
+drop database root.template.syntax_1;
+drop database root.template.syntax_2;

@@ -1,0 +1,62 @@
+connect root/TimechoDB@2021;
+
+//模板管理 Device Template：创建挂载激活及数据操作
+
+--0.清理环境：清除残留模板挂载、模板和数据库
+delete timeseries of schema template 1MO from root.1MO.1MO;
+<<NULL;
+unset schema template 1MO from root.sg1.d1;
+<<NULL;
+drop schema template 1MO;
+<<NULL;
+delete database root.**;
+<<NULL;
+
+--1.创建模板：验证重复测点定义错误并创建 Device Template
+create device template root.1Y(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4,1MO int32 compressor=SNAPPY);
+<<sqlstate;
+create device template 1MO(1MO int32 compressor=SNAPPY,1mo int64 ENCODING=RLE compressor=LZ4,1MP int32 compressor=SNAPPY);
+
+--2.查看模板：检查模板列表及模板节点
+show schema templates;
+show device templates;
+show nodes in schema template 1MO;
+show nodes in device template 1MO;
+
+--3.创建数据库：准备模板挂载目标
+create database root.1MO;
+
+--4.挂载模板：绑定 Device Template 并查看挂载路径
+set device template 1MO to root.1MO.1MO;
+show paths set device template 1MO;
+
+--5.激活模板：从 Device Template 创建时间序列并查看路径
+create timeseries using device template on root.1MO.1MO;
+show paths using device template 1MO;
+
+--6.插入数据：向模板生成的测点写入记录
+insert into root.1MO.1MO(time,1mo,1MO)  values(1,2,2);
+insert into root.1MO.1MO(time,1mo,1MO)  values(2,20,20);
+
+--7.查询数据：刷新前后检查模板测点数据
+select * from root.1MO.1MO;
+flush;
+select * from root.1MO.1MO;
+
+--8.删除校验：删除数据库和 Device Template 后检查状态
+drop database root.1MO;
+drop device template 1MO;
+show databases root.1MO;
+show schema templates;
+show device templates;
+
+--9.清理环境：移除残留模板路径、模板及数据库
+delete timeseries of schema template 1MO from root.1MO.1MO;
+<<NULL;
+unset schema template 1MO from root.sg1.d1;
+<<NULL;
+drop schema template 1MO;
+<<NULL;
+delete database root.**;
+<<NULL;
+

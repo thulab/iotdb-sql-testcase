@@ -1,0 +1,44 @@
+// 验证非法 TTL 参数返回 SQLSTATE
+connect root/TimechoDB@2021;
+
+--0. 清理数据
+unset ttl from root.**;
+<<NULL;
+drop database root.sg;
+<<NULL;
+drop database root.ln;
+<<NULL;
+
+--1. 创建有效路径，确保 TTL 数值校验基于存在的设备路径
+create aligned timeseries root.sg.d2(s1 int64 encoding=rle, s2 float encoding=GORILLA);
+create timeseries root.ln.wf01.wt01.status BOOLEAN;
+
+--2. 验证非法 TTL 值和路径
+set ttl to root.sg.d2 -1;
+<<SQLSTATE;
+set ttl to root.sg.d2 10.5;
+<<SQLSTATE;
+set ttl to root.ln.* 1;
+<<SQLSTATE;
+set ttl to root.**.wf01 1;
+<<SQLSTATE;
+set ttl to root.ln.*.*.status 7200000;
+<<SQLSTATE;
+set ttl to root.**.wt01.* 100;
+<<SQLSTATE;
+set ttl to root.*.wt01.** 32000;
+<<SQLSTATE;
+set ttl to root.ln.wf01.wt01 aaaa;
+<<SQLSTATE;
+set ttl to root.ln.wf01.wt01 10000000000000000000;
+<<SQLSTATE;
+
+--3. 清理数据
+unset ttl from root.sg.**;
+<<NULL;
+unset ttl from root.ln.**;
+<<NULL;
+drop database root.sg;
+<<NULL;
+drop database root.ln;
+<<NULL;

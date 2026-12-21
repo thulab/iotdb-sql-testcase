@@ -1,0 +1,105 @@
+
+-- [1]10:create database root.db
+STRICT{
+PASS
+}
+
+-- [1]13:create aligned timeseries root.db.t1(col1 FLOAT encoding=PLAIN compressor=SNAPPY,col2 INT32 encoding=PLAIN compressor=SNAPPY)
+STRICT{
+PASS
+}
+
+-- [1]16:insert into root.db.t1(time,col1,col2)aligned values (1,1,11)
+STRICT{
+0
+}
+Elapsed Time: 0.0.84
+
+-- [1]17:insert into root.db.t1(time,col1,col2)aligned values (2,2,22)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]20:create view root.db.t1.v1 as select col1 from root.db.t1
+STRICT{
+PASS
+}
+
+-- [1]23:select v1,col1,col2 from root.db.t1
+STRICT{
+Time(TIMESTAMP)      |root.db.t1.v1(FLOAT)      |root.db.t1.col1(FLOAT)      |root.db.t1.col2(INT32)      |
+-------------------------------------------------------------------------------------------------------
+1                    |1.0                       |1.0                         |11                          |
+-------------------------------------------------------------------------------------------------------
+2                    |2.0                       |2.0                         |22                          |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]24:show timeseries root.db.t1.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.col2       |null             |root.db             |INT32               |PLAIN               |SNAPPY                 |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.col1       |null             |root.db             |FLOAT               |PLAIN               |SNAPPY                 |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.v1         |null             |root.db             |FLOAT               |null                |null                   |null            |null                  |null                |null                          |VIEW                |
+总数目：3
+}
+Elapsed Time: 0.0.1
+
+-- [1]25:show devices root.db.*
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.db.t1        |true                 |null                |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]26:show view
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+------------------------------------------------------------------------------------------------------------------------------------------
+root.db.t1.v1         |root.db             |FLOAT               |null            |null                  |VIEW                |root.db.t1.col1   |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]27:count timeseries root.db.**
+STRICT{
+count(timeseries)(INT64)      |
+------------------------------
+3                             |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]30:insert into root.db.t1(time,v1) values(3,3)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]31:insert into root.db.t1(time,v1) aligned values(4,4)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]34:select v1 from root.db.t1
+STRICT{
+Time(TIMESTAMP)      |root.db.t1.v1(FLOAT)      |
+-----------------------------------------------
+1                    |1.0                       |
+-----------------------------------------------
+2                    |2.0                       |
+-----------------------------------------------
+3                    |3.0                       |
+-----------------------------------------------
+4                    |4.0                       |
+总数目：4
+}
+Elapsed Time: 0.0.1

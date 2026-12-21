@@ -1,0 +1,34 @@
+//时间序列管理 Timeseries：BLOB 时间序列插入
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+-- 1. 清理测试库 root.wt04 中的历史数据
+delete DATABASE root.wt04;
+<<NULL;
+
+-- 2. 创建 BLOB 时间序列
+create timeseries root.wt04.PLAIN1 WITH DATATYPE=BLOB,ENCODING=PLAIN,COMPRESSOR=UNCOMPRESSED;
+
+-- 3. 写入有效的偶数位十六进制 BLOB 值
+insert into root.wt04(timestamp,PLAIN1) values(1,X'696F746462');
+-- 4. 写入奇数位十六进制 BLOB 值，预期返回 SQLSTATE
+insert into root.wt04(timestamp,PLAIN1) values(2,X'696F7464762');
+<<SQLSTATE;
+-- 5. 将整数写入 BLOB 列，预期返回 SQLSTATE
+insert into root.wt04(timestamp,PLAIN1) values(3,9223372036854775807);
+<<SQLSTATE;
+-- 6. 将浮点数写入 BLOB 列，预期返回 SQLSTATE
+insert into root.wt04(timestamp,PLAIN1) values(4,3.4028235E38);
+<<SQLSTATE;
+-- 7. 将超大浮点数写入 BLOB 列，预期返回 SQLSTATE
+insert into root.wt04(timestamp,PLAIN1) values(5,3.4028235E300);
+<<SQLSTATE;
+-- 8. 将字符串写入 BLOB 列，预期返回 SQLSTATE
+insert into root.wt04(timestamp,PLAIN1) values(6,'v1');
+<<SQLSTATE;
+
+-- 9. 按时间顺序查询写入的数据
+select PLAIN1 from root.wt04 order by time;
+
+-- 10. 删除测试库 root.wt04
+delete DATABASE root.wt04;
+<<NULL;

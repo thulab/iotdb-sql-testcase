@@ -1,0 +1,62 @@
+// 时间序列管理 Timeseries：模板方式生成的string单列写入
+// 连接数据库
+-- 0. 连接 TimechoDB 实例
+connect root/TimechoDB@2021;
+// 清除数据库
+-- 1. 清理遗留测试库 root.ln
+delete database root.ln;
+<<NULL;
+
+
+
+-- 2. 创建数据库 root.ln
+create database root.ln;
+
+-- 3. 查看设备模板列表
+show device templates;
+-- 4. 创建非对齐模板 fdq，定义 STRING、BLOB、DATE、TIMESTAMP、TEXT 测点
+create device template fdq (zf string encoding=plain, ejz blob encoding=PLAIN, rq date encoding=plain, sjc timestamp encoding=plain, dwb text encoding=plain);
+
+-- 5. 将模板 fdq 挂载到 root.ln
+set device template fdq to root.ln;
+
+-- 6. 激活模板并创建设备 root.ln.fdqsjxl
+create timeseries using device template on root.ln.fdqsjxl;
+
+-- 7. 查看设备模板列表
+show device templates;
+
+//string
+-- 8. 插入 STRING 类型单列数据
+insert into root.ln.fdqsjxl(timestamp,zf) values(1,"abcdefghijklmnopqrstuvwsyz");
+-- 9. 插入 STRING 类型单列数据
+insert into root.ln.fdqsjxl(timestamp,zf) values(2,"1234567890");
+-- 10. 插入 STRING 类型单列数据
+insert into root.ln.fdqsjxl(timestamp,zf) values(3,"!@#$%^&*()-~`=+！￥（）——");
+-- 11. 插入 STRING 类型单列数据
+insert into root.ln.fdqsjxl(timestamp,zf) values(4,"这是测试数据");
+-- 12. 插入 STRING 类型单列数据
+insert into root.ln.fdqsjxl(timestamp,zf) values(5,"abc123!@#！￥（）——没问题");
+-- 13. 插入 STRING 类型单列数据
+insert into root.ln.fdqsjxl(timestamp,zf) values(6,"abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcde");
+-- 14. 插入 STRING 类型单列数据
+insert into root.ln.fdqsjxl(timestamp,zf) values(7,"");
+-- 15. 插入 STRING 类型单列数据
+insert into root.ln.fdqsjxl(timestamp,zf) values(8," abc123!@#！￥（）——没问题 ");
+
+-- 16. 查询时间序列写入结果
+select zf, ejz, rq, sjc, dwb from root.ln.fdqsjxl order by time;
+
+-- 17. 从设备 root.ln.fdqsjxl 解除模板 fdq
+delete timeseries of device template fdq from root.ln.fdqsjxl;
+
+-- 18. 从数据库 root.ln 卸载模板 fdq
+unset device template fdq from root.ln;
+
+-- 19. 删除设备模板 fdq
+drop device template fdq;
+
+-- 20. 删除测试库 root.ln 及其数据
+delete database root.ln;
+
+

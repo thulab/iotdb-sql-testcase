@@ -1,0 +1,63 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理环境
+drop database root.db;
+<<null;
+
+-- 2. 创建数据库
+create database root.db;
+
+-- 3. 创建时间序列
+create aligned timeseries root.db.d1(s01 INT32,s02 INT64,s03 boolean,s04 float,s05 double,s06 text);
+create timeseries root.db.d2.s01 with datatype=INT32;
+create timeseries root.db.d2.s02 with datatype=INT64;
+create timeseries root.db.d2.s03 with datatype=boolean;
+create timeseries root.db.d2.s04 with datatype=float;
+create timeseries root.db.d2.s05 with datatype=double;
+create timeseries root.db.d2.s06 with datatype=TEXT;
+
+-- 4. 写入数据
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06) aligned values(1,1,1,true,1,1,"aligned 1");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06) aligned values(2,2,2,false,2,2,"aligned row 2");
+insert into root.db.d1(time,s01,s02,s03,s04,s05,s06) aligned values(3,3,3,true,3,3,"aligned row 3");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(1,1,1,true,1,1,"normal 1");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(2,2,2,false,2,2,"normal row 2");
+insert into root.db.d2(time,s01,s02,s03,s04,s05,s06) values(3,3,3,true,3,3,"normal row 3");
+
+-- 5. 创建视图
+create view root.db.${2}(${2}_${3}) as select s01,s02,s03,s04,s05,s06 from root.db.*;
+
+-- 6. 视图操作
+create view root.db.${2}(${2}_${3}) as select * from root.db.*;
+<<sqlstate;
+
+-- 8. 查询验证
+select d1_s04,d1_s01,d1_s03,d2_s02,d2_s05,d2_s06 from root.db.**;
+
+-- 9. SELECT INTO 写入
+select d1_s01,d1_s02,d1_s03,d1_s04,d1_s05,d1_s06 into aligned root.db.d1(s01,s02,s03,s04,s05,s06) from root.db.d1;
+
+-- 10. 删除视图
+drop view root.db.**;
+
+-- 11. 创建视图
+create view root.db.${2}(${2}_${3}) as select s01,s01,s01,s01,s01,s01 from root.db.d1;
+<<sqlstate;
+
+-- 12. 视图操作
+create view root.db.d1(c1,c2,c3,c4,c5,c6) as select s06,s06,s06,s01,s01,s01 from root.db.d1;
+
+-- 13. 写入数据
+insert into root.db.d1(time,c1,c2,c3,c4,c5,c6)aligned values(1000,"str c1","str c2","str c3",77,88,99);
+<<sqlstate;
+insert into root.db.d1(time,c1,c2,c3,c4,c5,c6) values(2000,"str c1","str c2","str c3",77,88,99);
+<<sqlstate;
+
+-- 14. 查询验证
+select * from root.db.d1;
+select s01,s02,s03,s04,s05,s06,c1,c2,c3,c4,c5,c6 from root.db.d1;
+
+-- 15. 清理环境
+drop database root.db;
+<<null;

@@ -1,0 +1,25 @@
+// 时间序列管理 Timeseries：异常场景，权限 普通用户 有源路径的WRITE_SCHEMA的权限，无目标路径的WRITE_SCHEMA权限
+-- 0. 用例执行前清理本场景涉及的数据和对象
+connect root/TimechoDB@2021;
+drop user timecho;
+<<NULL;
+drop database root.g1;
+<<NULL;
+-- 1. 创建时间序列
+create timeseries root.g1.d1.s1 int32;
+-- 2. 创建测试用户
+create user timecho 'TimechoDB@2021';
+-- 3. 授予测试用户权限
+GRANT WRITE_SCHEMA ON root.g1.d1.** TO USER timecho;
+-- 4. 连接测试用户
+connect timecho/TimechoDB@2021;
+-- 5. 改名或修改时间序列属性
+alter timeseries root.g1.d1.s1 rename to root.g1.d2.s1;
+<<SQLSTATE;
+
+-- 6. 用例执行后清理本场景创建的数据和对象
+connect root/TimechoDB@2021;
+drop user timecho;
+<<NULL;
+drop database root.g1;
+<<NULL;

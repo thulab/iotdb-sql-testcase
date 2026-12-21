@@ -1,0 +1,625 @@
+
+-- [1]12:CREATE ALIGNED TIMESERIES root.dacoo.deviceS12417( c0 INT32 encoding=PLAIN compressor=SNAPPY, c1 DOUBLE encoding=PLAIN compressor=SNAPPY, c2 INT32 encoding=PLAIN compressor=SNAPPY, c3 INT32 encoding=PLAIN compressor=SNAPPY, c4 BOOLEAN encoding=RLE compressor=SNAPPY, c5 FLOAT encoding=RLE compressor=SNAPPY,c6 FLOAT encoding=RLE compressor=SNAPPY,c11 INT32 encoding=PLAIN compressor=SNAPPY, c12 TEXT encoding=PLAIN compressor=SNAPPY )
+STRICT{
+PASS
+}
+
+-- [1]14:insert into root.dacoo.deviceS12417(time,c0,c1,c2,c3,c4,c5,c6,c11,c12) values(1,1,2.2,1,1,true,1,1.2,1,"hello1")
+STRICT{
+0
+}
+Elapsed Time: 0.0.120
+
+-- [1]15:insert into root.dacoo.deviceS12417(time,c0,c1,c2,c3,c4,c5,c6,c11,c12) values(2,2,22.2,21,21,false,2,2.2,2,"hello2")
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]16:insert into root.dacoo.deviceS12417(time,c0,c1,c2,c3,c4,c5,c6,c11,c12) values(2000,2000,202.2,201,201,false,203,203.2,203,"hello3")
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]17:insert into root.dacoo.deviceS12417(time,c0,c1,c2,c3,c4,c5,c6,c11,c12) values(129000,22000,3202.2,4201,51201,false,6203,7203.2,8203,"hello-four")
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]20:flush
+STRICT{
+PASS
+}
+
+-- [1]23:create view root.viewdb.${2}(${3}) as select * from root.dacoo.*
+STRICT{
+PASS
+}
+
+-- [1]26:select c0,c1,c2,c3,c4,c5,c6,c11,c12 from root.dacoo.deviceS12417  where time>2 and time < 200000 order by time desc limit 2 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four     |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.dacoo.deviceS|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]27:select c0,c1,c2,c3,c4,c5,c6,c11,c12 from root.viewdb.deviceS12417  where time>2 and time < 200000 order by time desc limit 2 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.viewdb.device|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]28:select c0,c1,c2,c3,c4,c5,c6,c11,c12 from root.dacoo.deviceS12417  where time between 2 and 200000 order by time asc limit 2 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.dacoo.deviceS|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.dacoo.deviceS|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.9
+
+-- [1]29:select c0,c1,c2,c3,c4,c5,c6,c11,c12 from root.viewdb.deviceS12417  where time between 2 and 200000 order by time desc limit 2 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.viewdb.device|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.5
+
+-- [1]30:select c0,c1,c2,c3,c4,c5,c6,c11,c12 from root.dacoo.deviceS12417  where ( time between 2 and 200000) and c0>2000 order by time asc limit 2 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four     |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]31:select c0,c1,c2,c3,c4,c5,c6,c11,c12 from root.viewdb.deviceS12417  where ( time between 2 and 200000) and c0>2000 order by time desc limit 2 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]32:select c0,c1,c0 from root.** where ( time between 2 and 200000) and c0>2000 order by time desc limit 6 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c0(INT32)      |
+-------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |22000          |
+                     |12417             |               |                |               |
+-------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |22000          |
+                     |S12417            |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.11
+
+-- [1]33:select c0,c1,c0+1 from root.** where ( time between 2 and 200000) and (c0-1)>2000 order by time desc  limit 6 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c0 + 1(DOUBLE)      |
+------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |22001.0             |
+                     |12417             |               |                |                    |
+------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |22001.0             |
+                     |S12417            |               |                |                    |
+总数目：2
+}
+Elapsed Time: 0.0.10
+
+-- [1]34:select c0,c1,c0 as cc from root.** where ( time between 2 and 200000) and (c0-1)>2000 order by time desc  limit 6 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |cc(INT32)      |
+-------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |22000          |
+                     |12417             |               |                |               |
+-------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |22000          |
+                     |S12417            |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]35:select count(c0) ,max_value(c0),min_value(c0) as min_c0,avg(c0),max_time(c0) from root.** where ( time between 2 and 200000) and (c0-1)>2000 order by time desc  limit 6 offset 0 align by device
+STRICT{
+Device(TEXT)      |count(c0)(INT64)      |max_value(c0)(INT32)      |min_c0(INT32)      |avg(c0)(DOUBLE)      |max_time(c0)(INT64)      |
+-----------------------------------------------------------------------------------------------------------------------------------
+root.dacoo.deviceS|1                     |22000                     |22000              |22000.0              |129000                   |
+12417             |                      |                          |                   |                     |                         |
+-----------------------------------------------------------------------------------------------------------------------------------
+root.viewdb.device|1                     |22000                     |22000              |22000.0              |129000                   |
+S12417            |                      |                          |                   |                     |                         |
+总数目：2
+}
+Elapsed Time: 0.0.12
+
+-- [1]36:select count(c0) ,max_value(c0),min_value(c0) as min_c0,sin(avg(c0)/avg(c0))/sin(avg(c0)/avg(c0)) as avg_sin,max_time(c0) from root.** where ( time between 2 and 200000) and (c0-1)>2000 order by time desc  limit 6 offset 0 align by device
+STRICT{
+Device(TEXT)      |count(c0)(INT64)      |max_value(c0)(INT32)      |min_c0(INT32)      |avg_sin(DOUBLE)      |max_time(c0)(INT64)      |
+-----------------------------------------------------------------------------------------------------------------------------------
+root.dacoo.deviceS|1                     |22000                     |22000              |1.0                  |129000                   |
+12417             |                      |                          |                   |                     |                         |
+-----------------------------------------------------------------------------------------------------------------------------------
+root.viewdb.device|1                     |22000                     |22000              |1.0                  |129000                   |
+S12417            |                      |                          |                   |                     |                         |
+总数目：2
+}
+Elapsed Time: 0.0.33
+
+-- [1]37:select count(c0) ,max_value(c0),min_value(c0) as min_c0,sin(avg(c0)/avg(c0))/sin(avg(c0)/avg(c0)) as avg_sin,max_time(c0),min_time(c0) from root.** where ( time between -1 and 2200000) or (c0-1)>2000 group by([0,200000),100000ms) order by time desc  limit 6 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |count(c0)(INT64)      |max_value(c0)(INT32)      |min_c0(INT32)      |avg_sin(DOUBLE)      |max_time(c0)(INT64)      |min_time(c0)(INT64)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+100000               |root.dacoo.deviceS|1                     |22000                     |22000              |1.0                  |129000                   |129000                   |
+                     |12417             |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+100000               |root.viewdb.device|1                     |22000                     |22000              |1.0                  |129000                   |129000                   |
+                     |S12417            |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0                    |root.dacoo.deviceS|3                     |2000                      |1                  |1.0                  |2000                     |1                        |
+                     |12417             |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0                    |root.viewdb.device|3                     |2000                      |1                  |1.0                  |2000                     |1                        |
+                     |S12417            |                      |                          |                   |                     |                         |                         |
+总数目：4
+}
+Elapsed Time: 0.0.16
+
+-- [1]38:select count(c0) ,max_value(c0),min_value(c0) as min_c0,sin(avg(c0)/avg(c0))/sin(avg(c0)/avg(c0)) as avg_sin,max_time(c0),min_time(c0) from root.** where ( time between -1 and 2200000) or (c0-1)>2000 group by([0,200000),100000ms) order by time desc  limit 6 offset 2 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |count(c0)(INT64)      |max_value(c0)(INT32)      |min_c0(INT32)      |avg_sin(DOUBLE)      |max_time(c0)(INT64)      |min_time(c0)(INT64)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0                    |root.dacoo.deviceS|3                     |2000                      |1                  |1.0                  |2000                     |1                        |
+                     |12417             |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0                    |root.viewdb.device|3                     |2000                      |1                  |1.0                  |2000                     |1                        |
+                     |S12417            |                      |                          |                   |                     |                         |                         |
+总数目：2
+}
+Elapsed Time: 0.0.10
+
+-- [1]39:select c0,c1,c0 as cc from root.**
+STRICT{
+SQLSTATE : 701: alias 'cc' can only be matched with one time series
+}
+
+-- [1]41:select count(c0) ,max_value(c0),min_value(c0) as min_c0,sin(avg(c0)/avg(c0))/sin(avg(c0)/avg(c0)) as avg_sin,max_time(c0),min_time(c0) from root.** where ( time between -1 and 2200000) or (c0-1)>2000 group by([0,200000),100000ms) having count(c0)<3 order by time desc  limit 6 offset 2 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |count(c0)(INT64)      |max_value(c0)(INT32)      |min_c0(INT32)      |avg_sin(DOUBLE)      |max_time(c0)(INT64)      |min_time(c0)(INT64)      |
+总数目：0
+}
+Elapsed Time: 0.0.14
+
+-- [1]42:select count(c0) ,max_value(c0),min_value(c0) as min_c0,sin(avg(c0)/avg(c0))/sin(avg(c0)/avg(c0)) as avg_sin,max_time(c0),min_time(c0) from root.** where ( time between -1 and 2200000) or (c0-1)>2000 group by([0,200000),100000ms) having count(c0)=3 order by time desc  limit 6 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |count(c0)(INT64)      |max_value(c0)(INT32)      |min_c0(INT32)      |avg_sin(DOUBLE)      |max_time(c0)(INT64)      |min_time(c0)(INT64)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0                    |root.dacoo.deviceS|3                     |2000                      |1                  |1.0                  |2000                     |1                        |
+                     |12417             |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+0                    |root.viewdb.device|3                     |2000                      |1                  |1.0                  |2000                     |1                        |
+                     |S12417            |                      |                          |                   |                     |                         |                         |
+总数目：2
+}
+Elapsed Time: 0.0.10
+
+-- [1]43:select last count(c0) ,max_value(c0),min_value(c0) as min_c0,sin(avg(c0)/avg(c0))/sin(avg(c0)/avg(c0)) as avg_sin,max_time(c0),min_time(c0) from root.** where ( time between -1 and 2200000) or (c0-1)>2000 group by([0,200000),100000ms) having count(c0)=3 order by time desc  limit 6 offset 0
+STRICT{
+SQLSTATE : 701: Last queries can only be applied on raw time series.
+}
+
+-- [1]45:select last c0 ,c0  from root.** where ( time between -1 and 2200000) or (c0-1)>2000 order by time desc  limit 6 offset 0
+STRICT{
+SQLSTATE : 701: Only time filters are supported in LAST query
+}
+
+-- [1]47:select last c0 ,c0 as cc from root.** where ( time between -1 and 2200000) order by time desc  limit 6 offset 0
+STRICT{
+Time(TIMESTAMP)      |Timeseries(TEXT)      |Value(TEXT)      |DataType(TEXT)      |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|22000            |INT32               |
+                     |7.c0                  |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|22000            |INT32               |
+                     |17.c0                 |                 |                    |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]48:select last c0,c1,c2,c3,c4,c5,c6,c11,c12 as cc from root.** where ( time between -1 and 2200000) order by time asc  limit 100 offset 0
+STRICT{
+Time(TIMESTAMP)      |Timeseries(TEXT)      |Value(TEXT)      |DataType(TEXT)      |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|22000            |INT32               |
+                     |7.c0                  |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|3202.2           |DOUBLE              |
+                     |7.c1                  |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|4201             |INT32               |
+                     |7.c2                  |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|51201            |INT32               |
+                     |7.c3                  |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|false            |BOOLEAN             |
+                     |7.c4                  |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|6203.0           |FLOAT               |
+                     |7.c5                  |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|7203.2           |FLOAT               |
+                     |7.c6                  |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|8203             |INT32               |
+                     |7.c11                 |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS1241|hello-four       |TEXT                |
+                     |7.c12                 |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|22000            |INT32               |
+                     |17.c0                 |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|3202.2           |DOUBLE              |
+                     |17.c1                 |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|4201             |INT32               |
+                     |17.c2                 |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|51201            |INT32               |
+                     |17.c3                 |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|false            |BOOLEAN             |
+                     |17.c4                 |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|6203.0           |FLOAT               |
+                     |17.c5                 |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|7203.2           |FLOAT               |
+                     |17.c6                 |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|8203             |INT32               |
+                     |17.c11                |                 |                    |
+--------------------------------------------------------------------------------
+129000               |root.viewdb.deviceS124|hello-four       |TEXT                |
+                     |17.c12                |                 |                    |
+总数目：18
+}
+Elapsed Time: 0.0.8
+
+-- [1]51:insert into root.dacoo.deviceS12417(time,c0,c1,c2,c3,c4,c5,c6,c11,c12) values(229000,922000,null,94201,null,false,96203,97203.2,98203,"hello-null")
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]54:select  c0,c1,c2,c3,c4,c5,c6,c11,c12 as cc from root.** where ( time between -1 and 2200000) and c1 is not null order by time asc  limit 100 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |cc(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.dacoo.deviceS|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1        |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.viewdb.device|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1        |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.dacoo.deviceS|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2        |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.viewdb.device|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2        |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.dacoo.deviceS|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3        |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.viewdb.device|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3        |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four    |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four    |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+总数目：8
+}
+Elapsed Time: 0.0.9
+
+-- [1]55:select  c0,c1,c2,c3,c4,c5,c6,c11,c12 as cc from root.** where ( time between -1 and 2200000) and c1 is null order by time asc  limit 100 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |cc(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.dacoo.deviceS|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null    |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.viewdb.device|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null    |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]56:select  c0,c1,c2,c3,c4,c5,c6,c11,c12 as cc from root.** where ( time between -1 and 2200000) and c1 is null and c1 is not null order by time asc  limit 100 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |cc(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.7
+
+-- [1]57:select  c0,c1,c2,c3,c4,c5,c6,c11,c12 as cc from root.** where ( time between -1 and 2200000) and (c12 like '%null' is null)  order by time asc  limit 100 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |cc(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.11
+
+-- [1]58:select  c0,c1,c2,c3,c4,c5,c6,c11,c12 as cc from root.** where ( time between -1 and 2200000) and (c12 like '%null' is not null)  order by time asc  limit 100 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |cc(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.dacoo.deviceS|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1        |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.viewdb.device|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1        |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.dacoo.deviceS|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2        |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.viewdb.device|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2        |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.dacoo.deviceS|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3        |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.viewdb.device|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3        |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four    |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four    |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.dacoo.deviceS|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null    |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.viewdb.device|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null    |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+总数目：10
+}
+Elapsed Time: 0.0.9
+
+-- [1]59:select  c0,c1,c2,c3,c4,c5,c6,c11,c12 as cc from root.** where ( time between -1 and 2200000) and c12 like '%null' is not null  order by time asc  limit 100 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |cc(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.dacoo.deviceS|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1        |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.viewdb.device|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1        |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.dacoo.deviceS|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2        |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.viewdb.device|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2        |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.dacoo.deviceS|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3        |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.viewdb.device|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3        |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four    |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four    |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.dacoo.deviceS|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null    |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.viewdb.device|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null    |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+总数目：10
+}
+Elapsed Time: 0.0.10
+
+-- [1]60:select  c0,c1,c2,c3,c4,c5,c6,c11,c12 as cc from root.** where ( time between -1 and 2200000) and c12 like 'hello-four'   order by time asc  limit 100 offset 0 align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |cc(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four    |
+                     |12417             |               |                |               |               |                 |               |               |                |              |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four    |
+                     |S12417            |               |                |               |               |                 |               |               |                |              |
+总数目：2
+}
+Elapsed Time: 0.0.6
+
+-- [1]61:select count(c0) ,max_value(c0),min_value(c0) as min_c0,sin(avg(c0)/avg(c0))/sin(avg(c0)/avg(c0)) as avg_sin,max_time(c0),min_time(c0) from root.**   group by((0,229000],1000ms,230000ms) order by time asc align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |count(c0)(INT64)      |max_value(c0)(INT32)      |min_c0(INT32)      |avg_sin(DOUBLE)      |max_time(c0)(INT64)      |min_time(c0)(INT64)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |root.dacoo.deviceS|2                     |2                         |1                  |1.0                  |2                        |1                        |
+                     |12417             |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |root.viewdb.device|2                     |2                         |1                  |1.0                  |2                        |1                        |
+                     |S12417            |                      |                          |                   |                     |                         |                         |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]62:select count(c0) ,max_value(c0),min_value(c0) as min_c0,sin(avg(c0)/avg(c0))/sin(avg(c0)/avg(c0)) as avg_sin,max_time(c0),min_time(c0) from root.**   group by((0,229000],1000ms,1000ms) having count(c0)>0 order by time asc align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |count(c0)(INT64)      |max_value(c0)(INT32)      |min_c0(INT32)      |avg_sin(DOUBLE)      |max_time(c0)(INT64)      |min_time(c0)(INT64)      |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |root.dacoo.deviceS|2                     |2                         |1                  |1.0                  |2                        |1                        |
+                     |12417             |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1000                 |root.viewdb.device|2                     |2                         |1                  |1.0                  |2                        |1                        |
+                     |S12417            |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.dacoo.deviceS|1                     |2000                      |2000               |1.0                  |2000                     |2000                     |
+                     |12417             |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.viewdb.device|1                     |2000                      |2000               |1.0                  |2000                     |2000                     |
+                     |S12417            |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|1                     |22000                     |22000              |1.0                  |129000                   |129000                   |
+                     |12417             |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|1                     |22000                     |22000              |1.0                  |129000                   |129000                   |
+                     |S12417            |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.dacoo.deviceS|1                     |922000                    |922000             |1.0                  |229000                   |229000                   |
+                     |12417             |                      |                          |                   |                     |                         |                         |
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.viewdb.device|1                     |922000                    |922000             |1.0                  |229000                   |229000                   |
+                     |S12417            |                      |                          |                   |                     |                         |                         |
+总数目：8
+}
+Elapsed Time: 0.0.10
+
+-- [1]63:select c0,c1,c2,c3,c4,c5,c6,c11,c12  from root.**   fill(previous) order by time asc align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.dacoo.deviceS|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.viewdb.device|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.dacoo.deviceS|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.viewdb.device|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.dacoo.deviceS|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.viewdb.device|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four     |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.dacoo.deviceS|922000         |3202.2          |94201          |51201          |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.viewdb.device|922000         |3202.2          |94201          |51201          |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+总数目：10
+}
+Elapsed Time: 0.0.9
+
+-- [1]64:select c0,c1,c2,c3,c4,c5,c6,c11,c12  from root.**    where c3 is null fill('hello') order by time asc align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.dacoo.deviceS|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.viewdb.device|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.7
+
+-- [1]65:select c0,c1,c2,c3,c4,c5,c6,c11,c12  from root.**    where c3 is null fill(1) order by time asc align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.dacoo.deviceS|922000         |1.0             |94201          |1              |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.viewdb.device|922000         |1.0             |94201          |1              |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.6
+
+-- [1]66:select c0,c1,c2,c3,c4,c5,c6,c11,c12  from root.**     fill(LINEAR) order by time asc align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.dacoo.deviceS|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |root.viewdb.device|1              |2.2             |1              |1              |true             |1.0            |1.2            |1               |hello1         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.dacoo.deviceS|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |root.viewdb.device|2              |22.2            |21             |21             |false            |2.0            |2.2            |2               |hello2         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.dacoo.deviceS|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2000                 |root.viewdb.device|2000           |202.2           |201            |201            |false            |203.0          |203.2          |203             |hello3         |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.dacoo.deviceS|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four     |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+129000               |root.viewdb.device|22000          |3202.2          |4201           |51201          |false            |6203.0         |7203.2         |8203            |hello-four     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.dacoo.deviceS|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.viewdb.device|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+总数目：10
+}
+Elapsed Time: 0.0.6
+
+-- [1]67:select c0,c1,c2,c3,c4,c5,c6,c11,c12  from root.**    where c3 is null fill(previous) order by time asc align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |c0(INT32)      |c1(DOUBLE)      |c2(INT32)      |c3(INT32)      |c4(BOOLEAN)      |c5(FLOAT)      |c6(FLOAT)      |c11(INT32)      |c12(TEXT)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.dacoo.deviceS|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |12417             |               |                |               |               |                 |               |               |                |               |
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+229000               |root.viewdb.device|922000         |null            |94201          |null           |false            |96203.0        |97203.2        |98203           |hello-null     |
+                     |S12417            |               |                |               |               |                 |               |               |                |               |
+总数目：2
+}
+Elapsed Time: 0.0.4

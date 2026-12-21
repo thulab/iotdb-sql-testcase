@@ -1,0 +1,85 @@
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 用例开始前清理（统一格式）
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+drop user u_security;
+<<null;
+
+-- 2. 用户/角色管理
+create user u_security 'Pass@123456789';
+
+-- 3. 创建数据库
+create database root.db;
+create database root.view;
+
+-- 4. 创建时间序列
+create aligned timeseries root.db.d1(s01 INT32,s02 INT64);
+create timeseries root.db.d2.s01 with datatype=INT32;
+create timeseries root.db.d2.s02 with datatype=TEXT;
+
+-- 5. 写入数据
+insert into root.db.d1(time,s01,s02)aligned values(1000,123,456);
+insert into root.db.d1(time,s01,s02)aligned values(2000,1111,4444);
+insert into root.db.d2(time,s01,s02) values(2000,789,"hello");
+insert into root.db.d2(time,s01,s02) values(3000,009,"seize the day");
+
+-- 6. 创建视图
+create view root.view.v1(c1,c2) as root.db.d1.s01,root.db.d2.s02;
+
+-- 7. 查看权限
+list privileges of user u_security;
+
+-- 8. 旧语法说明：grant user u_security PRIVILEGES READ_TIMESERIES on root.view.v1;(旧语法)
+grant read_schema on root.view.v1.** to user u_security;
+
+-- 9. 查看权限
+list privileges of user u_security;
+
+-- 10. 切换连接用户
+connect u_security/Pass@123456789;
+
+-- 11. 仅授予read_schema权限，查询数据为空列表
+select c1,c2 from root.view.v1;
+
+-- 12. 切换连接用户
+connect root/TimechoDB@2021;
+
+-- 13. 旧语法说明：grant user u_security PRIVILEGES READ_TIMESERIES on root.view.v1.*;(旧语法)
+grant read_data on root.view.v1.** to user u_security;
+
+-- 14. 查看权限
+LIST PRIVILEGES OF USER u_security;
+
+-- 15. 切换连接用户
+connect u_security/Pass@123456789;
+
+-- 16. 查询验证
+select c1,c2 from root.view.v1;
+
+-- 17. 写入数据
+insert into root.view.v1(time,c1) aligned values(5000,9999);
+<<sqlstate;
+insert into root.view.v1(time,c2) values(5000,"greate wall.");
+<<sqlstate;
+
+-- 18. 创建视图
+create view root.view.v1(c3) as select s02 from root.db.d1;
+<<sqlstate;
+
+-- 19. 清理环境
+drop database root.db;<<sqlstate;
+drop database root.view;<<sqlstate;
+drop user u_security;<<sqlstate;
+
+-- 20. 用例结束后清理（统一格式）
+connect root/TimechoDB@2021;
+drop database root.db;
+<<null;
+drop database root.view;
+<<null;
+drop user u_security;
+<<null;

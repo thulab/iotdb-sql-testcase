@@ -1,0 +1,52 @@
+connect root/TimechoDB@2021;
+// 模板管理 Device Template：创建模板语法校验
+-- 0. 清理历史模板与测试数据库
+drop database root.template.syntax;<<NULL;
+drop device template t1;<<NULL;
+drop device template t2;<<NULL;
+drop device template t22;<<NULL;
+drop device template null;<<NULL;
+drop schema template t1;<<NULL;
+drop schema template t2;<<NULL;
+-- 1. 创建测试数据库
+create database root.template.syntax;
+
+-- 2. 验证合法的对齐和非对齐模板创建语法
+create device template t1 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template t2 aligned (null FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template t22 (null FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+create device template null aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+-- 3. 验证无效类型、编码、测点定义及错误关键字返回 SQLSTATE
+create device template t0 aligned (s_lat null encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create device template t12 aligned (s_lat FLOAT encoding=null, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create template t3 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create schema t4 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create schema template t5 aligned ( FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create schema template t6 aligned (s_lat encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create schema template null (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create schema template t32 (s_lat null encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create schema template t42 (s_lat FLOAT encoding=null, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create template t13 (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create schema t14 (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create schema template t15 ( FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+create schema template t16 (s_lat encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+<<SQLSTATE;
+
+-- 4. 删除创建成功的模板并清理数据库
+drop database root.template.syntax;<<NULL;
+drop device template t1;<<NULL;
+drop device template t2;<<NULL;
+drop device template t22;<<NULL;
+drop device template null;<<NULL;
