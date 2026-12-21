@@ -1,0 +1,43 @@
+// 树模型SELECT INTO 查询写回：普通非对齐时间序列的同设备、跨设备与多目标写回
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建时间序列
+create timeseries root.sg.d1.s1 with datatype=INT32,encoding=RLE,compression=SNAPPY;
+CREATE TIMESERIES root.sg.d1.s2 WITH DATATYPE=FLOAT, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d2.s1 WITH DATATYPE=INT32, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d2.s2 WITH DATATYPE=FLOAT, ENCODING=RLE;
+
+-- 2. 查询设备和时间序列
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 3. 插入数据
+insert into root.sg.d1(time,s1,s2) values(1,1,1.0),(2,2,0.0),(3,-1,-1.0);
+insert into root.sg.d2(time,s1,s2) values(1,-1,1.0),(2,1,0.1),(3,0,-1.0);
+
+-- 4. 源序列数据查询
+select * from root.sg.*;
+
+-- 5. 同一设备查询写回并数据查询
+select s1,s2 into root.sg.new_d1(t1,t2) from root.sg.d1;
+select * from root.sg.new_d1;
+
+-- 6. 跨设备查询写回并数据查询
+select s1,s2  into root.sg_01.new_${2}(::) from root.sg.*;
+select * from root.sg_01.**;
+
+-- 7. 查询同一源序列写入不同目标序列
+select s1 into root.sg.d3(s1) from root.sg.d1;
+select * from root.sg.d3;
+select s1, s2, s1, s2 into root.test.new_d1(t1, t2), aligned root.data.new_d2(t1, t2) from root.sg.d1;
+select * from root.test.new_d1;
+select * from root.data.new_d2;
+
+-- 8. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

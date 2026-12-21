@@ -1,0 +1,36 @@
+// 树模型SELECT INTO 查询写回：源序列与目标序列数量一致性校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建存储组和时间序列
+CREATE DATABASE root.sg;
+create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.s2 with datatype=FLOAT,encoding=PLAIN;
+
+-- 2. 查询存储组，设备和时间序列
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 3. 插入数据
+insert into root.sg.d1(time,s1,s2) values(1,2,3);
+insert into root.sg.d1(time,s1,s2) values(3,3,6);
+insert into root.sg.d1(time,s1,s2) values(9,2,1);
+
+-- 4. 源序列 s1 与目标序列 p1、p2 数量不一致，预期返回 SQLSTATE
+select s1 into root.sg.d1(p1, p2) from root.sg.d1;
+<<SQLSTATE;
+
+-- 5. 源序列与目标序列数对应数据一致
+select s1, s2 into root.sg.d1(t1, t2) from root.sg.d1;
+
+-- 6. 查询数据
+select s1, s2, t1, t2 from root.sg.d1;
+
+-- 7. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

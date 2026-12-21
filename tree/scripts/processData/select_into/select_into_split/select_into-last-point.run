@@ -1,0 +1,41 @@
+// 树模型SELECT INTO 查询写回：LAST 最新点查询写回不支持校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建数据库和时间序列
+create database root.sg;
+CREATE TIMESERIES root.sg.d1.s1 WITH DATATYPE=INT64, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s2 WITH DATATYPE=FLOAT, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s3 WITH DATATYPE=TEXT, ENCODING=PLAIN;
+
+-- 2. 查询存储组，设备和时间序列
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 3. 插入数据
+insert into root.sg.d1(time,s1,s2,s3) values(1,1,1.1,'001'),(2,-1,-1.1,'false');
+insert into root.sg.d1(time,s1,s2,s3) values(3,3,5.1,'1'),(4,11,12.1,'2'),(5,9,10.1,'true');
+insert into root.sg.d1(time,s1,s2,s3) values(6,1531604122307244742,0.0,'warn:-8721');
+insert into root.sg.d1(time,s1,s2,s3) values(7,-8581625725655917595,1.0,'error:-37229');
+insert into root.sg.d1(time,s1,s2,s3) values(8,-7162825364312197604,0.0,'warn:1731');
+insert into root.sg.d1(time,s1,s2,s3) values(9,0,1.0,'test');
+insert into root.sg.d1(time,s1,s2,s3) values(10,1,0.0,'111');
+insert into root.sg.d1(time,s1,s2,s3) values(11,10,0.5,'15');
+insert into root.sg.d1(time,s1,s2,s3) values(12,12,null,'test');
+insert into root.sg.d1(time,s1,s2,s3) values(13,null,11.1,'abcc');
+insert into root.sg.d1(time,s1,s2,s3) values(14,25,null,'abccadd');
+insert into root.sg.d1(time,s1,s2,s3) values(15,100,-2.15,'test');
+insert into root.sg.d1(time,s1,s2,s3) values(16,0,0.15,'abc');
+
+-- 4. 最新点查询写回：select last s1 into 目标序列，预期返回 SQLSTATE（不支持）
+select last s1 into root.sg.d2(s1) from root.sg.d1;
+<<SQLSTATE;
+
+-- 5. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

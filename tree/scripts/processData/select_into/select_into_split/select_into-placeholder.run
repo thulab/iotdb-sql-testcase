@@ -1,0 +1,85 @@
+// 树模型SELECT INTO 查询写回：变量占位符 :: 与 ${i} 及通配符组合校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建时间序列
+create database root.sg;
+create database root.ln;
+CREATE TIMESERIES root.sg.d1.s1 WITH DATATYPE=INT64, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s2 WITH DATATYPE=FLOAT, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s3 WITH DATATYPE=TEXT, ENCODING=PLAIN;
+CREATE TIMESERIES root.sg.d2.s1 WITH DATATYPE=INT64, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d2.s2 WITH DATATYPE=FLOAT, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d2.s3 WITH DATATYPE=TEXT, ENCODING=PLAIN;
+CREATE TIMESERIES root.ln.wf01.wt01.temperature WITH DATATYPE=FLOAT, ENCODING=RLE;
+CREATE TIMESERIES root.ln.wf01.wt01.status WITH DATATYPE=BOOLEAN, ENCODING=PLAIN;
+
+-- 2. 查询存储组，设备和时间序列
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 3. 插入数据
+insert into root.sg.d1(time,s1,s2,s3) values(1,1,1.1,'001'),(2,-1,-1.1,'false');
+insert into root.sg.d1(time,s1,s2,s3) values(3,3,5.1,'1'),(4,11,12.1,'2'),(5,9,10.1,'true');
+insert into root.sg.d1(time,s1,s2,s3) values(6,1531604122307244742,0.0,'warn:-8721');
+insert into root.sg.d1(time,s1,s2,s3) values(7,-8581625725655917595,1.0,'error:-37229');
+insert into root.sg.d1(time,s1,s2,s3) values(8,-7162825364312197604,0.0,'warn:1731');
+insert into root.sg.d1(time,s1,s2,s3) values(9,0,1.0,'test');
+insert into root.sg.d1(time,s1,s2,s3) values(10,1,0.0,'111');
+insert into root.sg.d2(time,s1,s2,s3) values(1,10,0.5,'15');
+insert into root.sg.d2(time,s1,s2,s3) values(2,12,null,'test');
+insert into root.sg.d2(time,s1,s2,s3) values(3,null,11.1,'abcc');
+insert into root.sg.d2(time,s1,s2,s3) values(4,25,null,'abccadd');
+insert into root.sg.d2(time,s1,s2,s3) values(5,100,-2.15,'test');
+insert into root.sg.d2(time,s1,s2,s3) values(6,0,0.15,'abc');
+insert into root.ln.wf01.wt01(time,temperature,status) values(1,1.0,false),(2,0.0,true),(3,-1.0,false);
+
+-- 4. 对齐时间序列使用变量占位符：目标设备不使用变量占位符&目标物理量列表使用变量占位符
+select s1, s2 into root.sg_copy.d1(::), root.sg_copy.d2(s1), root.sg_copy.d1(${3}), root.sg_copy.d2(::) from root.sg.d1, root.sg.d2;
+select * from root.sg_copy.**;
+
+-- 5. 对齐时间序列使用变量占位符：目标设备使用变量占位符&目标物理量列表不使用变量占位符
+select d1.s1, d1.s2, d2.s1, d1.s2 into ::(s1_1, s2_2), root.sg.d2_2(s3_3), root.${2}_copy.::(s4) from root.sg;
+select d1.s1, d1.s1_1, d1.s2, d1.s2_2, d2.s1, d2_2.s3_3, d1.s4 from root.**;
+
+-- 6. 对齐时间序列使用变量占位符：目标设备使用变量占位符 & 目标物理量列表使用变量占位符
+select * into root.sg_bk.::(::) from root.sg.**;
+select * from root.sg_bk.**;
+
+-- 7. 按设备对齐使用变量占位符：目标设备不使用变量占位符 & 目标物理量列表使用变量占位符
+select s1, s2, s3 into root.backup_sg.d1(::), root.backup_sg.d2(backup_${3}) from root.sg.d1, root.sg.d2 align by device;
+select * from root.backup_sg.**;
+
+-- 8. 按设备对齐使用变量占位符：目标设备使用变量占位符 & 目标物理量列表不使用变量占位符
+select avg(s1), sum(s1) + sum(s1), count(s3) into root.agg_${2}.::(avg_s1, sum_s1_add_s1, count_s3) from root.sg.d1, root.sg.d2 align by device;
+select d1.s1, d1.s3, d2.s1, d2.s3, d1.avg_s1, d1.sum_s1_add_s1, d1.count_s3, d2.avg_s1, d2.sum_s1_add_s1, d2.count_s3 from root.**;
+
+-- 9. 按设备对齐使用变量占位符：目标设备使用变量占位符 & 目标物理量列表使用变量占位符
+select * into ::(backup_${3}) from root.sg.** align by device;
+select d1.s3, d1.s1_1, d1.s2_2, d1.s1, d1.s2, d1.s3_3, d2.s3, d2.s1_1, d2.s2_2, d2.s1, d2.s2, d2.s3_3, d2_2.s3, d2_2.s1_1, d2_2.s2_2, d2_2.s1, d2_2.s2, d2_2.s3_3 from root.**;
+select d1.backup_s3, d1.backup_s1_1, d1.backup_s2_2, d1.backup_s1, d1.backup_s2, d1.backup_s3_3, d2.backup_s3, d2.backup_s1_1, d2.backup_s2_2, d2.backup_s1, d2.backup_s2, d2.backup_s3_3, d2_2.backup_s3, d2_2.backup_s1_1, d2_2.backup_s2_2, d2_2.backup_s1, d2_2.backup_s2, d2_2.backup_s3_3 from root.**;
+
+-- 10. 与通配符*和**连用
+select * into root.pk.::(${3}) from root.sg.*;
+select * from root.pk.**;
+select * into root.ab.${3}(::) from root.ln.**;
+select * from root.ab.**;
+
+-- 11. 目标物理量列表中的变量占位符仅支持写一个，多个占位符预期返回 SQLSTATE
+select s1,s2,s3 into root.ph.d1(s1,data_${1},${2}_data),root.ph.d2(::) from root.sg.d1,root.sg.d2 align by device;
+<<SQLSTATE;
+
+-- 12. 聚合与表达式查询不支持变量占位符；目标序列名不带 root 前缀的写回也预期返回 SQLSTATE
+select avg(s1),last_value(s2),count(s3) into root.sh.::(s1,s2,${3}) from root.sg.d1;
+<<SQLSTATE;
+select s1, s1 into t1, t2 from root.sg.d1;
+<<SQLSTATE;
+
+-- 13. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

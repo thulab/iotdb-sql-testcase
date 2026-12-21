@@ -1,0 +1,112 @@
+
+-- [1]9:create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=RLE
+STRICT{
+PASS
+}
+
+-- [1]10:create timeseries root.sg.d1.s2 with datatype=INT32,encoding=RLE
+STRICT{
+PASS
+}
+
+-- [1]11:create timeseries root.sg.d1.s3 with datatype=BOOLEAN,encoding=RLE
+STRICT{
+PASS
+}
+
+-- [1]12:create timeseries root.sg.d1.s4 with datatype=TEXT,encoding=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]13:create timeseries root.sg.d1.s5 with datatype=DOUBLE,encoding=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]14:create timeseries root.sg.d1.s6 with datatype=INT64,encoding=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]17:show databases
+STRICT{
+Database(TEXT)      |SchemaReplicationFactor(INT32)      |DataReplicationFactor(INT32)      |TimePartitionOrigin(INT64)      |TimePartitionInterval(INT64)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.__audit        |1                                   |1                                 |0                               |604800000                         |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg             |1                                   |1                                 |0                               |604800000                         |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]18:show devices root.sg.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.d1        |false                |null                |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]19:show timeseries root.sg.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s3         |null             |root.sg             |BOOLEAN             |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s4         |null             |root.sg             |TEXT                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s5         |null             |root.sg             |DOUBLE              |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s6         |null             |root.sg             |INT64               |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s1         |null             |root.sg             |FLOAT               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s2         |null             |root.sg             |INT32               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：6
+}
+Elapsed Time: 0.0.3
+
+-- [1]22:insert into root.sg.d1(time,s1,s2,s3,s4,s5,s6) values(1,1.1,1,true,'V1',-1.1,100)
+STRICT{
+0
+}
+Elapsed Time: 0.0.87
+
+-- [1]25:select * from root.sg.d1
+STRICT{
+Time(TIMESTAMP)      |root.sg.d1.s3(BOOLEAN)      |root.sg.d1.s4(TEXT)      |root.sg.d1.s5(DOUBLE)      |root.sg.d1.s6(INT64)      |root.sg.d1.s1(FLOAT)      |root.sg.d1.s2(INT32)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |true                        |V1                       |-1.1                       |100                       |1.1                       |1                         |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]28:select s1, s2, s3, s4, s5, s6 into root.sg.d2(t1,t2,t3,t4,t5,t6) from root.sg.d1
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+------------------------------------------------------------------------
+root.sg.d1.s1           |root.sg.d2.t1               |1                   |
+------------------------------------------------------------------------
+root.sg.d1.s2           |root.sg.d2.t2               |1                   |
+------------------------------------------------------------------------
+root.sg.d1.s3           |root.sg.d2.t3               |1                   |
+------------------------------------------------------------------------
+root.sg.d1.s4           |root.sg.d2.t4               |1                   |
+------------------------------------------------------------------------
+root.sg.d1.s5           |root.sg.d2.t5               |1                   |
+------------------------------------------------------------------------
+root.sg.d1.s6           |root.sg.d2.t6               |1                   |
+总数目：6
+}
+Elapsed Time: 0.0.22
+
+-- [1]29:select * from root.sg.d2
+STRICT{
+Time(TIMESTAMP)      |root.sg.d2.t4(TEXT)      |root.sg.d2.t5(DOUBLE)      |root.sg.d2.t6(INT64)      |root.sg.d2.t1(FLOAT)      |root.sg.d2.t2(INT32)      |root.sg.d2.t3(BOOLEAN)      |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |V1                       |-1.1                       |100                       |1.1                       |1                         |true                        |
+总数目：1
+}
+Elapsed Time: 0.0.5

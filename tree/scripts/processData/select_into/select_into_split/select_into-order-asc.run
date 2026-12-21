@@ -1,0 +1,32 @@
+// 树模型SELECT INTO 查询写回：ORDER BY TIME ASC 查询写回
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建存储组和时间序列
+CREATE DATABASE root.sg;
+create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.s2 with datatype=FLOAT,encoding=PLAIN;
+
+-- 2. 查询存储组，设备和时间序列
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 3. 插入数据
+insert into root.sg.d1(time,s1,s2) values(1,2,3);
+insert into root.sg.d1(time,s1,s2) values(3,3,6);
+insert into root.sg.d1(time,s1,s2) values(9,2,1);
+
+-- 4. ASC查询写入
+select s1, s2 into root.sg.d1(p1, p2) from root.sg.d1 order by time ASC;
+
+-- 5. 查询数据
+select * from root.sg.d1;
+
+-- 6. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

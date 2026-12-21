@@ -1,0 +1,64 @@
+// 树模型SELECT INTO 查询写回：与元数据模板挂载、激活、卸载、删除连用校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+delete timeseries of schema template t1 from root.sg1.d1;
+<<NULL;
+unset schema template t1 from root.sg1.d1;
+<<NULL;
+drop schema template t1;
+<<NULL;
+
+-- 1. 分别创建存储组和元数据模板
+create database root.sg1;
+create schema template t1 (temperature FLOAT encoding=RLE, status BOOLEAN encoding=PLAIN compression=SNAPPY);
+
+-- 2. 查看存储组和查看模板列表
+show databases;
+show schema templates;
+
+-- 3. 挂载模板和查看挂载了模板的路径
+set schema template t1 to root.sg1.d1;
+show paths set schema template t1;
+
+-- 4. 激活模板
+create timeseries of schema template on root.sg1.d1;
+show paths using schema template t1;
+
+-- 5. 查看设备和时间序列
+show devices root.sg1.**;
+show timeseries root.sg1.**;
+
+-- 6. 插入数据
+insert into root.sg1.d1(time, temperature, status) values(1, 1, TRUE);
+insert into root.sg1.d1(time, temperature, status) values(2, 2, FALSE), (3, 3, TRUE);
+
+-- 7. 查询写回并数据查询
+select temperature, status into root.::(t1,t2) from root.sg1.d1;
+select * from root.sg1.d1;
+
+-- 8. 解除模板
+delete timeseries of schema template t1 from root.sg1.d1;
+
+-- 9. 查看元数据模板是否已有路径使用
+show paths using schema template t1;
+
+-- 10. 卸载元数据模板
+unset schema template t1 from root.sg1.d1;
+
+-- 11. 删除模板并查看模板列表
+drop schema template t1;
+show schema templates;
+
+-- 12. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+delete timeseries of schema template t1 from root.sg1.d1;
+<<NULL;
+unset schema template t1 from root.sg1.d1;
+<<NULL;
+drop schema template t1;
+<<NULL;

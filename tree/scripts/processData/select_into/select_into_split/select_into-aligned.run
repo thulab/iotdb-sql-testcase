@@ -1,0 +1,42 @@
+// 树模型SELECT INTO 查询写回：对齐时间序列的 ALIGNED 关键字与普通 INTO 写回
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建时间序列
+CREATE TIMESERIES root.sg.d1.s1 WITH DATATYPE=INT32, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s2 WITH DATATYPE=FLOAT, ENCODING=RLE;
+create aligned timeseries root.sg.d2(s1 FLOAT encoding=RLE, s2 INT32 encoding=RLE);
+create aligned timeseries root.sg.d3(s1 INT32 encoding=RLE, s2 FLOAT encoding=RLE);
+
+-- 2. 查询设备和时间序列
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 3. 插入数据
+INSERT INTO root.sg.d1(time, s1, s2) VALUES (1, 1, 1.0);
+INSERT INTO root.sg.d1(time, s1, s2) VALUES (2, 2, NaN);
+INSERT INTO root.sg.d1(time, s1, s2) VALUES (3, null, 3.0),(4, 4, 0.0),(5, 5, -1.0);
+
+-- 4. 已存在的对齐目标序列添加【ALIGNED】关键字，执行查询写入并数据查询
+select s1, s2 into aligned root.sg.d2(s2,s1) from root.sg.d1;
+select * from root.sg.**;
+
+-- 5. 已存在的对齐目标序列，执行查询写回不加【ALIGNED】关键字
+select s1, s2 into root.sg.d3(s1,s2) from root.sg.d1;
+show devices root.sg.d3;
+show timeseries root.sg.d3.*;
+select * from root.sg.d3;
+
+-- 6. 目标序列不存在，通过查询写回自动创建对齐目标时间序列，然后数据查询
+select s1,s2 into aligned root.sg.d4(t1,t2) from root.sg.d1;
+show devices root.sg.d4;
+show timeseries root.sg.d4.*;
+select * from root.sg.d4;
+
+-- 7. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

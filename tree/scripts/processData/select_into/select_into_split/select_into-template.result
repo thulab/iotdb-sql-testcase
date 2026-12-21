@@ -1,0 +1,145 @@
+
+-- [1]15:create database root.sg1
+STRICT{
+PASS
+}
+
+-- [1]16:create schema template t1 (temperature FLOAT encoding=RLE, status BOOLEAN encoding=PLAIN compression=SNAPPY)
+STRICT{
+PASS
+}
+
+-- [1]19:show databases
+STRICT{
+Database(TEXT)      |SchemaReplicationFactor(INT32)      |DataReplicationFactor(INT32)      |TimePartitionOrigin(INT64)      |TimePartitionInterval(INT64)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.__audit        |1                                   |1                                 |0                               |604800000                         |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg1            |1                                   |1                                 |0                               |604800000                         |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]20:show schema templates
+STRICT{
+TemplateName(TEXT)      |
+------------------------
+t1                      |
+总数目：1
+}
+Elapsed Time: 0.0.8
+
+-- [1]23:set schema template t1 to root.sg1.d1
+STRICT{
+PASS
+}
+
+-- [1]24:show paths set schema template t1
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.sg1.d1      |
+总数目：1
+}
+Elapsed Time: 0.0.12
+
+-- [1]27:create timeseries of schema template on root.sg1.d1
+STRICT{
+PASS
+}
+
+-- [1]28:show paths using schema template t1
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.sg1.d1      |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]31:show devices root.sg1.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg1.d1       |false                |t1                  |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]32:show timeseries root.sg1.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg1.d1.temperatur|null             |root.sg1            |FLOAT               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+e                     |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg1.d1.status    |null             |root.sg1            |BOOLEAN             |PLAIN               |SNAPPY                 |null            |null                  |null                |null                          |BASE                |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]35:insert into root.sg1.d1(time, temperature, status) values(1, 1, TRUE)
+STRICT{
+0
+}
+Elapsed Time: 0.0.76
+
+-- [1]36:insert into root.sg1.d1(time, temperature, status) values(2, 2, FALSE), (3, 3, TRUE)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]39:select temperature, status into root.::(t1,t2) from root.sg1.d1
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+------------------------------------------------------------------------
+root.sg1.d1.temperature |root.sg1.d1.t1              |3                   |
+------------------------------------------------------------------------
+root.sg1.d1.status      |root.sg1.d1.t2              |3                   |
+总数目：2
+}
+Elapsed Time: 0.0.21
+
+-- [1]40:select * from root.sg1.d1
+STRICT{
+Time(TIMESTAMP)      |root.sg1.d1.temperature(FLOAT)      |root.sg1.d1.t1(FLOAT)      |root.sg1.d1.t2(BOOLEAN)      |root.sg1.d1.status(BOOLEAN)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------
+1                    |1.0                                 |1.0                        |true                         |true                             |
+--------------------------------------------------------------------------------------------------------------------------------------------------
+2                    |2.0                                 |2.0                        |false                        |false                            |
+--------------------------------------------------------------------------------------------------------------------------------------------------
+3                    |3.0                                 |3.0                        |true                         |true                             |
+总数目：3
+}
+Elapsed Time: 0.0.5
+
+-- [1]43:delete timeseries of schema template t1 from root.sg1.d1
+STRICT{
+0
+}
+Elapsed Time: 0.0.75
+
+-- [1]46:show paths using schema template t1
+STRICT{
+Paths(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]49:unset schema template t1 from root.sg1.d1
+STRICT{
+PASS
+}
+
+-- [1]52:drop schema template t1
+STRICT{
+PASS
+}
+
+-- [1]53:show schema templates
+STRICT{
+TemplateName(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1

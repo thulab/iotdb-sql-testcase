@@ -1,0 +1,41 @@
+// 树模型SELECT INTO 查询写回：源序列与目标序列数据类型一致性校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 数据类型不一致场景：创建数据库 root.sg，创建 FLOAT 源序列 s1 与 BOOLEAN 目标序列 p1
+CREATE DATABASE root.sg;
+create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.p1 with datatype=BOOLEAN,encoding=PLAIN;
+
+-- 2. 数据类型不一致场景：向源序列插入数据
+insert into root.sg.d1(time,s1) values(1,2);
+
+-- 3. 数据类型不一致场景：执行 select into 将 FLOAT 写入 BOOLEAN 目标序列，预期返回 SQLSTATE
+select s1 into root.sg.d1(p1) from root.sg.d1;
+<<SQLSTATE;
+
+-- 4. 数据类型不一致场景：清理数据库
+delete DATABASE root.**;
+<<NULL;
+
+-- 5. 数据类型一致场景：创建数据库 root.sg，创建 FLOAT 源序列 s1 与 FLOAT 目标序列 t1
+CREATE DATABASE root.sg;
+create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.t1 with datatype=FLOAT,encoding=PLAIN;
+
+-- 6. 数据类型一致场景：向源序列插入数据
+insert into root.sg.d1(time,s1) values(1,2);
+
+-- 7. 数据类型一致场景：执行 select into，预期写回成功
+select s1 into root.sg.d1(t1) from root.sg.d1;
+
+-- 8. 数据类型一致场景：查询 s1、t1，预期数据一致
+select s1, t1 from root.sg.d1;
+
+-- 9. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

@@ -1,0 +1,102 @@
+
+-- [1]10:CREATE DATABASE root.sg
+STRICT{
+PASS
+}
+
+-- [1]10:create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]13:show databases
+STRICT{
+Database(TEXT)      |SchemaReplicationFactor(INT32)      |DataReplicationFactor(INT32)      |TimePartitionOrigin(INT64)      |TimePartitionInterval(INT64)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.__audit        |1                                   |1                                 |0                               |604800000                         |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg             |1                                   |1                                 |0                               |604800000                         |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]14:show devices root.sg.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.d1        |false                |null                |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]15:show timeseries root.sg.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s1         |null             |root.sg             |FLOAT               |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]18:insert into root.sg.d1(time,s1) values(1,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.86
+
+-- [1]19:insert into root.sg.d1(time,s1) values(3,3)
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]20:insert into root.sg.d1(time,s1) values(10,10)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]21:insert into root.sg.d1(time,s1) values(11,11)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]24:select last_value(s1) into root.sg.d1(group_by_fill_s1) from root.sg.d1 group by ([1, 10),1ms) fill(PREVIOUS)
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+------------------------------------------------------------------------
+last_value(root.sg.d1.s1|root.sg.d1.group_by_fill_s1 |9                   |
+)                       |                            |                    |
+总数目：1
+}
+Elapsed Time: 0.0.11
+
+-- [1]25:select * from root.sg.d1
+STRICT{
+Time(TIMESTAMP)      |root.sg.d1.group_by_fill_s1(FLOAT)      |root.sg.d1.s1(FLOAT)      |
+---------------------------------------------------------------------------------------
+1                    |1.0                                     |1.0                       |
+---------------------------------------------------------------------------------------
+2                    |1.0                                     |null                      |
+---------------------------------------------------------------------------------------
+3                    |3.0                                     |3.0                       |
+---------------------------------------------------------------------------------------
+4                    |3.0                                     |null                      |
+---------------------------------------------------------------------------------------
+5                    |3.0                                     |null                      |
+---------------------------------------------------------------------------------------
+6                    |3.0                                     |null                      |
+---------------------------------------------------------------------------------------
+7                    |3.0                                     |null                      |
+---------------------------------------------------------------------------------------
+8                    |3.0                                     |null                      |
+---------------------------------------------------------------------------------------
+9                    |3.0                                     |null                      |
+---------------------------------------------------------------------------------------
+10                   |null                                    |10.0                      |
+---------------------------------------------------------------------------------------
+11                   |null                                    |11.0                      |
+总数目：11
+}
+Elapsed Time: 0.0.7

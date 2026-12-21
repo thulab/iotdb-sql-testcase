@@ -1,0 +1,20 @@
+// 树模型SELECT INTO 查询写回：目标序列路径含反引号时的写回正确性
+// 参考issue：https://jira.infra.timecho.com:8443/browse/TIMECHODB-1173
+
+-- 0. 清理环境：连接 root 并删除 root 下数据库
+connect root/TimechoDB@2021;
+drop database root.**;
+<<NULL;
+
+-- 1. 插入数据并自动创建元数据（时间序列路径含反引号）
+insert into root.bw.baoshan.`TEST100001`.`00`.`温度`(time,value) values(1,1);
+
+-- 2. 查看反引号路径下的时间序列元数据
+show timeseries root.bw.**;
+
+-- 3. 执行 SELECT INTO：目标序列名含反引号，预期写入正确序列且不产生错误序列
+select avg(value) into root.bw.baoshan.`TEST100001`.`00`.`温度_avg_1h`(value) from root.bw.baoshan.`TEST100001`.`00`.`温度`;
+
+-- 4. 清理环境：删除 root 下数据库
+drop database root.**;
+<<NULL;

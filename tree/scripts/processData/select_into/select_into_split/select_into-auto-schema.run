@@ -1,0 +1,47 @@
+// 树模型SELECT INTO 查询写回：目标序列默认值自动创建 schema 校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 预先创建目标序列场景：创建数据库 root.sg 和源序列 d1.s1、d1.s2
+CREATE DATABASE root.sg;
+create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.s2 with datatype=BOOLEAN,encoding=PLAIN;
+
+-- 2. 预先创建目标序列场景：源序列 d1 写入测试数据
+insert into root.sg.d1(time,s1,s2) values(1,2,TRUE);
+
+-- 3. 预先创建目标序列场景：预先创建目标序列 p1（FLOAT）、p2（BOOLEAN）
+create timeseries root.sg.d1.p1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.p2 with datatype=BOOLEAN,encoding=PLAIN;
+
+-- 4. 预先创建目标序列场景：执行 select into 写入已存在的目标序列 p1、p2
+select s1, s2 into root.sg.d1(p1, p2) from root.sg.d1;
+
+-- 5. 预先创建目标序列场景：查询 s1、s2、p1、p2 验证写回结果
+select s1, s2, p1, p2 from root.sg.d1;
+
+-- 6. 预先创建目标序列场景：清理数据库
+delete DATABASE root.**;
+<<NULL;
+
+-- 7. 不预先创建目标序列场景：创建数据库 root.sg 和源序列 d1.s1、d1.s2
+CREATE DATABASE root.sg;
+create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.s2 with datatype=BOOLEAN,encoding=PLAIN;
+
+-- 8. 不预先创建目标序列场景：源序列 d1 写入测试数据
+insert into root.sg.d1(time,s1,s2) values(1,2,TRUE);
+
+-- 9. 不预先创建目标序列场景：执行 select into 自动创建目标序列 p3、p4
+select s1, s2 into root.sg.d1(p3, p4) from root.sg.d1;
+
+-- 10. 不预先创建目标序列场景：查询 s1、s2、p3、p4 验证自动建序列与写回
+select s1, s2, p3, p4 from root.sg.d1;
+
+-- 11. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

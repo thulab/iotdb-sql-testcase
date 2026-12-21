@@ -1,0 +1,41 @@
+// 树模型SELECT INTO 查询写回：目标序列名称重复与唯一性校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 目标序列名重复场景：创建数据库 root.sg 和源序列 s1、s2
+CREATE DATABASE root.sg;
+create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.s2 with datatype=BOOLEAN,encoding=PLAIN;
+
+-- 2. 目标序列名重复场景：向源序列插入数据
+insert into root.sg.d1(time,s1,s2) values(1,2,TRUE);
+
+-- 3. 目标序列名重复场景：into 目标列为 p1、p1，预期返回 SQLSTATE
+select s1,s2 into root.sg.d1(p1, p1) from root.sg.d1;
+<<SQLSTATE;
+
+-- 4. 目标序列名重复场景：清理数据库
+delete DATABASE root.**;
+<<NULL;
+
+-- 5. 目标序列名不同场景：创建数据库 root.sg 和源序列 s1、s2
+CREATE DATABASE root.sg;
+create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.s2 with datatype=BOOLEAN,encoding=PLAIN;
+
+-- 6. 目标序列名不同场景：向源序列插入数据
+insert into root.sg.d1(time,s1,s2) values(1,2,TRUE);
+
+-- 7. 目标序列名不同场景：into 目标列为 p1、p2，预期写回成功
+select s1,s2 into root.sg.d1(p1, p2) from root.sg.d1;
+
+-- 8. 目标序列名不同场景：查询 s1、s2、p1、p2，预期数据一致
+select s1, s2, p1, p2 from root.sg.d1;
+
+-- 9. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

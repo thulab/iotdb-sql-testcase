@@ -1,0 +1,85 @@
+// 树模型CQ连续查询：CQ 创建、查看与删除
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除已有数据库和 CQ cq1-cq8
+delete DATABASE root.**;
+<<NULL;
+DROP CQ cq1;
+<<NULL;
+DROP CQ cq2;
+<<NULL;
+DROP CQ cq3;
+<<NULL;
+DROP CQ cq4;
+<<NULL;
+DROP CQ cq5;
+<<NULL;
+DROP CQ cq6;
+<<NULL;
+DROP CQ cq7;
+<<NULL;
+DROP CQ cq8;
+<<NULL;
+
+-- 1. 创建时间序列，并正常创建 CQ cq1-cq4（覆盖默认配置、RESAMPLE、level 分组与 BOUNDARY 配置）
+create timeseries root.ln.wf01.temperature with datatype=FLOAT,encoding=RLE;
+CREATE CONTINUOUS QUERY cq1 BEGIN SELECT max_value(temperature) INTO root.ln_cq.${2}(temperature_max) FROM root.ln.*.*  GROUP BY(10s) END;
+CREATE CONTINUOUS QUERY cq2 RESAMPLE EVERY 20s BEGIN SELECT avg(temperature) INTO root.ln_cq.${2}(temperature_avg) FROM root.ln.*.* GROUP BY(10s), level=2 END;
+CREATE CONTINUOUS QUERY cq3 RESAMPLE EVERY 20s BEGIN SELECT first_value(temperature) INTO root.ln_cq.${2}(temperature_first_value) FROM root.ln.*.* GROUP BY(10s), level=2 END;
+CREATE CQ cq4 RESAMPLE EVERY 20s BOUNDARY 0 BEGIN SELECT max_time(temperature) INTO root.ln_cq.${2}(temperature_max_time) FROM root.ln.*.* GROUP BY(10s) END;
+
+-- 2. WHERE 子句包含时间过滤条件时创建 CQ cq5（预期失败）
+CREATE CONTINUOUS QUERY cq5 RESAMPLE EVERY 20s RANGE 40s, 20s BEGIN SELECT max_value(temperature) INTO root.ln.wf02.wt02(temperature_max) FROM root.ln.*.* where time >= now()-10s END;
+<<SQLSTATE;
+
+-- 3. GROUP BY TIME 使用 [0,50) 时间区间时创建 CQ cq6（预期失败）
+CREATE CONTINUOUS QUERY cq6 RESAMPLE EVERY 20s RANGE 40s, 20s BEGIN SELECT sum(temperature) INTO root.ln.wf03.wt03(temperature_sum) FROM root.ln.*.* GROUP BY([0,50), 20s) END;
+<<SQLSTATE;
+
+-- 4. RESAMPLE RANGE 未指定 EVERY 且 WHERE 含数值过滤条件时创建 CQ cq7（预期失败）
+CREATE CONTINUOUS QUERY cq7 RESAMPLE RANGE 40s, 20s BEGIN SELECT count(temperature) INTO root.ln.wf04.wt04(temperature_count) FROM root.ln.*.* where temperature >= 15 END;
+<<SQLSTATE;
+
+-- 5. 同时指定 RESAMPLE EVERY 与 RANGE 时创建 CQ cq8（预期成功）
+CREATE CONTINUOUS QUERY cq8 RESAMPLE EVERY 20s RANGE 40s, 20s BEGIN SELECT last_value(temperature) INTO root.ln.wf05.wt05(temperature_last_value) FROM root.ln.*.* END;
+
+-- 6. 查看时间序列列表与时间序列数量（预期仅包含已创建的时间序列）
+show timeseries;
+count timeseries;
+
+-- 7. 查看所有 CQ（预期包含 cq8）
+SHOW CONTINUOUS QUERIES;
+SHOW CQS;
+
+-- 8. 删除已有 CQ：删除 cq1-cq4 预期成功，删除未创建的 cq5 预期失败
+DROP CONTINUOUS QUERY cq1;
+DROP CQ cq2;
+DROP CONTINUOUS QUERY cq3;
+DROP CQ cq4;
+DROP CQ cq5;
+<<SQLSTATE;
+
+-- 9. 查看删除后的 CQ 列表（预期仅剩 cq8）
+SHOW CONTINUOUS QUERIES;
+SHOW CQS;
+
+-- 10. 清理环境：删除数据库和全部 CQ
+delete DATABASE root.**;
+<<NULL;
+DROP CQ cq1;
+<<NULL;
+DROP CQ cq2;
+<<NULL;
+DROP CQ cq3;
+<<NULL;
+DROP CQ cq4;
+<<NULL;
+DROP CQ cq5;
+<<NULL;
+DROP CQ cq6;
+<<NULL;
+DROP CQ cq7;
+<<NULL;
+DROP CQ cq8;
+<<NULL;

@@ -1,0 +1,74 @@
+// 树模型SELECT INTO 查询写回：时间、值、空值及模糊过滤条件查询写回
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建时间序列
+CREATE TIMESERIES root.sg.d1.s1 WITH DATATYPE=INT64, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s2 WITH DATATYPE=FLOAT, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s3 WITH DATATYPE=TEXT, ENCODING=PLAIN;
+
+-- 2. 查询存储组，设备和时间序列
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 3. 插入数据
+insert into root.sg.d1(time,s1,s2,s3) values(1,1,1.1,'001'),(2,-1,-1.1,'false');
+insert into root.sg.d1(time,s1,s2,s3) values(3,3,5.1,'1'),(4,11,12.1,'2'),(5,9,10.1,'true');
+insert into root.sg.d1(time,s1,s2,s3) values(6,1531604122307244742,0.0,'warn:-8721');
+insert into root.sg.d1(time,s1,s2,s3) values(7,-8581625725655917595,1.0,'error:-37229');
+insert into root.sg.d1(time,s1,s2,s3) values(8,-7162825364312197604,0.0,'warn:1731');
+insert into root.sg.d1(time,s1,s2,s3) values(9,0,1.0,'test');
+insert into root.sg.d1(time,s1,s2,s3) values(10,1,0.0,'111');
+insert into root.sg.d1(time,s1,s2,s3) values(11,10,0.5,'15');
+insert into root.sg.d1(time,s1,s2,s3) values(12,12,null,'test');
+insert into root.sg.d1(time,s1,s2,s3) values(13,null,11.1,'abcc');
+insert into root.sg.d1(time,s1,s2,s3) values(14,25,null,'abccadd');
+insert into root.sg.d1(time,s1,s2,s3) values(15,100,-2.15,'test');
+insert into root.sg.d1(time,s1,s2,s3) values(16,0,0.15,'abc');
+
+-- 4. 时间过滤
+select s1 into root.sg.d2(s1) from root.sg.d1 where time > 5;
+select * from root.sg.d2;
+select s1 into root.sg.d2(s2) from root.sg.d1 where time = 7;
+select * from root.sg.d2;
+select s1,s2 into root.sg.d3(s1,s2) from root.sg.d1 where time >= 3 and time < 9;
+select * from root.sg.d3;
+
+-- 5. 值过滤
+select s1 into root.sg.d4(s1) from root.sg.d1 where s1 > 10;
+select * from root.sg.d4;
+select s2 into root.sg.d4(s2) from root.sg.d1 where s2 = 1.0;
+select * from root.sg.d4;
+select s1 into root.sg.d4(s3) from root.sg.d1 where s1 between 1 and 10;
+select * from root.sg.d4;
+select s1 into root.sg.d4(s4) from root.sg.d1 where s1 not between 1 and 10;
+select * from root.sg.d4;
+select s1 into root.sg.d4(s5) from root.sg.d1 where s1 in (1,2,3,4,5);
+select * from root.sg.d4;
+select s1 into root.sg.d4(s6) from root.sg.d1 where s1 not in (1,2,3,4,5);
+select * from root.sg.d4;
+
+-- 6. 空值过滤
+select s1 into root.sg.d5(s1) from root.sg.d1 where s2 is null;
+select * from root.sg.d5;
+select s1 into root.sg.d5(s2) from root.sg.d1 where s2 is not null;
+select * from root.sg.d5;
+
+-- 7. 模糊查询：Like 进行模糊匹配
+select s3 into root.sg.d6(s1) from root.sg.d1 where s3 like '%cc%';
+select * from root.sg.d6;
+select s3 into root.sg.d6(s2) from root.sg.d1 where s3 like '_b_';
+select * from root.sg.d6;
+select s3 into root.sg.d6(s3) from root.sg.d1 where s3 regexp '^[A-Za-z]+$';
+select * from root.sg.d6;
+select s3 into root.sg.d1(s4) from root.sg.d1 where s3 regexp '^[a-z]+$' and time > 10;
+select * from root.sg.d6;
+
+-- 8. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

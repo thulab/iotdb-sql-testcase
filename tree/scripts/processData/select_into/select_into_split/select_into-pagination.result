@@ -1,0 +1,261 @@
+
+-- [1]9:create database root.sg
+STRICT{
+PASS
+}
+
+-- [1]11:CREATE TIMESERIES root.sg.d1.s1 WITH DATATYPE=INT64, ENCODING=RLE
+STRICT{
+PASS
+}
+
+-- [1]12:CREATE TIMESERIES root.sg.d1.s2 WITH DATATYPE=FLOAT, ENCODING=RLE
+STRICT{
+PASS
+}
+
+-- [1]13:CREATE TIMESERIES root.sg.d1.s3 WITH DATATYPE=TEXT, ENCODING=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]15:show databases
+STRICT{
+Database(TEXT)      |SchemaReplicationFactor(INT32)      |DataReplicationFactor(INT32)      |TimePartitionOrigin(INT64)      |TimePartitionInterval(INT64)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.__audit        |1                                   |1                                 |0                               |604800000                         |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg             |1                                   |1                                 |0                               |604800000                         |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]16:show devices root.sg.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.d1        |false                |null                |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]17:show timeseries root.sg.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s3         |null             |root.sg             |TEXT                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s1         |null             |root.sg             |INT64               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s2         |null             |root.sg             |FLOAT               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：3
+}
+Elapsed Time: 0.0.2
+
+-- [1]20:insert into root.sg.d1(time,s1,s2,s3) values(1,1,1.1,'001'),(2,-1,-1.1,'false')
+STRICT{
+0
+}
+Elapsed Time: 0.0.74
+
+-- [1]21:insert into root.sg.d1(time,s1,s2,s3) values(3,3,5.1,'1'),(4,11,12.1,'2'),(5,9,10.1,'true')
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]22:insert into root.sg.d1(time,s1,s2,s3) values(6,1531604122307244742,0.0,'warn:-8721')
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]23:insert into root.sg.d1(time,s1,s2,s3) values(7,-8581625725655917595,1.0,'error:-37229')
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]24:insert into root.sg.d1(time,s1,s2,s3) values(8,-7162825364312197604,0.0,'warn:1731')
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]25:insert into root.sg.d1(time,s1,s2,s3) values(9,0,1.0,'test')
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]26:insert into root.sg.d1(time,s1,s2,s3) values(10,1,0.0,'111')
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]27:insert into root.sg.d1(time,s1,s2,s3) values(11,10,0.5,'15')
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]28:insert into root.sg.d1(time,s1,s2,s3) values(12,12,null,'test')
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]29:insert into root.sg.d1(time,s1,s2,s3) values(13,null,11.1,'abcc')
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]30:insert into root.sg.d1(time,s1,s2,s3) values(14,25,null,'abccadd')
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]31:insert into root.sg.d1(time,s1,s2,s3) values(15,100,-2.15,'test')
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]32:insert into root.sg.d1(time,s1,s2,s3) values(16,0,0.15,'abc')
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]35:select s1, s2 into root.sg.d2(s1,s2) from root.sg.d1 limit 10
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+------------------------------------------------------------------------
+root.sg.d1.s1           |root.sg.d2.s1               |10                  |
+------------------------------------------------------------------------
+root.sg.d1.s2           |root.sg.d2.s2               |10                  |
+总数目：2
+}
+Elapsed Time: 0.0.18
+
+-- [1]36:select * from root.sg.d2
+STRICT{
+Time(TIMESTAMP)      |root.sg.d2.s1(INT64)      |root.sg.d2.s2(FLOAT)      |
+-------------------------------------------------------------------------
+1                    |1                         |1.1                       |
+-------------------------------------------------------------------------
+2                    |-1                        |-1.1                      |
+-------------------------------------------------------------------------
+3                    |3                         |5.1                       |
+-------------------------------------------------------------------------
+4                    |11                        |12.1                      |
+-------------------------------------------------------------------------
+5                    |9                         |10.1                      |
+-------------------------------------------------------------------------
+6                    |1531604122307244742       |0.0                       |
+-------------------------------------------------------------------------
+7                    |-8581625725655917595      |1.0                       |
+-------------------------------------------------------------------------
+8                    |-7162825364312197604      |0.0                       |
+-------------------------------------------------------------------------
+9                    |0                         |1.0                       |
+-------------------------------------------------------------------------
+10                   |1                         |0.0                       |
+总数目：10
+}
+Elapsed Time: 0.0.4
+
+-- [1]37:select s1, s2 into root.sg.d3(s1,s2) from root.sg.d1 limit 5 offset 3
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+------------------------------------------------------------------------
+root.sg.d1.s1           |root.sg.d3.s1               |5                   |
+------------------------------------------------------------------------
+root.sg.d1.s2           |root.sg.d3.s2               |5                   |
+总数目：2
+}
+Elapsed Time: 0.0.11
+
+-- [1]38:select * from root.sg.d3
+STRICT{
+Time(TIMESTAMP)      |root.sg.d3.s1(INT64)      |root.sg.d3.s2(FLOAT)      |
+-------------------------------------------------------------------------
+4                    |11                        |12.1                      |
+-------------------------------------------------------------------------
+5                    |9                         |10.1                      |
+-------------------------------------------------------------------------
+6                    |1531604122307244742       |0.0                       |
+-------------------------------------------------------------------------
+7                    |-8581625725655917595      |1.0                       |
+-------------------------------------------------------------------------
+8                    |-7162825364312197604      |0.0                       |
+总数目：5
+}
+Elapsed Time: 0.0.3
+
+-- [1]39:select s1,s2 into root.sg.d4(s1,s2) from root.sg.d1 where time > 3 and time< 15 limit 5 offset 3
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+------------------------------------------------------------------------
+root.sg.d1.s1           |root.sg.d4.s1               |5                   |
+------------------------------------------------------------------------
+root.sg.d1.s2           |root.sg.d4.s2               |5                   |
+总数目：2
+}
+Elapsed Time: 0.0.11
+
+-- [1]40:select * from root.sg.d4
+STRICT{
+Time(TIMESTAMP)      |root.sg.d4.s1(INT64)      |root.sg.d4.s2(FLOAT)      |
+-------------------------------------------------------------------------
+7                    |-8581625725655917595      |1.0                       |
+-------------------------------------------------------------------------
+8                    |-7162825364312197604      |0.0                       |
+-------------------------------------------------------------------------
+9                    |0                         |1.0                       |
+-------------------------------------------------------------------------
+10                   |1                         |0.0                       |
+-------------------------------------------------------------------------
+11                   |10                        |0.5                       |
+总数目：5
+}
+Elapsed Time: 0.0.4
+
+-- [1]41:select count(s1), max_value(s2) into root.sg.d5(s1,s2) from root.sg.d1 group by ([1, 15),1ms) limit 4 offset 3
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+------------------------------------------------------------------------
+count(root.sg.d1.s1)    |root.sg.d5.s1               |4                   |
+------------------------------------------------------------------------
+max_value(root.sg.d1.s2)|root.sg.d5.s2               |4                   |
+总数目：2
+}
+Elapsed Time: 0.0.12
+
+-- [1]42:select * from root.sg.d5
+STRICT{
+Time(TIMESTAMP)      |root.sg.d5.s1(INT64)      |root.sg.d5.s2(FLOAT)      |
+-------------------------------------------------------------------------
+4                    |1                         |12.1                      |
+-------------------------------------------------------------------------
+5                    |1                         |10.1                      |
+-------------------------------------------------------------------------
+6                    |1                         |0.0                       |
+-------------------------------------------------------------------------
+7                    |1                         |1.0                       |
+总数目：4
+}
+Elapsed Time: 0.0.4
+
+-- [1]45:select s1,s2,s3 into root.sg.d6(s1,s2,s3) from root.sg.d1 where time > 1 and time < 15 slimit 3
+STRICT{
+SQLSTATE : 701: select into: slimit clauses are not supported.
+}
+
+-- [1]49:select s1,s2 into root.sg.d7(s1) from root.sg.d1 limit 10 offset 2 slimit 2 soffset 1
+STRICT{
+SQLSTATE : 701: select into: slimit clauses are not supported.
+}

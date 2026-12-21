@@ -1,0 +1,42 @@
+// 树模型SELECT INTO 查询写回：目标序列 TTL 生效与取消校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建存储组和时间序列
+CREATE DATABASE root.sg_ttl;
+create timeseries root.sg_ttl.dev.status with datatype=double,encoding=PLAIN ;
+
+-- 2. 插入数据
+insert into root.sg_ttl.dev(time,status) values(now(),2.3);
+
+-- 3. 查询写回
+select status into root.::(s1) from root.sg_ttl.dev;
+select count(*) from root.sg_ttl.dev;
+
+-- 4. 创建TTL
+set ttl to root.sg_ttl 5000;
+flush;
+
+-- 5. 验证TTL
+select count(*) from root.sg_ttl.dev;
+sleep 6000;
+select count(*) from root.sg_ttl.dev;
+
+-- 6. 查看TTL
+SHOW TTL ON root.sg_ttl;
+show all ttl;
+
+-- 7. 取消TTL
+unset ttl to root.sg_ttl;
+insert into root.sg_ttl.dev(time,status,s1) values(1000,2.3,7.5);
+flush;
+sleep 6000;
+select count(*) from root.sg_ttl.dev;
+
+-- 8. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

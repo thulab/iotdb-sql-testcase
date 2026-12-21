@@ -1,0 +1,65 @@
+
+-- [1]10:CREATE DATABASE root.sg
+STRICT{
+PASS
+}
+
+-- [1]10:create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]11:create timeseries root.sg.d1.p1 with datatype=BOOLEAN,encoding=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]14:insert into root.sg.d1(time,s1) values(1,2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.64
+
+-- [1]17:select s1 into root.sg.d1(p1) from root.sg.d1
+STRICT{
+SQLSTATE : 507: Error occurred while inserting tablets in SELECT INTO: Fail to insert measurements [p1] caused by [data type of root.sg.d1.p1 is not consistent, registered type BOOLEAN, inserting type FLOAT, timestamp 1, value 2.0]
+}
+
+-- [1]26:CREATE DATABASE root.sg
+STRICT{
+PASS
+}
+
+-- [1]26:create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]27:create timeseries root.sg.d1.t1 with datatype=FLOAT,encoding=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]30:insert into root.sg.d1(time,s1) values(1,2)
+STRICT{
+0
+}
+Elapsed Time: 0.0.64
+
+-- [1]33:select s1 into root.sg.d1(t1) from root.sg.d1
+STRICT{
+SourceColumn(TEXT)      |TargetTimeseries(TEXT)      |Written(INT64)      |
+------------------------------------------------------------------------
+root.sg.d1.s1           |root.sg.d1.t1               |1                   |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]36:select s1, t1 from root.sg.d1
+STRICT{
+Time(TIMESTAMP)      |root.sg.d1.s1(FLOAT)      |root.sg.d1.t1(FLOAT)      |
+-------------------------------------------------------------------------
+1                    |2.0                       |2.0                       |
+总数目：1
+}
+Elapsed Time: 0.0.3

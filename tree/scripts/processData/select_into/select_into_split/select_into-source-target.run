@@ -1,0 +1,90 @@
+// 树模型SELECT INTO 查询写回：源序列与目标序列的存在性、数据类型及对齐属性校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建时间序列
+CREATE TIMESERIES root.sg.d1.s1 WITH DATATYPE=INT32, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s2 WITH DATATYPE=FLOAT, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s3 WITH DATATYPE=INT64, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s4 WITH DATATYPE=DOUBLE, ENCODING=RLE;
+CREATE TIMESERIES root.sg.d1.s5 WITH DATATYPE=TEXT, ENCODING=PLAIN;
+CREATE TIMESERIES root.sg.d1.s6 WITH DATATYPE=BOOLEAN, ENCODING=RLE;
+create aligned timeseries root.sg.d2(s1 FLOAT encoding=RLE, s2 INT32 encoding=RLE);
+CREATE TIMESERIES root.db.d1.s1 WITH DATATYPE=FLOAT, ENCODING=RLE;
+
+-- 2. 查询设备和时间序列
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 3. 插入数据
+INSERT INTO root.sg.d1(time, s1) VALUES (1, 1);
+INSERT INTO root.sg.d1(time, s1) VALUES (2, 2);
+INSERT INTO root.sg.d1(time, s1) VALUES (3, 3);
+INSERT INTO root.sg.d1(time, s1) VALUES (4, 4);
+INSERT INTO root.sg.d1(time, s1) VALUES (5, 5);
+INSERT INTO root.sg.d2(time, s1, s2) aligned VALUES (1, 1.0, 1);
+INSERT INTO root.sg.d2(time, s1, s2) aligned VALUES (2, NaN, 2);
+INSERT INTO root.sg.d2(time, s1, s2) aligned VALUES (3, null, 3),(4, 4.0, 4),(5, -1.0, 5);
+
+-- 4. 目标序列已存在且类型不一致：s1 依次写回 FLOAT、INT64、DOUBLE、TEXT 目标序列并查询；写回 BOOLEAN 目标序列 s6 预期返回 SQLSTATE
+select s1 into root.sg.d1(s2) from root.sg.d1;
+select s2 from root.sg.d1;
+select s1 into root.sg.d1(s3) from root.sg.d1;
+select s3 from root.sg.d1;
+select s1 into root.sg.d1(s4) from root.sg.d1;
+select s4 from root.sg.d1;
+select s1 into root.sg.d1(s5) from root.sg.d1;
+select s5 from root.sg.d1;
+select s1 into root.sg.d1(s6) from root.sg.d1;
+<<SQLSTATE;
+
+-- 5. 目标序列不存在，执行查询写回时自动创建元数据，然后进行数据查询
+select s1 into root.test.d1(t1) from root.sg.d1;
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+select * from root.test.d1;
+
+-- 6. 源序列不存在时，源序列不会自动创建元数据,展示为空列表
+select s1 into root.test.d1(t2) from root.sg1.d1;
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 7. 源序列不存在数据时，目标序列不会自动创建元数据，且查询写入为空
+select s1 into root.am.d1(t1) from root.db.d1;
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 8. 源序列为对齐序列，目标序列为非对齐序列，查询写回并数据查询
+select s1,s2 into root.sg.d3(t1,t2) from root.sg.d2;
+show devices root.sg.d3;
+show timeseries root.sg.d3.*;
+select * from root.sg.d3;
+
+-- 9. 源序列为对齐序列，目标序列为对齐序列
+select s1,s2 into aligned root.sg.d4(t1,t2) from root.sg.d2;
+show devices root.sg.d4;
+show timeseries root.sg.d4.*;
+select * from root.sg.d4;
+
+-- 10. 源序列为非对齐序列，目标序列为对齐序列
+select s1 into aligned root.sg.d5(t1) from root.sg.d1;
+show devices root.sg.d5;
+show timeseries root.sg.d5.*;
+select * from root.sg.d5;
+
+-- 11. 源序列为非对齐序列，目标序列为非对齐序列
+select s1 into root.sg.d6(t1) from root.sg.d1;
+show devices root.sg.d6;
+show timeseries root.sg.d6.*;
+select * from root.sg.d6;
+
+-- 12. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;

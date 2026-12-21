@@ -1,0 +1,38 @@
+// 树模型SELECT INTO 查询写回：SELECT 子句带 * 的源列数校验
+
+-- 0. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+
+-- 1. 创建存储组和时间序列
+CREATE DATABASE root.sg;
+create timeseries root.sg.d1.s1 with datatype=FLOAT,encoding=PLAIN;
+create timeseries root.sg.d1.s2 with datatype=FLOAT,encoding=PLAIN;
+
+-- 2. 查询存储组，设备和时间序列
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 3. 插入数据
+insert into root.sg.d1(time,s1,s2) values(1,2,3);
+
+-- 4. 带“*”查询：目标序列个数与源序列个数不一致，预期返回 SQLSTATE
+select * into root.::(p1,p2,p3)from root.sg.d1;
+<<SQLSTATE;
+select s1, * into root.::(w1,w2) from root.sg.d1;
+<<SQLSTATE;
+
+-- 5. 带“*”查询：目标序列个数与源序列个数一致
+select * into root.::(t1,t2)from root.sg.d1;
+select * from root.sg.d1;
+
+-- 6. 带“*”查询：不带*查询，可查询写回成功
+select s1, s2 into root.::(m1,m2) from root.sg.d1;
+select s1,s2,m1,m2 from root.sg.d1;
+
+-- 7. 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
