@@ -1,0 +1,471 @@
+
+-- [1]32:create aligned timeseries root.sg.d1(s1 float encoding=rle, s2 int64 encoding=rle)
+STRICT{
+PASS
+}
+
+-- [1]35:create timeseries root.sg.d2.s1 with datatype=float,encoding=rle
+STRICT{
+PASS
+}
+
+-- [1]36:create timeseries root.sg.d2.s2 with datatype=int64,encoding=rle
+STRICT{
+PASS
+}
+
+-- [1]39:create device template t1 aligned (temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN)
+STRICT{
+PASS
+}
+
+-- [1]40:show device templates
+STRICT{
+TemplateName(TEXT)      |
+------------------------
+t1                      |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]41:show nodes in device template t1
+STRICT{
+ChildNodes(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |
+-------------------------------------------------------------------------------------
+temperature           |FLOAT               |GORILLA             |LZ4                    |
+-------------------------------------------------------------------------------------
+status                |BOOLEAN             |PLAIN               |LZ4                    |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]42:set device template t1 to root.sg.aligned_template
+STRICT{
+PASS
+}
+
+-- [1]43:show paths set device template t1
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.sg.aligned_t|
+emplate          |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]44:create timeseries using device template on root.sg.aligned_template
+STRICT{
+PASS
+}
+
+-- [1]45:show paths using device template t1
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.sg.aligned_t|
+emplate          |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]48:create device template t2(temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN)
+STRICT{
+PASS
+}
+
+-- [1]49:show device templates
+STRICT{
+TemplateName(TEXT)      |
+------------------------
+t1                      |
+------------------------
+t2                      |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]50:show nodes in device template t2
+STRICT{
+ChildNodes(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |
+-------------------------------------------------------------------------------------
+temperature           |FLOAT               |GORILLA             |LZ4                    |
+-------------------------------------------------------------------------------------
+status                |BOOLEAN             |PLAIN               |LZ4                    |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]51:set device template t2 to root.sg.nonaligned_template
+STRICT{
+PASS
+}
+
+-- [1]52:show paths set device template t2
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.sg.nonaligne|
+d_template       |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]53:create timeseries using device template on root.sg.nonaligned_template
+STRICT{
+PASS
+}
+
+-- [1]54:show paths using device template t2
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.sg.nonaligne|
+d_template       |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]55:set device template t2 to root.sg.d_template
+STRICT{
+PASS
+}
+
+-- [1]56:create timeseries using device template on root.sg.d_template
+STRICT{
+PASS
+}
+
+-- [1]59:create view root.sg.view_d1.calculation as select (s1+s2)/2 from root.sg.d1
+STRICT{
+PASS
+}
+
+-- [1]60:create view root.sg.view_d2.calculation as select sin(s1*s2) from root.sg.d2
+STRICT{
+PASS
+}
+
+-- [1]63:show databases
+STRICT{
+Database(TEXT)      |SchemaReplicationFactor(INT32)      |DataReplicationFactor(INT32)      |TimePartitionOrigin(INT64)      |TimePartitionInterval(INT64)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.__audit        |1                                   |1                                 |0                               |604800000                         |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg             |1                                   |1                                 |0                               |604800000                         |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]64:show devices root.sg.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.aligned_te|true                 |t1                  |INF                |
+mplate            |                     |                    |                   |
+------------------------------------------------------------------------------
+root.sg.d_template|false                |t2                  |INF                |
+------------------------------------------------------------------------------
+root.sg.view_d1   |null                 |null                |INF                |
+------------------------------------------------------------------------------
+root.sg.view_d2   |null                 |null                |INF                |
+------------------------------------------------------------------------------
+root.sg.nonaligned|false                |t2                  |INF                |
+_template         |                     |                    |                   |
+------------------------------------------------------------------------------
+root.sg.d1        |true                 |null                |INF                |
+------------------------------------------------------------------------------
+root.sg.d2        |false                |null                |INF                |
+总数目：7
+}
+Elapsed Time: 0.0.1
+
+-- [1]65:show timeseries root.sg.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.aligned_templa|null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+te.temperature        |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.aligned_templa|null             |root.sg             |BOOLEAN             |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+te.status             |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d_template.tem|null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+perature              |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d_template.sta|null             |root.sg             |BOOLEAN             |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+tus                   |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.nonaligned_tem|null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+plate.temperature     |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.nonaligned_tem|null             |root.sg             |BOOLEAN             |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+plate.status          |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s1         |null             |root.sg             |FLOAT               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s2         |null             |root.sg             |INT64               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d2.s1         |null             |root.sg             |FLOAT               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d2.s2         |null             |root.sg             |INT64               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.view_d1.calcul|null             |root.sg             |DOUBLE              |null                |null                   |null            |null                  |null                |null                          |VIEW                |
+ation                 |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.view_d2.calcul|null             |root.sg             |DOUBLE              |null                |null                   |null            |null                  |null                |null                          |VIEW                |
+ation                 |                 |                    |                    |                    |                       |                |                      |                    |                              |                    |
+总数目：12
+}
+Elapsed Time: 0.0.2
+
+-- [1]68:insert into root.sg.d1(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3)
+STRICT{
+0
+}
+Elapsed Time: 0.0.93
+
+-- [1]69:insert into root.sg.d2(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3)
+STRICT{
+0
+}
+Elapsed Time: 0.0.9
+
+-- [1]70:insert into root.sg.aligned_template(time,temperature,status) values(1,20,false),(2,22.1,true),(3,18,false)
+STRICT{
+0
+}
+Elapsed Time: 0.0.4
+
+-- [1]71:insert into root.sg.nonaligned_template(time,temperature,status) values(1,10.5,false),(2,0.1,true),(3,22.2,false)
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]75:CREATE USER user01 '@Pass123456789'
+STRICT{
+PASS
+}
+
+-- [1]76:CREATE USER user02 '@Pass123456789'
+STRICT{
+PASS
+}
+
+-- [1]77:CREATE USER user03 '@Pass123456789'
+STRICT{
+PASS
+}
+
+-- [1]80:LIST PRIVILEGES OF USER `user01`
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]81:LIST PRIVILEGES OF USER `user02`
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]82:LIST PRIVILEGES OF USER `user03`
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]85:GRANT READ_SCHEMA ON root.** TO USER user01
+STRICT{
+PASS
+}
+
+-- [1]86:GRANT READ_SCHEMA ON root.sg.d1.** TO USER user02 with grant option
+STRICT{
+PASS
+}
+
+-- [1]87:GRANT READ_SCHEMA ON root.sg.aligned_template.temperature TO USER user03
+STRICT{
+PASS
+}
+
+-- [1]88:GRANT READ_SCHEMA ON root.**.status TO USER user03
+STRICT{
+SQLSTATE : 303: Illegal pattern path: root.**.status, only pattern path that end with ** are supported.
+}
+
+-- [1]90:GRANT READ_SCHEMA ON root.sg.* TO USER user03
+STRICT{
+SQLSTATE : 303: Illegal pattern path: root.sg.*, only pattern path that end with ** are supported.
+}
+
+-- [1]94:show version
+STRICT{
+Version(TEXT)      |BuildInfo(TEXT)      |
+----------------------------------------
+2.0.13.1           |ac7f95e              |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]96:GRANT READ_SCHEMA ON root.sg.d1.** TO USER user03
+STRICT{
+PASS
+}
+
+-- [1]97:GRANT READ_SCHEMA ON root.sg.d2.** TO USER user03
+STRICT{
+SQLSTATE : 803: Has no permission to execute GRANT_USER, please ensure you have these privileges and the grant option is TRUE when granted
+}
+
+-- [1]100:show databases
+STRICT{
+Database(TEXT)      |SchemaReplicationFactor(INT32)      |DataReplicationFactor(INT32)      |TimePartitionOrigin(INT64)      |TimePartitionInterval(INT64)      |
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg             |1                                   |1                                 |0                               |604800000                         |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]101:count databases
+STRICT{
+count(INT32)      |
+------------------
+1                 |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]102:show child paths root.sg
+STRICT{
+ChildPaths(TEXT)      |NodeTypes(TEXT)      |
+-------------------------------------------
+root.sg.d1            |DEVICE               |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]103:show child paths root.sg.**
+STRICT{
+ChildPaths(TEXT)      |NodeTypes(TEXT)      |
+-------------------------------------------
+root.sg.d1.s1         |TIMESERIES           |
+-------------------------------------------
+root.sg.d1.s2         |TIMESERIES           |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]104:show child nodes root.sg
+STRICT{
+ChildNodes(TEXT)      |
+----------------------
+d1                    |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]105:show child nodes root.sg.*
+STRICT{
+ChildNodes(TEXT)      |
+----------------------
+s1                    |
+----------------------
+s2                    |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]106:count nodes root.sg.** level=2
+STRICT{
+count(nodes)(INT64)      |
+-------------------------
+1                        |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]107:show devices root.sg.**
+STRICT{
+Device(TEXT)      |IsAligned(TEXT)      |Template(TEXT)      |TTL(ms)(TEXT)      |
+------------------------------------------------------------------------------
+root.sg.d1        |true                 |null                |INF                |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]108:count devices root.sg.**
+STRICT{
+count(devices)(INT64)      |
+---------------------------
+1                          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]109:show timeseries root.sg.d1.**
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s1         |null             |root.sg             |FLOAT               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s2         |null             |root.sg             |INT64               |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]110:count timeseries root.sg.**
+STRICT{
+count(timeseries)(INT64)      |
+------------------------------
+2                             |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]111:show view
+STRICT{
+Timeseries(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |ViewType(TEXT)      |Source(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]112:show all ttl
+STRICT{
+Device(TEXT)      |TTL(ms)(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]113:show device templates
+STRICT{
+TemplateName(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]114:show nodes in device template t1
+STRICT{
+ChildNodes(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]115:show paths set device template t2
+STRICT{
+Paths(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]116:show paths using device template t2
+STRICT{
+Paths(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1

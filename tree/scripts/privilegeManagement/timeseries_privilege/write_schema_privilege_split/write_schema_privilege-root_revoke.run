@@ -1,0 +1,149 @@
+// 树模型时间序列操作权限：超级管理员撤销用户 WRITE_SCHEMA 权限
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试用户、设备模板、时间序列与数据库
+delete timeseries of device template t1 from root.sg.aligned_template;
+<<NULL;
+unset device template t1 from root.sg.aligned_template;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg.nonaligned_template;
+<<NULL;
+unset device template t2 from root.sg.nonaligned_template;
+<<NULL;
+drop device template t2;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
+drop device template t3;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP USER user04;
+<<NULL;
+
+-- 1. 创建数据库 root.sg 与 root.data
+create database root.sg;
+create database root.data;
+
+-- 2. 创建对齐时间序列 root.sg.d1
+create aligned timeseries root.sg.d1(s1 float encoding=rle, s2 int64 encoding=rle);
+
+-- 3. 创建非对齐时间序列 root.sg.d2
+create timeseries root.sg.d2.s1 with datatype=float,encoding=rle;
+create timeseries root.sg.d2.s2 with datatype=int64,encoding=rle;
+
+-- 4. 创建、挂载并激活对齐序列的设备模板 t1
+create device template t1 aligned (temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+show device templates;
+show nodes in device template t1;
+set device template t1 to root.sg.aligned_template;
+show paths set device template t1;
+create timeseries using device template on root.sg.aligned_template;
+show paths using device template t1;
+
+-- 5. 创建、挂载并激活非对齐序列的设备模板 t2
+create device template t2(temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+show device templates;
+show nodes in device template t2;
+set device template t2 to root.sg.nonaligned_template;
+show paths set device template t2;
+create timeseries using device template on root.sg.nonaligned_template;
+show paths using device template t2;
+
+-- 6. 创建、挂载并激活设备模板 t3
+create device template t3(temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+show device templates;
+show nodes in device template t3;
+set device template t3 to root.sg.common_template;
+show paths set device template t3;
+create timeseries using device template on root.sg.common_template;
+show paths using device template t3;
+
+-- 7. 创建视图序列 root.sg.view_d1.calculation 与 root.sg.view_d2.calculation
+create view root.sg.view_d1.calculation as select (s1+s2)/2 from root.sg.d1;
+create view root.sg.view_d2.calculation as select sin(s1*s2) from root.sg.d2;
+
+-- 8. 查看数据库、设备、时间序列与视图列表
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+show view;
+
+-- 9. 插入测试数据
+insert into root.sg.d1(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3);
+insert into root.sg.d2(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3);
+insert into root.sg.aligned_template(time,temperature,status) values(1,20,false),(2,22.1,true),(3,18,false);
+insert into root.sg.nonaligned_template(time,temperature,status) values(1,10.5,false),(2,0.1,true),(3,22.2,false);
+
+-- 10. 创建测试用户 user01、user02、user03、user04
+CREATE USER user01 '@Pass123456789';
+CREATE USER user02 '@Pass123456789';
+CREATE USER user03 '@Pass123456789';
+CREATE USER user04 '@Pass123456789';
+
+-- 11. 列出用户列表
+list user;
+
+-- 12. 查看用户初始权限
+LIST PRIVILEGES OF USER `user01`;
+LIST PRIVILEGES OF USER `user02`;
+LIST PRIVILEGES OF USER `user03`;
+LIST PRIVILEGES OF USER `user04`;
+
+-- 13. 为测试用户授予 WRITE_SCHEMA 权限并校验非法授权语句
+GRANT WRITE_SCHEMA ON root.** TO USER user01;
+GRANT WRITE_SCHEMA ON root.sg.d1.** TO USER user02 with grant option;
+GRANT WRITE_SCHEMA ON root.sg.nonaligned_template.** TO USER user03;
+GRANT WRITE_SCHEMA ON root.sg.aligned_template.temperature TO USER user03;
+GRANT WRITE_SCHEMA ON root.**.status TO USER user03;
+<<SQLSTATE;
+GRANT WRITE_SCHEMA ON root.*.*.* TO USER user04;
+<<SQLSTATE;
+GRANT WRITE_SCHEMA ON root.data TO USER user04;
+
+-- 14. 超级管理员撤销 user01、user03、user02 的 WRITE_SCHEMA 权限并查看权限变化
+connect root/TimechoDB@2021;
+LIST PRIVILEGES OF USER `user01`;
+revoke write_schema on root.** from user user01;
+LIST PRIVILEGES OF USER `user01`;
+LIST PRIVILEGES OF USER `user03`;
+revoke write_schema on root.sg.nonaligned_template.** from user user03;
+LIST PRIVILEGES OF USER `user03`;
+revoke read_schema on root.sg.d1.** from user user02;
+LIST PRIVILEGES OF USER `user02`;
+revoke write_schema on root.sg.d1 from user user02;
+LIST PRIVILEGES OF USER `user02`;
+
+-- 15. 清理环境：删除测试用户、设备模板、时间序列与数据库
+connect root/TimechoDB@2021;
+delete timeseries of device template t1 from root.sg.aligned_template;
+<<NULL;
+unset device template t1 from root.sg.aligned_template;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg.nonaligned_template;
+<<NULL;
+unset device template t2 from root.sg.nonaligned_template;
+<<NULL;
+drop device template t2;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
+drop device template t3;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP USER user04;
+<<NULL;
