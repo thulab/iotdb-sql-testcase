@@ -1,0 +1,48 @@
+// 树模型权限检查：SECURITY 转授权限用户操作超级管理员
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+drop user user1;
+<<NULL;
+drop database root.**;
+<<NULL;
+
+-- 1. 超级管理员创建普通用户 user1
+create user user1 'Pass@12345678';
+
+-- 2. root 查看用户列表
+list user;
+
+-- 3. root 为用户 user1 授予带转授权的 SECURITY 权限，并查看授权结果
+list privileges of user root;
+list privileges of user user1;
+grant security on root.** to user user1 with grant option;
+list privileges of user user1;
+
+-- 4. 拥有 WITH GRANT OPTION 的 user1 登录，尝试修改超级管理员 root 密码，预期失败
+connect user1/Pass@12345678;
+list privileges of user user1;
+alter user root set password 'Pass@12345678';
+<<SQLSTATE;
+
+-- 5. user1 尝试对超级管理员 root 进行赋权操作，预期失败
+grant write, read on root.** to user root;
+<<SQLSTATE;
+
+-- 6. user1 尝试撤销超级管理员 root 的权限和转授权，预期失败
+revoke grant option for all from user root;
+<<SQLSTATE;
+revoke write_data on root.** from user root;
+<<SQLSTATE;
+
+-- 7. user1 尝试删除超级管理员 root，预期失败
+drop user root;
+<<SQLSTATE;
+
+-- 8. 清理环境
+connect root/TimechoDB@2021;
+drop user user1;
+<<NULL;
+drop database root.**;
+<<NULL;

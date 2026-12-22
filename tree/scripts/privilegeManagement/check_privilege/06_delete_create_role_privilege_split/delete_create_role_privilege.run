@@ -1,0 +1,36 @@
+// 树模型权限检查：删除重建角色权限不保留
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+DROP ROLE manager;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
+
+-- 1. 创建角色 manager
+CREATE ROLE manager;
+
+-- 2. 查看角色 manager 当前权限，预期为空
+LIST PRIVILEGES OF ROLE manager;
+
+-- 3. 为角色 manager 授予全局 SECURITY 权限
+GRANT SECURITY on root.** TO ROLE manager;
+
+-- 4. 查看角色 manager 拥有的权限
+LIST PRIVILEGES OF ROLE manager;
+
+-- 5. 删除角色 manager 后使用相同角色名重新创建
+DROP ROLE manager;
+list role;
+CREATE ROLE manager;
+
+-- 6. 查看重建后角色 manager 的权限，预期不保留之前的权限
+LIST PRIVILEGES OF ROLE manager;
+
+-- 7. 清理环境
+connect root/TimechoDB@2021;
+DROP ROLE manager;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;

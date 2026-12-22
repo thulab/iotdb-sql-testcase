@@ -1,0 +1,70 @@
+// 树模型权限检查：用户与角色同时授权
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+DROP USER user01;
+<<NULL;
+DROP ROLE manager;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
+
+-- 1. 创建普通用户 user01 和角色 manager
+CREATE USER user01 'Pass@123456789';
+CREATE ROLE manager;
+
+-- 2. 查看用户 user01 和角色 manager 当前权限，预期均为空
+LIST PRIVILEGES OF USER user01;
+LIST PRIVILEGES OF ROLE manager;
+
+-- 3. 分别给用户 user01 和角色 manager 授予 SYSTEM 权限，并将角色授予用户
+GRANT SYSTEM on root.** to USER user01;
+GRANT SYSTEM on root.** to ROLE manager;
+GRANT role manager TO user01;
+
+-- 4. 查看角色 manager 拥有的权限
+LIST PRIVILEGES OF ROLE manager;
+
+-- 5. 查看用户 user01 拥有的权限
+LIST PRIVILEGES OF USER user01;
+
+-- 6. 列出角色 manager 下的所有用户
+LIST USER OF ROLE manager;
+
+-- 7. 列出用户 user01 下的所有角色
+LIST ROLE OF USER user01;
+
+-- 8. user01 登录并创建数据库 root.ln，验证授权生效
+connect user01/Pass@123456789;
+CREATE DATABASE root.ln;
+
+-- 9. root 登录并确认数据库 root.ln 已创建
+connect root/TimechoDB@2021;
+SHOW DATABASES root.ln;
+
+-- 10. root 撤销角色 manager 的 SYSTEM 权限
+REVOKE SYSTEM on root.** from role manager;
+
+-- 11. 查看撤销后角色 manager 拥有的权限，预期为空
+LIST PRIVILEGES OF ROLE manager;
+
+-- 12. 查看撤销后用户 user01 拥有的权限，预期仍保留直接授予的 SYSTEM
+LIST PRIVILEGES OF USER user01;
+
+-- 13. user01 登录并创建数据库 root.sg，验证其直接授权仍然有效
+connect user01/Pass@123456789;
+CREATE DATABASE root.sg;
+
+-- 14. root 登录并确认数据库 root.sg 已创建
+connect root/TimechoDB@2021;
+SHOW DATABASES root.sg;
+
+-- 15. 清理环境
+connect root/TimechoDB@2021;
+DROP USER user01;
+<<NULL;
+DROP ROLE manager;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;

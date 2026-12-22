@@ -1,0 +1,44 @@
+// 树模型权限检查：删除重建用户权限不保留
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+DROP USER user01;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
+
+-- 1. 创建普通用户 user01
+CREATE USER user01 'Pass@123456789';
+
+-- 2. 查看用户 user01 当前权限，预期为空
+LIST PRIVILEGES OF USER user01;
+
+-- 3. 为用户 user01 授予全局 SYSTEM 权限
+GRANT SYSTEM on root.** to USER user01;
+
+-- 4. 查看用户 user01 拥有的权限
+LIST PRIVILEGES OF USER user01;
+
+-- 5. user01 登录并创建数据库 root.ln，验证授权生效
+connect user01/Pass@123456789;
+CREATE DATABASE root.ln;
+
+-- 6. root 登录并确认数据库 root.ln 已创建
+connect root/TimechoDB@2021;
+SHOW DATABASES root.ln;
+
+-- 7. 删除用户 user01 后使用相同用户名重新创建
+DROP USER user01;
+LIST user;
+CREATE USER user01 'Pass@123456789';
+
+-- 8. 查看重建后用户 user01 的权限，预期不保留之前的权限
+LIST PRIVILEGES OF USER user01;
+
+-- 9. 清理环境
+connect root/TimechoDB@2021;
+DROP USER user01;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;

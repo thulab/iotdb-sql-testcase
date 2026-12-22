@@ -1,0 +1,129 @@
+
+-- [1]15:CREATE USER user01 'Pass@123456789'
+STRICT{
+PASS
+}
+
+-- [1]16:CREATE ROLE manager
+STRICT{
+PASS
+}
+
+-- [1]18:list user
+STRICT{
+UserId(INT64)      |User(TEXT)      |MaxSessionPerUser(INT32)      |MinSessionPerUser(INT32)      |MfaType(TEXT)      |MfaLastUpdateTime(TIMESTAMP)      |
+----------------------------------------------------------------------------------------------------------------------------------------------------
+0                  |root            |-1                            |1                             |null               |null                              |
+----------------------------------------------------------------------------------------------------------------------------------------------------
+10131              |user_new        |-1                            |-1                            |null               |null                              |
+----------------------------------------------------------------------------------------------------------------------------------------------------
+10151              |user_all_minus  |-1                            |-1                            |null               |null                              |
+----------------------------------------------------------------------------------------------------------------------------------------------------
+10157              |user_all        |-1                            |-1                            |null               |null                              |
+----------------------------------------------------------------------------------------------------------------------------------------------------
+10378              |user01          |-1                            |-1                            |null               |null                              |
+总数目：5
+}
+Elapsed Time: 0.0.1
+
+-- [1]20:list role
+STRICT{
+Role(TEXT)      |
+----------------
+manager         |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]24:LIST PRIVILEGES OF ROLE manager
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.2
+
+-- [1]25:LIST PRIVILEGES OF USER user01
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]28:GRANT WRITE_DATA ON root.** TO USER user01
+STRICT{
+PASS
+}
+
+-- [1]31:LIST ROLE OF USER user01
+STRICT{
+Role(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]34:GRANT ROLE manager TO user01
+STRICT{
+PASS
+}
+
+-- [1]37:LIST PRIVILEGES OF USER user01
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+---------------------------------------------------------------------------------
+                |root.**          |WRITE_DATA            |false                     |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]40:LIST PRIVILEGES OF ROLE manager
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]42:create timeseries root.sg.d1.s1 with datatype=INT32
+STRICT{
+PASS
+}
+
+-- [1]47:LIST PRIVILEGES OF USER user01
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+---------------------------------------------------------------------------------
+                |root.**          |WRITE_DATA            |false                     |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]47:insert into root.sg.d1(time,s1) values(1,1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.71
+
+-- [1]48:select * from root.sg.d1
+STRICT{
+Time(TIMESTAMP)      |root.sg.d1.s1(INT32)      |
+-----------------------------------------------
+1                    |1                         |
+总数目：1
+}
+Elapsed Time: 0.0.3
+
+-- [1]53:REVOKE WRITE_DATA ON root.** FROM USER user01
+STRICT{
+PASS
+}
+
+-- [1]54:LIST PRIVILEGES OF USER user01
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]57:insert into root.sg.d1(time,s1) values(2,2)
+STRICT{
+SQLSTATE : 803: No permissions for this operation, please add privilege WRITE_DATA on [root.sg.d1.s1]
+}

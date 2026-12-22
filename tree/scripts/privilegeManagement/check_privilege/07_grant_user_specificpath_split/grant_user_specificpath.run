@@ -1,44 +1,43 @@
-//创建普通用户
-//授予普通用户具体路径下权限
-//验证其他路径是否有该权限
+// 树模型权限检查：用户指定路径绑定权限
 
---0. 清理环境
 connect root/TimechoDB@2021;
+
+-- 0. 清理环境
 DROP USER user01;
 <<NULL;
 DELETE DATABASE root.**;
 <<NULL;
 
---1. 分别创建用户和存储组
+-- 1. 创建普通用户 user01 以及数据库 root.ln、root.sg
 CREATE USER user01 'Pass@123456789';
 CREATE DATABASE root.ln;
 CREATE DATABASE root.sg;
 
---2. 检验一下是否PRIVILEGES 已经存在（列出用户权限）
+-- 2. 查看用户 user01 当前权限，预期为空
 LIST PRIVILEGES OF USER user01;
 
---3. 进行赋权
+-- 3. 验证带非法路径 root.ln.*.** 的授权失败，并为 root.ln.** 授予 WRITE_SCHEMA 权限
 GRANT WRITE_SCHEMA on root.ln.*.** TO USER user01;
 <<SQLSTATE;
 GRANT WRITE_SCHEMA on root.ln.** TO USER user01;
 
---4. 查看user01拥有的权限
+-- 4. 查看用户 user01 拥有的权限
 LIST PRIVILEGES OF USER user01;
 
---5. user01登录，执行操作
+-- 5. user01 登录并在授权路径 root.ln 下创建时间序列，验证授权生效
 connect user01/Pass@123456789;
 CREATE TIMESERIES root.ln.wf01.wt01.status WITH DATATYPE=BOOLEAN, ENCODING=PLAIN;
 
---6. root登录，查看时间序列是否已经创建好
+-- 6. root 登录并确认时间序列已创建
 connect root/TimechoDB@2021;
 show timeseries root.ln.wf01.wt01.status;
 
---7. user01登录，在其他路径执行操作权限
+-- 7. user01 登录并在未授权路径 root.sg 下创建时间序列，预期失败
 connect user01/Pass@123456789;
 create timeseries root.sg.d1.s1 with datatype=float,encoding=RLE;
 <<SQLSTATE;
 
---8. 清理环境
+-- 8. 清理环境
 connect root/TimechoDB@2021;
 DROP USER user01;
 <<NULL;
