@@ -1,0 +1,84 @@
+// 树模型用户管理权限：创建用户用户名校验
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的测试用户
+DROP USER use1;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER `qwertyuiop0123456789qwertyuiopAB`;
+<<NULL;
+DROP USER `UserA`;
+<<NULL;
+DROP USER `0001`;
+<<NULL;
+DROP USER `!%$^user&*()_#@+-=!`;
+<<NULL;
+DROP USER `%$^user_&#@-01A`;
+<<NULL;
+
+-- 2. 用户名字符长度校验：少于 4 个字符时创建失败
+CREATE USER use 'Pass@123456789';
+<<SQLSTATE;
+
+-- 3. 用户名字符长度校验：4 个字符边界创建成功
+CREATE USER use1 'Pass@123456789';
+
+-- 4. 用户名字符长度校验：5 个字符创建成功
+CREATE USER user01 'Pass@123456789';
+
+-- 5. 用户名字符长度校验：32 个字符边界创建成功
+CREATE USER `qwertyuiop0123456789qwertyuiopAB` 'Pass@123456789';
+
+-- 6. 用户名字符长度校验：超过 32 个字符时创建失败
+CREATE USER `qwertyuiop0123456789qwertyuiopABC` 'Pass@123456789';
+<<SQLSTATE;
+
+-- 7. 用户名包含中文，预期创建失败
+CREATE USER `普通群众` 'Pass@123456789';
+<<SQLSTATE;
+
+-- 8. 用户名支持包含英文大小写字母，预期创建成功
+CREATE USER `UserA` 'Pass@123456789';
+
+-- 9. 用户名支持包含数字，预期创建成功
+CREATE USER `0001` 'Pass@123456789';
+
+-- 10. 用户名支持包含特殊字符（!@#$%^&*()_+-=），预期创建成功
+CREATE USER `!%$^user&*()_#@+-=!` 'Pass@123456789';
+
+-- 11. 用户名包含特殊字符且未使用引号包裹，预期创建失败
+CREATE USER %$^user_01#@ 'Pass@123456789';
+<<SQLSTATE;
+
+-- 12. 用户名使用单引号包裹，预期创建失败
+CREATE USER '%$^user_02#@' 'Pass@123456789';
+<<SQLSTATE;
+
+-- 13. 用户名使用中文双引号包裹，预期创建失败
+CREATE USER “%$^user_03#@” 'Pass@123456789';
+<<SQLSTATE;
+
+-- 14. 用户名使用反引号包裹，预期创建成功
+CREATE USER `%$^user_&#@-01A` 'Pass@123456789';
+
+-- 15. 查看创建的用户列表
+LIST USER;
+
+-- 16. 清理环境：删除测试创建的用户
+DROP USER use1;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER `qwertyuiop0123456789qwertyuiopAB`;
+<<NULL;
+DROP USER `UserA`;
+<<NULL;
+DROP USER `0001`;
+<<NULL;
+DROP USER `!%$^user&*()_#@+-=!`;
+<<NULL;
+DROP USER `%$^user_&#@-01A`;
+<<NULL;

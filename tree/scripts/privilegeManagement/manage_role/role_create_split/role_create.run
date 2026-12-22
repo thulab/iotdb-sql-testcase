@@ -1,0 +1,75 @@
+// 树模型角色管理权限：角色名创建规则
+
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的测试角色
+DROP ROLE head;
+<<NULL;
+DROP ROLE `ABCDEFGHIJ0123456789qwertyuiopAB`;
+<<NULL;
+DROP ROLE `StaFF`;
+<<NULL;
+DROP ROLE `1111`;
+<<NULL;
+DROP ROLE `!%$^ROLE&*()_#@+-=!`;
+<<NULL;
+DROP ROLE `manager`;
+<<NULL;
+
+-- 2. 角色名字符长度校验：少于 4 个字符时创建失败
+CREATE ROLE HTM;
+<<SQLSTATE;
+
+-- 3. 角色名字符长度校验：4 个字符和 32 个字符边界创建成功，超过 32 个字符创建失败
+CREATE ROLE head;
+CREATE ROLE `ABCDEFGHIJ0123456789qwertyuiopAB`;
+CREATE ROLE `ABCDEFGHIJ0123456789qwertyuiopABC`;
+<<SQLSTATE;
+
+-- 4. 角色名不支持包含中文，预期创建失败
+CREATE ROLE `普通角色`;
+<<SQLSTATE;
+
+-- 5. 角色名支持包含英文大小写字母，预期创建成功
+CREATE ROLE `StaFF`;
+
+-- 6. 角色名支持包含数字，预期创建成功
+CREATE ROLE `1111`;
+
+-- 7. 角色名支持包含特殊字符（!@#$%^&*()_+-=），预期创建成功
+CREATE ROLE `!%$^ROLE&*()_#@+-=!`;
+
+-- 8. 创建与管理员用户同名的 root 角色，预期失败
+CREATE ROLE `root`;
+<<SQLSTATE;
+
+-- 9. 创建重名角色：首次创建成功，重复创建失败
+CREATE ROLE `manager`;
+CREATE ROLE `manager`;
+<<SQLSTATE;
+
+-- 10. 语法校验：缺少 role 关键字时创建失败
+CREATE `D001`;
+<<SQLSTATE;
+
+-- 11. 语法校验：角色名包含特殊字符但未使用反引号包裹时创建失败
+CREATE ROLE %$^ROLE&*;
+<<SQLSTATE;
+
+-- 12. 查看已创建的角色列表
+LIST ROLE;
+
+-- 13. 清理环境：删除测试创建的角色
+DROP ROLE head;
+<<NULL;
+DROP ROLE `ABCDEFGHIJ0123456789qwertyuiopAB`;
+<<NULL;
+DROP ROLE `StaFF`;
+<<NULL;
+DROP ROLE `1111`;
+<<NULL;
+DROP ROLE `!%$^ROLE&*()_#@+-=!`;
+<<NULL;
+DROP ROLE `manager`;
+<<NULL;
