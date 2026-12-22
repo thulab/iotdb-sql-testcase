@@ -1,10 +1,8 @@
-//创建的普通用户，不授予任何权限
-//仅能修改自己登录密码
-//仅能展示自己的用户权限
-//仅能展示自己拥有的角色
+// 树模型组合权限：未授予任何权限的普通用户
 
---0.清理环境
 connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试用户和角色
 DROP USER `new_user`;
 <<NULL;
 DROP ROLE `student`;
@@ -12,50 +10,45 @@ DROP ROLE `student`;
 DROP ROLE `teacher`;
 <<NULL;
 
---1.root用户创建普通用户，并列出用户列表
+-- 1. root 用户创建普通用户 new_user，并查看用户列表
 CREATE USER `new_user` 'Pass@123456789';
 LIST USER;
 
-
---2.列出用户拥有权限
+-- 2. 查看 new_user 当前拥有的权限
 LIST PRIVILEGES OF USER `new_user`;
 
---3.创建角色，并列出角色列表
+-- 3. 创建角色 teacher 和 student，并查看角色列表
 CREATE ROLE `teacher`;
 CREATE ROLE `student`;
 LIST ROLE;
 
---4.授予普通用户角色
+-- 4. 将角色 student 授予普通用户 new_user
 GRANT ROLE `student` TO `new_user`;
 
---5.列出指定用户下所有角色
+-- 5. 查看 new_user 拥有的全部角色
 LIST ROLE OF USER `new_user`;
 
---6. 列出指定角色下所有用户
+-- 6. 分别查看角色 teacher 和 student 下的用户
 LIST USER OF ROLE `teacher`;
-
 LIST USER OF ROLE `student`;
 
-
---7.new_user登录
+-- 7. new_user 登录，验证无权限用户无法查看变量，随后修改自身密码并重新登录
 connect new_user/Pass@123456789;
 show variables;
 <<SQLSTATE;
 show version;
-
 alter user `new_user` SET PASSWORD 'Pass@123456789012';
 connect new_user/Pass@123456789012;
+
+-- 8. new_user 查看自身权限、角色及用户/角色列表
 list privileges of user `new_user`;
 list role of user `new_user`;
 list user;
-
 list role;
 list user of role teacher;
-
 list user of role student;
 
-
---8.清理环境
+-- 9. 清理环境
 connect root/TimechoDB@2021;
 DROP USER `new_user`;
 <<NULL;

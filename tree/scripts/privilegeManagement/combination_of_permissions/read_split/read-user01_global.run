@@ -1,8 +1,8 @@
-//READ:查询元数据和查询数据
-//READ_SCHEMA、READ_DATA
+// 树模型组合权限：全局 READ 权限用户查询元数据与数据
 
---0.清理环境
 connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试用户、设备模板、时间序列、视图与数据库
 delete timeseries of device template t1 from root.sg.aligned_template;
 <<NULL;
 unset device template t1 from root.sg.aligned_template;
@@ -32,14 +32,14 @@ DROP USER `USER`;
 DELETE DATABASE root.**;
 <<NULL;
 
---1.创建对齐时间序列
+-- 1. 创建对齐时间序列 root.sg.d1
 create aligned timeseries root.sg.d1(s1 float encoding=rle, s2 int64 encoding=rle);
 
---2.创建非对齐时间序列
+-- 2. 创建非对齐时间序列 root.sg.d2
 create timeseries root.sg.d2.s1 with datatype=float,encoding=rle;
 create timeseries root.sg.d2.s2 with datatype=int64,encoding=rle;
 
---3.分别创建、挂载、激活对齐序列的元数据模板
+-- 3. 创建、挂载并激活对齐序列的设备模板 t1
 create device template t1 aligned (temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
 show device templates;
 show nodes in device template t1;
@@ -48,7 +48,7 @@ show paths set device template t1;
 create timeseries using device template on root.sg.aligned_template;
 show paths using device template t1;
 
---4.分别创建、挂载、激活非对齐序列的元数据模板
+-- 4. 创建、挂载并激活非对齐序列的设备模板 t2
 create device template t2(temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
 show device templates;
 show nodes in device template t2;
@@ -57,22 +57,22 @@ show paths set device template t2;
 create timeseries using device template on root.sg.nonaligned_template;
 show paths using device template t2;
 
---5.创建视图序列
+-- 5. 创建视图序列
 create view root.sg.view_d1.calculation as select (s1+s2)/2 from root.sg.d1;
 create view root.sg.view_d2.calculation as select sin(s1*s2) from root.sg.d2;
 
---6.分别查看数据库、设备、时间序列列表
+-- 6. 查看数据库、设备和时间序列列表
 show databases;
 show devices root.sg.**;
 show timeseries root.sg.**;
 
---7.插入数据
+-- 7. 插入测试数据
 insert into root.sg.d1(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3);
 insert into root.sg.d2(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3);
 insert into root.sg.aligned_template(time,temperature,status) values(1,20,false),(2,22.1,true),(3,18,false);
 insert into root.sg.nonaligned_template(time,temperature,status) values(1,10.5,false),(2,0.1,true),(3,22.2,false);
 
---8.创建用户
+-- 8. 创建普通用户及特殊用户名用户
 CREATE USER user01 'Pass@123456789';
 CREATE USER user02 'Pass@123456789';
 CREATE USER user03 'Pass@123456789';
@@ -81,7 +81,7 @@ CREATE USER `USER` 'Pass@123456789';
 CREATE USER `null` 'Pass@123456789';
 CREATE USER no_auth 'Pass@123456789';
 
---9.检查用户是否有privilege存在（列出用户所有权限）
+-- 9. 查看各用户初始权限
 LIST PRIVILEGES OF USER `user01`;
 LIST PRIVILEGES OF USER `user02`;
 LIST PRIVILEGES OF USER `user03`;
@@ -89,7 +89,7 @@ LIST PRIVILEGES OF USER `user04`;
 LIST PRIVILEGES OF USER `null`;
 LIST PRIVILEGES OF USER `USER`;
 
---10.进行赋权
+-- 10. 为各用户授予 READ 权限并校验非法授权语句
 GRANT READ ON root.** TO USER user01;
 GRANT READ ON root.sg.d1.** TO USER user02 with grant option;
 GRANT READ ON root.sg.aligned_template.temperature TO USER user03;
@@ -112,20 +112,17 @@ revoke read on root.** from user user1;
 <<SQLSTATE;
 revoke read on root.sg.** from user `null`;
 
---11.列出用户已有的权限
+-- 11. 查看各用户授权后的权限
 LIST USER;
-
 LIST PRIVILEGES OF USER `user01`;
 LIST PRIVILEGES OF USER `user02`;
 LIST PRIVILEGES OF USER `user03`;
 LIST PRIVILEGES OF USER `null`;
 LIST PRIVILEGES OF USER `USER`;
 
---12.user01登录
---12.1 READ（READ_SCHEMA | READ_DATA） 支持的操作
+-- 12. user01 登录并验证全局 READ 权限支持的元数据与数据查询操作
 connect user01/Pass@123456789;
 show version;
-
 show variables;
 <<SQLSTATE;
 show databases;
@@ -161,7 +158,8 @@ select count(*) from root.sg.** group by level=1;
 select last(*) from root.sg.** order by timeseries;
 select sin((s1+s2)/2) from root.sg.**;
 list privileges of user user01;
---12.2 READ（READ_SCHEMA | READ_DATA） 不支持的操作
+
+-- 13. user01 验证全局 READ 权限不支持的创建、写入、授权与系统管理操作
 create timeseries root.sg.d1.s3 with datatype=boolean;
 <<SQLSTATE;
 insert into root.sg.d1(time,s1,s2) values(4,4,4);
@@ -187,7 +185,6 @@ delete timeseries root.sg.d1.s1;
 create user user05 'Pass@12345678';
 <<SQLSTATE;
 list user;
-
 list role;
 list privileges of user user02;
 <<SQLSTATE;
@@ -199,89 +196,7 @@ CREATE CONTINUOUS QUERY cq1 RESAMPLE EVERY 10s BEGIN SELECT max_value(temperatur
 <<SQLSTATE;
 show functions;
 
---13.user02登录
---READ（READ_SCHEMA | READ_DATA）
-connect user02/Pass@123456789;
-show version;
-
-list privileges of user user02;
-GRANT READ ON root.sg.d1.** TO USER user04;
-show databases;
-count databases;
-show child paths root;
-show child nodes root.sg.*;
-count nodes root.sg.** LEVEL=2;
-show devices;
-count devices;
-show timeseries;
-count timeseries;
-show view;
-show all ttl;
-select * from root.sg.**;
-select s1 from root.sg.d1 where time=3;
-select * from root.sg.** where s1=3;
-select count(*) from root.sg.**;
-select count(*) from root.sg.** group by level=1;
-select last(*) from root.sg.**;
-select sin((s1+s2)/2) from root.sg.**;
-
---14.user03登录，执行查询元数据
-connect user03/Pass@123456789;
-show version;
-
-list privileges of user user03;
-show databases;
-count databases;
-show child paths root.sg.*;
-show child paths root.sg.**;
-show child nodes root.sg;
-count nodes root.sg.** level=2;
-show devices root.sg.**;
-count devices;
-show timeseries root.sg.**;
-count timeseries;
-show view;
-show all ttl;
-select * from root.sg.**;
-select last(*) from root.sg.**;
-
---15.user04登录，执行查询元数据
-connect user04/Pass@123456789;
-show version;
-
-list privileges of user user04;
-show databases;
-count databases;
-show child paths root.sg.*;
-show child paths root.sg.**;
-show child nodes root.sg;
-count nodes root.sg.** level=2;
-show devices root.sg.**;
-count devices;
-show timeseries root.sg.**;
-count timeseries;
-show view;
-show all ttl;
-select * from root.sg.**;
-select last(*) from root.sg.**;
-
---16.无READ权限的用户登no_auth录
-connect no_auth/Pass@123456789;
-list privileges of user no_auth;
-show version;
-
-show variables;
-<<SQLSTATE;
-show current_timestamp;
-<<CHECKCODE;
-show devices where time < 10;
-count devices where time = 2;
-show timeseries where time > 1;
-count timeseries where time < 5;
-
-
-
---17.清理环境
+-- 14. 清理环境
 connect root/TimechoDB@2021;
 delete timeseries of device template t1 from root.sg.aligned_template;
 <<NULL;

@@ -1,0 +1,140 @@
+// 树模型组合权限：ALL 权限用户执行运维命令
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试用户、角色、设备模板、时间序列、视图与数据库
+delete timeseries of device t1 from root.sg.aligned_template;
+<<NULL;
+unset device template t1 from root.sg.aligned_template;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg.nonaligned_template;
+<<NULL;
+unset device template t2 from root.sg.nonaligned_template;
+<<NULL;
+drop device template t2;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user01_user;
+<<NULL;
+DROP ROLE teacher;
+<<NULL;
+DROP ROLE student;
+<<NULL;
+
+-- 1. 创建对齐时间序列 root.sg.d1
+create aligned timeseries root.sg.d1(s1 float encoding=rle, s2 int64 encoding=rle);
+
+-- 2. 创建非对齐时间序列 root.sg.d2
+create timeseries root.sg.d2.s1 with datatype=int32,encoding=rle;
+create timeseries root.sg.d2.s2 with datatype=int32,encoding=rle;
+
+-- 3. 创建、挂载并激活对齐序列的设备模板 t1
+create device template t1 aligned (temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+show device templates;
+show nodes in device template t1;
+set device template t1 to root.sg.aligned_template;
+show paths set device template t1;
+create timeseries using device template on root.sg.aligned_template;
+show paths using device template t1;
+
+-- 4. 创建、挂载并激活非对齐序列的设备模板 t2
+create device template t2(temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+show device templates;
+show nodes in device template t2;
+set device template t2 to root.sg.nonaligned_template;
+show paths set device template t2;
+create timeseries using device template on root.sg.nonaligned_template;
+show paths using device template t2;
+
+-- 5. 创建视图序列
+create view root.sg.view_d1.calculation as select (s1+s2)/2 from root.sg.d1;
+create view root.sg.view_d2.calculation as select sin(s1*s2) from root.sg.d2;
+
+-- 6. 查看数据库、设备和时间序列列表
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+
+-- 7. 插入测试数据
+insert into root.sg.d1(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3);
+insert into root.sg.d2(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3);
+insert into root.sg.aligned_template(time,temperature,status) values(1,20,false),(2,22.1,true),(3,18,false);
+insert into root.sg.nonaligned_template(time,temperature,status) values(1,10.5,false),(2,0.1,true),(3,22.2,false);
+
+-- 8. 创建普通用户和角色
+CREATE USER user01 'Pass@123456789';
+CREATE USER user02 'Pass@123456789';
+CREATE USER user03 'Pass@123456789';
+CREATE ROLE teacher;
+
+-- 9. 查看用户列表及用户权限
+LIST USER;
+LIST PRIVILEGES OF USER `user01`;
+LIST PRIVILEGES OF USER `user02`;
+LIST PRIVILEGES OF USER `user03`;
+
+-- 10. 查看角色权限
+LIST PRIVILEGES OF ROLE `teacher`;
+
+-- 11. 进行赋权
+GRANT ALL ON root.** TO USER user01;
+GRANT ALL ON root.sg.d1.** TO USER user02 with grant option;
+<<SQLSTATE;
+GRANT ALL ON root.** TO USER user02 with grant option;
+GRANT ALL ON root.** TO ROLE teacher;
+
+-- 12. 查看赋权后的用户和角色权限
+LIST USER;
+LIST PRIVILEGES OF USER `user01`;
+LIST PRIVILEGES OF USER `user02`;
+LIST PRIVILEGES OF ROLE `teacher`;
+
+-- 13. user01 登录并查看版本
+connect user01/Pass@123456789;
+show version;
+<<CHECKCODE;
+
+-- 14. user01 验证 ALL 权限下的运维命令（show variables）
+show variables;
+
+-- 15. 清理环境
+connect root/TimechoDB@2021;
+delete timeseries of device template t1 from root.sg.aligned_template;
+<<NULL;
+unset device template t1 from root.sg.aligned_template;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg.nonaligned_template;
+<<NULL;
+unset device template t2 from root.sg.nonaligned_template;
+<<NULL;
+drop device template t2;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user01_user;
+<<NULL;
+DROP ROLE teacher;
+<<NULL;
+DROP ROLE student;
+<<NULL;

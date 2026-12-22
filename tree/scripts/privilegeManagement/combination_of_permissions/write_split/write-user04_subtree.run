@@ -1,0 +1,166 @@
+// 树模型组合权限：子树 WRITE 权限用户写入元数据与数据
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试用户、设备模板、时间序列、视图与数据库
+delete timeseries of device template t1 from root.sg.aligned_template;
+<<NULL;
+unset device template t1 from root.sg.aligned_template;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg.nonaligned_template;
+<<NULL;
+unset device template t2 from root.sg.nonaligned_template;
+<<NULL;
+delete timeseries of device template t2 from root.sg.d_template;
+<<NULL;
+drop device template t2;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP USER user04;
+<<NULL;
+DROP USER `null`;
+<<NULL;
+DROP USER `USER`;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
+
+-- 1. 创建测试数据库 root.sg 和 root.data
+create database root.sg;
+create database root.data;
+
+-- 2. 创建对齐时间序列 root.sg.d1
+create aligned timeseries root.sg.d1(s1 float encoding=rle, s2 int64 encoding=rle);
+
+-- 3. 创建非对齐时间序列 root.sg.d2
+create timeseries root.sg.d2.s1 with datatype=float,encoding=rle;
+create timeseries root.sg.d2.s2 with datatype=int64,encoding=rle;
+
+-- 4. 创建、挂载并激活对齐序列的设备模板 t1
+create device template t1 aligned (temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+show device templates;
+show nodes in device template t1;
+set device template t1 to root.sg.aligned_template;
+show paths set device template t1;
+create timeseries using device template on root.sg.aligned_template;
+show paths using device template t1;
+
+-- 5. 创建、挂载并激活非对齐序列的设备模板 t2
+create device template t2(temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+show device templates;
+show nodes in device template t2;
+set device template t2 to root.sg.nonaligned_template;
+show paths set device template t2;
+create timeseries using device template on root.sg.nonaligned_template;
+show paths using device template t2;
+
+-- 6. 创建视图序列
+create view root.sg.view_d1.calculation as select (s1+s2)/2 from root.sg.d1;
+create view root.sg.view_d2.calculation as select sin(s1*s2) from root.sg.d2;
+
+-- 7. 查看数据库、设备、时间序列列表与视图
+show databases;
+show devices root.sg.**;
+show timeseries root.sg.**;
+show view;
+
+-- 8. 插入测试数据
+insert into root.sg.d1(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3);
+insert into root.sg.d2(time,s1,s2) values(1,1,1),(2,2,2),(3,3,3);
+insert into root.sg.aligned_template(time,temperature,status) values(1,20,false),(2,22.1,true),(3,18,false);
+insert into root.sg.nonaligned_template(time,temperature,status) values(1,10.5,false),(2,0.1,true),(3,22.2,false);
+
+-- 9. 创建普通用户及特殊用户名用户
+CREATE USER user01 'Pass@123456789';
+CREATE USER user02 'Pass@123456789';
+CREATE USER user03 'Pass@123456789';
+CREATE USER user04 'Pass@123456789';
+CREATE USER `USER` 'Pass@123456789';
+CREATE USER `null` 'Pass@123456789';
+
+-- 10. 查看各用户初始权限
+LIST USER;
+LIST PRIVILEGES OF USER `user01`;
+LIST PRIVILEGES OF USER `user02`;
+LIST PRIVILEGES OF USER `user03`;
+LIST PRIVILEGES OF USER `user04`;
+LIST PRIVILEGES OF USER `null`;
+LIST PRIVILEGES OF USER `USER`;
+
+-- 11. 为各用户授予 WRITE 权限（包括为 user04 授予 root.sg.d1 子树 WRITE 权限）并校验非法授权语句
+GRANT WRITE ON root.** TO USER user01;
+GRANT WRITE ON root.sg.d1.** TO USER user02 with grant option;
+GRANT WRITE ON root.sg.aligned_template.temperature TO USER user03;
+grant WRITE on root.** to user `null`;
+grant WRITE on root.**  user `USER`;
+<<SQLSTATE;
+grant write to user `USER`;
+<<SQLSTATE;
+grant write on root.** TO `USER`;
+<<SQLSTATE;
+grant ALL on root.** TO user `USER`;
+grant write on root.** TO user `USER`;
+revoke write on root.** from user `USER`;
+grant write on root.** TO user `USER`;
+GRANT WRITE ON root.** TO USER staff;
+<<SQLSTATE;
+GRANT WRITE ON root.** TO USER `root`;
+<<SQLSTATE;
+revoke write on root.** from user user1;
+<<SQLSTATE;
+revoke write on root.sg.** from user `null`;
+GRANT WRITE ON root.sg.d1.** TO USER user04;
+
+-- 12. 查看各用户授权后的权限
+LIST PRIVILEGES OF USER `user01`;
+LIST PRIVILEGES OF USER `user02`;
+LIST PRIVILEGES OF USER `user03`;
+LIST PRIVILEGES OF USER `null`;
+LIST PRIVILEGES OF USER `USER`;
+
+-- 13. user04 登录并验证子树 WRITE 权限的写入与查询
+connect user04/Pass@123456789;
+show version;
+list privileges of user user04;
+show databases;
+show devices;
+show timeseries;
+select * from root.sg.**;
+insert into root.sg.d1(time,s1,s2) aligned values(20,20,20);
+select last(*) from root.sg.d1;
+
+-- 14. 清理环境
+connect root/TimechoDB@2021;
+delete timeseries of device template t1 from root.sg.aligned_template;
+<<NULL;
+unset device template t1 from root.sg.aligned_template;
+<<NULL;
+drop device template t1;
+<<NULL;
+delete timeseries of device template t2 from root.sg.nonaligned_template;
+<<NULL;
+unset device template t2 from root.sg.nonaligned_template;
+<<NULL;
+drop device template t2;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP USER user04;
+<<NULL;
+DROP USER `null`;
+<<NULL;
+DROP USER `USER`;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
