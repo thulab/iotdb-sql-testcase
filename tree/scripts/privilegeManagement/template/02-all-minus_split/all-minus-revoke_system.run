@@ -1,0 +1,94 @@
+// 树模型模板操作权限：撤销 SYSTEM 权限后操作模板
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试数据库 root.sg、root.sg1，模板 t1、t2 与用户 user_all_minus
+drop database root.sg;
+<<NULL;
+drop database root.sg1;
+<<NULL;
+drop schema template t1;
+<<NULL;
+drop schema template t2;
+<<NULL;
+DROP USER user_all_minus;
+<<NULL;
+
+-- 1. 创建用户 user_all_minus 并授予 ALL 与转授权限，查看权限列表
+CREATE USER user_all_minus '@Pass123456789';
+GRANT all ON root.** TO USER user_all_minus WITH GRANT OPTION;
+LIST PRIVILEGES OF USER user_all_minus;
+
+-- 2. 创建测试数据库 root.sg、root.sg1
+create database root.sg;
+create database root.sg1;
+
+-- 3. root 创建模板 t1，挂载到 root.sg 与 root.sg1 并激活 d1
+create schema template t1 aligned (s_name TEXT, s_status BOOLEAN, start_time INT64, s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+set schema template t1 to root.sg;
+set schema template t1 to root.sg1;
+create timeseries of schema template on root.sg.d1;
+show nodes in schema template t1;
+
+-- 4. 前置状态：root 创建并修改模板，激活、写入并解除模板设备，扩展 s_lon2 与 s_lon3 序列
+create schema template t2 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+alter schema template t1 add (s_speed DOUBLE encoding=RLE, FLOAT TEXT encoding=PLAIN compression=SNAPPY);
+insert into root.sg.d1(time, s_name, s_status, start_time, s_lat, s_lon) values (1, 'arrow', true, 1697167800000, 3.5, 435.67);
+create timeseries of schema template on root.sg1.d2;
+create timeseries using schema template on root.sg.d3;
+insert into root.sg1.d2(time, s_name, s_status, start_time, s_lat, s_lon) values (9, 'd2', false, 1697167900000, 31.5, 35.1);
+insert into root.sg.d4(time, s_name, s_status, start_time, s_lat, s_lon) values (11, 'd4', true, 1697167800000, 3.5, 435.67);
+deactivate schema template t1 from root.sg1.d2;
+deactivate schema template t1 from root.sg.d3;
+insert into root.sg.d1(time, s_lon2) values (1, 109.36);
+insert into root.sg.d1(time, s_lon3) values (1, 309.36);
+
+-- 5. user_all_minus 登录并先撤销 WRITE_SCHEMA 权限
+connect user_all_minus/@Pass123456789;
+REVOKE write_schema ON root.** FROM USER user_all_minus;
+
+-- 6. user_all_minus 撤销 SYSTEM 权限并查看权限列表
+REVOKE SYSTEM ON root.** FROM USER user_all_minus;
+LIST PRIVILEGES OF USER user_all_minus;
+
+-- 7. user_all_minus 验证 WRITE_DATA 权限下写入与激活操作
+insert into root.sg.d1(time, s_name, s_status, start_time, s_lat, s_lon) values (11, 'kuber', true, 1697167800000, 23.5, 635.67);
+create timeseries of schema template on root.sg1.d2;
+<<SQLSTATE;
+create timeseries using schema template on root.sg.d3;
+<<SQLSTATE;
+show timeseries root.sg.**;
+insert into root.sg1.d2(time, s_name, s_status, start_time, s_lat, s_lon) values (9, 'd2', false, 1697167900000, 31.5, 35.1);
+<<SQLSTATE;
+insert into root.sg.d4(time, s_name, s_status, start_time, s_lat, s_lon) values (11, 'd4', true, 1697167800000, 3.5, 435.67);
+select start_time,FLOAT,s_lat,s_lon2,s_speed,s_status,s_name,s_lon3,s_lon from root.** align by device;
+
+-- 8. user_all_minus 验证解除模板激活与查看时间序列
+deactivate schema template t1 from root.sg1.d2;
+<<SQLSTATE;
+deactivate schema template t1 from root.sg.d3;
+<<SQLSTATE;
+show timeseries root.sg.**;
+
+-- 9. user_all_minus 验证撤销 SYSTEM 后扩展模板失败
+insert into root.sg.d1(time, s_lon4) values (1, 409.36);
+<<SQLSTATE;
+select start_time,s_lat,s_lon2,s_status,s_name,s_lon3,s_lon from root.** align by device;
+
+-- 10. user_all_minus 验证读取模板元数据与数据
+show paths using schema template t1;
+show child nodes root.sg.d1;
+show child nodes root.sg1.d2;
+select start_time,FLOAT,s_lat,s_lon2,s_speed,s_status,s_name,s_lon3,s_lon from root.** align by device;
+
+-- 11. 清理环境
+drop database root.sg;
+<<NULL;
+drop database root.sg1;
+<<NULL;
+drop schema template t1;
+<<NULL;
+drop schema template t2;
+<<NULL;
+DROP USER user_all_minus;
+<<NULL;

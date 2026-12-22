@@ -1,0 +1,95 @@
+// 树模型模板操作权限：授予 READ_DATA 权限后操作模板
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试数据库 root.sg、root.sg1，模板 t1、t2 与用户 user_extend_base、user_trans
+drop database root.sg;
+<<NULL;
+drop database root.sg1;
+<<NULL;
+drop schema template t1;
+<<NULL;
+drop schema template t2;
+<<NULL;
+DROP USER user_extend_base;
+<<NULL;
+DROP USER user_trans;
+<<NULL;
+
+-- 1. 创建用户 user_extend_base 并授予 SYSTEM、READ、WRITE 转授权限，查看权限列表
+CREATE USER user_extend_base '@Pass123456789';
+GRANT system ON root.** TO USER user_extend_base with grant option;
+GRANT read,write ON root.sg.** TO USER user_extend_base with grant option;
+LIST PRIVILEGES OF USER user_extend_base;
+
+-- 2. 创建用户 user_trans 并查看初始权限
+CREATE USER user_trans '@Pass123456789';
+LIST PRIVILEGES OF USER user_trans;
+
+-- 3. 创建测试数据库 root.sg、root.sg1
+create database root.sg;
+create database root.sg1;
+
+-- 4. root 创建模板 t1，挂载到 root.sg 与 root.sg1 并激活 d1
+create schema template t1 (s_name TEXT, s_status BOOLEAN, start_time INT64, s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+set schema template t1 to root.sg;
+set schema template t1 to root.sg1;
+create timeseries of schema template on root.sg.d1;
+
+-- 5. root 查看模板 t1 定义的序列列表
+show nodes in schema template t1;
+
+-- 6. 前置状态：root 为 d1 写入基础数据与 write_data 序列
+insert into root.sg.d1(time, s_name, s_status, start_time, s_lat, s_lon) values (14, 'arrow', true, 1697167800000, 43.5, 434.44);
+insert into root.sg.d1(time, write_data) values (14, 109.36);
+
+-- 7. user_extend_base 登录并授予 SYSTEM、WRITE_SCHEMA、WRITE_DATA、READ_SCHEMA、READ_DATA 权限
+connect user_extend_base/@Pass123456789;
+grant system on root.** to user user_trans;
+grant write_schema on root.sg.** to user user_trans;
+grant write_data on root.sg.** to user user_trans;
+grant read_schema on root.sg.** to user user_trans;
+grant read_data on root.sg.** to user user_trans;
+
+-- 8. user_trans 登录并查看权限列表
+connect user_trans/@Pass123456789;
+LIST PRIVILEGES OF USER user_trans;
+
+-- 9. user_trans 验证读取模板元数据与数据
+show child nodes root.sg.d1;
+show paths using schema template t1;
+select * from root.sg.** align by device;
+select * from root.sg.**;
+
+-- 10. user_trans 验证仅 root 可执行的模板管理操作
+show schema templates;
+show nodes in schema template t1;
+show paths set schema template t1;
+set schema template t1 to root.sg2;
+<<SQLSTATE;
+unset schema template t1 from root.sg;
+<<SQLSTATE;
+create schema template t2 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla);
+drop schema template t1;
+<<SQLSTATE;
+show timeseries;
+alter schema template t1 add (s_speed DOUBLE encoding=RLE, FLOAT TEXT encoding=PLAIN compression=SNAPPY);
+show timeseries;
+
+-- 11. root 登录并查看模板 t1 定义的序列列表
+connect root/TimechoDB@2021;
+show nodes in schema template t1;
+
+-- 12. 清理环境
+drop database root.sg;
+<<NULL;
+drop database root.sg1;
+<<NULL;
+drop schema template t1;
+<<NULL;
+drop schema template t2;
+<<NULL;
+DROP USER user_extend_base;
+<<NULL;
+DROP USER user_trans;
+<<NULL;

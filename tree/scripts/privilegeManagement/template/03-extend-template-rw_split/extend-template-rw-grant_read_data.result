@@ -1,0 +1,309 @@
+
+-- [1]21:CREATE USER user_extend_base '@Pass123456789'
+STRICT{
+PASS
+}
+
+-- [1]22:GRANT system ON root.** TO USER user_extend_base with grant option
+STRICT{
+PASS
+}
+
+-- [1]23:GRANT read,write ON root.sg.** TO USER user_extend_base with grant option
+STRICT{
+PASS
+}
+
+-- [1]24:LIST PRIVILEGES OF USER user_extend_base
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+---------------------------------------------------------------------------------
+                |                 |SYSTEM                |true                      |
+---------------------------------------------------------------------------------
+                |root.sg.**       |READ_DATA             |true                      |
+---------------------------------------------------------------------------------
+                |root.sg.**       |WRITE_DATA            |true                      |
+---------------------------------------------------------------------------------
+                |root.sg.**       |READ_SCHEMA           |true                      |
+---------------------------------------------------------------------------------
+                |root.sg.**       |WRITE_SCHEMA          |true                      |
+总数目：5
+}
+Elapsed Time: 0.0.1
+
+-- [1]27:CREATE USER user_trans '@Pass123456789'
+STRICT{
+PASS
+}
+
+-- [1]28:LIST PRIVILEGES OF USER user_trans
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]30:create database root.sg
+STRICT{
+PASS
+}
+
+-- [1]31:create database root.sg1
+STRICT{
+PASS
+}
+
+-- [1]34:create schema template t1 (s_name TEXT, s_status BOOLEAN, start_time INT64, s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla)
+STRICT{
+PASS
+}
+
+-- [1]35:set schema template t1 to root.sg
+STRICT{
+PASS
+}
+
+-- [1]36:set schema template t1 to root.sg1
+STRICT{
+PASS
+}
+
+-- [1]37:create timeseries of schema template on root.sg.d1
+STRICT{
+PASS
+}
+
+-- [1]40:show nodes in schema template t1
+STRICT{
+ChildNodes(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |
+-------------------------------------------------------------------------------------
+start_time            |INT64               |TS_2DIFF            |LZ4                    |
+-------------------------------------------------------------------------------------
+s_lat                 |FLOAT               |GORILLA             |LZ4                    |
+-------------------------------------------------------------------------------------
+s_status              |BOOLEAN             |RLE                 |LZ4                    |
+-------------------------------------------------------------------------------------
+s_name                |TEXT                |PLAIN               |LZ4                    |
+-------------------------------------------------------------------------------------
+s_lon                 |FLOAT               |GORILLA             |LZ4                    |
+总数目：5
+}
+Elapsed Time: 0.0.2
+
+-- [1]43:insert into root.sg.d1(time, s_name, s_status, start_time, s_lat, s_lon) values (14, 'arrow', true, 1697167800000, 43.5, 434.44)
+STRICT{
+0
+}
+Elapsed Time: 0.0.107
+
+-- [1]44:insert into root.sg.d1(time, write_data) values (14, 109.36)
+STRICT{
+0
+}
+Elapsed Time: 0.0.3
+
+-- [1]48:grant system on root.** to user user_trans
+STRICT{
+PASS
+}
+
+-- [1]49:grant write_schema on root.sg.** to user user_trans
+STRICT{
+PASS
+}
+
+-- [1]50:grant write_data on root.sg.** to user user_trans
+STRICT{
+PASS
+}
+
+-- [1]51:grant read_schema on root.sg.** to user user_trans
+STRICT{
+PASS
+}
+
+-- [1]52:grant read_data on root.sg.** to user user_trans
+STRICT{
+PASS
+}
+
+-- [1]57:LIST PRIVILEGES OF USER user_trans
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+---------------------------------------------------------------------------------
+                |                 |SYSTEM                |false                     |
+---------------------------------------------------------------------------------
+                |root.sg.**       |READ_DATA             |false                     |
+---------------------------------------------------------------------------------
+                |root.sg.**       |WRITE_DATA            |false                     |
+---------------------------------------------------------------------------------
+                |root.sg.**       |READ_SCHEMA           |false                     |
+---------------------------------------------------------------------------------
+                |root.sg.**       |WRITE_SCHEMA          |false                     |
+总数目：5
+}
+Elapsed Time: 0.0.1
+
+-- [1]59:show child nodes root.sg.d1
+STRICT{
+ChildNodes(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.1
+
+-- [1]60:show paths using schema template t1
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.sg.d1       |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]61:select * from root.sg.** align by device
+STRICT{
+Time(TIMESTAMP)      |Device(TEXT)      |start_time(INT64)      |s_lat(FLOAT)      |write_data(DOUBLE)      |s_status(BOOLEAN)      |s_name(TEXT)      |s_lon(FLOAT)      |
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+14                   |root.sg.d1        |1697167800000          |43.5              |109.36                  |true                   |arrow             |434.44            |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]62:select * from root.sg.**
+STRICT{
+Time(TIMESTAMP)      |root.sg.d1.start_time(INT64)      |root.sg.d1.s_lat(FLOAT)      |root.sg.d1.write_data(DOUBLE)      |root.sg.d1.s_status(BOOLEAN)      |root.sg.d1.s_name(TEXT)      |root.sg.d1.s_lon(FLOAT)      |
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+14                   |1697167800000                     |43.5                         |109.36                             |true                              |arrow                        |434.44                       |
+总数目：1
+}
+Elapsed Time: 0.0.6
+
+-- [1]65:show schema templates
+STRICT{
+TemplateName(TEXT)      |
+------------------------
+t1                      |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]66:show nodes in schema template t1
+STRICT{
+ChildNodes(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |
+-------------------------------------------------------------------------------------
+start_time            |INT64               |TS_2DIFF            |LZ4                    |
+-------------------------------------------------------------------------------------
+s_lat                 |FLOAT               |GORILLA             |LZ4                    |
+-------------------------------------------------------------------------------------
+write_data            |DOUBLE              |GORILLA             |LZ4                    |
+-------------------------------------------------------------------------------------
+s_status              |BOOLEAN             |RLE                 |LZ4                    |
+-------------------------------------------------------------------------------------
+s_name                |TEXT                |PLAIN               |LZ4                    |
+-------------------------------------------------------------------------------------
+s_lon                 |FLOAT               |GORILLA             |LZ4                    |
+总数目：6
+}
+Elapsed Time: 0.0.2
+
+-- [1]67:show paths set schema template t1
+STRICT{
+Paths(TEXT)      |
+-----------------
+root.sg          |
+-----------------
+root.sg1         |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]68:set schema template t1 to root.sg2
+STRICT{
+SQLSTATE : 500: Database is not set for current seriesPath: [root.sg2]
+}
+
+-- [1]70:unset schema template t1 from root.sg
+STRICT{
+SQLSTATE : 515: Template is in use on root.sg
+}
+
+-- [1]72:create schema template t2 aligned (s_lat FLOAT encoding=Gorilla, s_lon FLOAT encoding=Gorilla)
+STRICT{
+PASS
+}
+
+-- [1]73:drop schema template t1
+STRICT{
+SQLSTATE : 507: Template [t1] has been set on MTree, cannot be dropped now.
+}
+
+-- [1]75:show timeseries
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.start_time |null             |root.sg             |INT64               |TS_2DIFF            |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s_lat      |null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.write_data |null             |root.sg             |DOUBLE              |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s_status   |null             |root.sg             |BOOLEAN             |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s_name     |null             |root.sg             |TEXT                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s_lon      |null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：6
+}
+Elapsed Time: 0.0.2
+
+-- [1]76:alter schema template t1 add (s_speed DOUBLE encoding=RLE, FLOAT TEXT encoding=PLAIN compression=SNAPPY)
+STRICT{
+0
+}
+Elapsed Time: 0.0.2
+
+-- [1]77:show timeseries
+STRICT{
+Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.start_time |null             |root.sg             |INT64               |TS_2DIFF            |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s_lat      |null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.FLOAT      |null             |root.sg             |TEXT                |PLAIN               |SNAPPY                 |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.write_data |null             |root.sg             |DOUBLE              |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s_speed    |null             |root.sg             |DOUBLE              |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s_status   |null             |root.sg             |BOOLEAN             |RLE                 |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s_name     |null             |root.sg             |TEXT                |PLAIN               |LZ4                    |null            |null                  |null                |null                          |BASE                |
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+root.sg.d1.s_lon      |null             |root.sg             |FLOAT               |GORILLA             |LZ4                    |null            |null                  |null                |null                          |BASE                |
+总数目：8
+}
+Elapsed Time: 0.0.2
+
+-- [1]81:show nodes in schema template t1
+STRICT{
+ChildNodes(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |
+-------------------------------------------------------------------------------------
+start_time            |INT64               |TS_2DIFF            |LZ4                    |
+-------------------------------------------------------------------------------------
+s_lat                 |FLOAT               |GORILLA             |LZ4                    |
+-------------------------------------------------------------------------------------
+FLOAT                 |TEXT                |PLAIN               |SNAPPY                 |
+-------------------------------------------------------------------------------------
+write_data            |DOUBLE              |GORILLA             |LZ4                    |
+-------------------------------------------------------------------------------------
+s_speed               |DOUBLE              |RLE                 |LZ4                    |
+-------------------------------------------------------------------------------------
+s_status              |BOOLEAN             |RLE                 |LZ4                    |
+-------------------------------------------------------------------------------------
+s_name                |TEXT                |PLAIN               |LZ4                    |
+-------------------------------------------------------------------------------------
+s_lon                 |FLOAT               |GORILLA             |LZ4                    |
+总数目：8
+}
+Elapsed Time: 0.0.1
