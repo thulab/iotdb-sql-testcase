@@ -1,0 +1,117 @@
+// 树模型SECURITY权限：角色管理与转授权限
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留用户与角色
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP USER qwertyuiop@1234567890=qwertyuiop;
+<<NULL;
+DROP ROLE manager;
+<<NULL;
+DROP ROLE staff;
+<<NULL;
+DROP ROLE `Depart@123`;
+<<NULL;
+DROP ROLE `qwertyuiop@1234567890=qwertyuiop`;
+<<NULL;
+DROP ROLE `Role&01`;
+<<NULL;
+DROP ROLE `Role^01`;
+<<NULL;
+
+-- 1. 超级管理员创建普通用户和角色
+CREATE USER user01 'Pass@123456789';
+CREATE USER user02 'Pass@123456789';
+CREATE USER user03 'Pass@123456789';
+CREATE ROLE manager;
+CREATE ROLE staff;
+
+-- 2. 超级管理员查看用户列表和角色列表
+list user;
+list role;
+
+-- 3. 超级管理员查看各普通用户初始权限（预期为空）
+LIST PRIVILEGES OF USER user01;
+LIST PRIVILEGES OF USER user02;
+LIST PRIVILEGES OF USER user03;
+
+-- 4. 超级管理员将角色 manager、staff 分别授予 user01、user02
+GRANT ROLE manager TO user01;
+GRANT ROLE staff TO user02;
+
+-- 5. 超级管理员查看指定角色下的用户
+LIST USER OF ROLE manager;
+LIST USER OF ROLE staff;
+
+-- 6. 超级管理员查看指定用户拥有的角色
+LIST ROLE OF USER user01;
+LIST ROLE OF USER user02;
+
+-- 7. 超级管理员授予 user01 SECURITY 权限、user02 SECURITY 权限（带转授权限）
+GRANT SECURITY ON root.** TO USER user01;
+GRANT SECURITY ON root.** TO USER user02 WITH GRANT OPTION;
+
+-- 8. 超级管理员查看授权后用户拥有的权限
+LIST PRIVILEGES OF USER user01;
+LIST PRIVILEGES OF USER user02;
+
+-- 9. user01（拥有 SECURITY 权限）登录，创建、查看、删除角色并查看权限（预期成功）
+connect user01/Pass@123456789;
+create role `Depart@123`;
+create role `qwertyuiop@1234567890=qwertyuiop`;
+LIST ROLE;
+lIST ROLE OF USER user01;
+lIST ROLE OF USER user02;
+LIST PRIVILEGES OF USER user01;
+LIST PRIVILEGES OF USER user02;
+DROP ROLE `Depart@123`;
+LIST ROLE;
+
+-- 10. user02（拥有 SECURITY 转授权限）登录，授予 user03 SECURITY 权限并管理角色（预期成功）
+connect user02/Pass@123456789;
+GRANT SECURITY ON root.** TO USER user03;
+create ROLE `Role&01`;
+LIST ROLE;
+lIST ROLE OF USER user01;
+lIST ROLE OF USER user02;
+LIST PRIVILEGES OF USER user02;
+LIST PRIVILEGES OF USER user01;
+LIST PRIVILEGES OF USER user03;
+DROP ROLE `Role&01`;
+
+-- 11. user03（通过转授获得 SECURITY 权限）登录，创建、查看、删除角色及权限（预期成功）
+connect user03/Pass@123456789;
+create role `Role^01`;
+LIST ROLE;
+lIST ROLE OF USER user01;
+lIST ROLE OF USER user02;
+LIST PRIVILEGES OF USER user03;
+LIST PRIVILEGES OF USER user01;
+LIST PRIVILEGES OF USER user02;
+DROP ROLE `Role^01`;
+
+-- 12. 清理环境：root 重新连接并删除残留用户与角色
+connect root/TimechoDB@2021;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP ROLE manager;
+<<NULL;
+DROP ROLE staff;
+<<NULL;
+DROP ROLE `Depart@123`;
+<<NULL;
+DROP ROLE `qwertyuiop@1234567890=qwertyuiop`;
+<<NULL;
+DROP ROLE `Role&01`;
+<<NULL;
+DROP ROLE `Role^01`;
+<<NULL;

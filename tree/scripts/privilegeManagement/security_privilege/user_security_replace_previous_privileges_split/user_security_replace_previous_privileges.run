@@ -1,0 +1,53 @@
+// 树模型SECURITY权限：无 SECURITY 权限用户管理用户和角色失败
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留用户与角色
+drop database root.**;
+<<NULL;
+drop user user1;
+<<NUll;
+drop user user2;
+<<NULL;
+drop role role1;
+<<NULL;
+
+-- 1. 超级管理员创建用户和角色
+create user user1 '@Pass12345678';
+create user user2 '@Pass12345678';
+create role role1;
+
+-- 2. 超级管理员查看用户列表和角色列表
+list user;
+list role;
+
+-- 3. 超级管理员查看普通用户 user1 初始权限（预期为空）
+list privileges of user user1;
+
+-- 4. 无 SECURITY 权限的 user1 登录，执行用户管理操作（预期均失败）
+connect user1/@Pass12345678;
+create user test_user1 '@Pass12345678';
+<<SQLSTATE;
+list user;
+alter user user2 set password 'TimechoDB@2021';
+<<SQLSTATE;
+drop user user2;
+<<SQLSTATE;
+
+-- 5. user1 执行角色管理操作（预期均失败）
+create role test_role;
+<<SQLSTATE;
+list role;
+drop role role1;
+<<SQLSTATE;
+
+-- 6. 清理环境：root 重新连接并删除残留用户与角色
+connect root/TimechoDB@2021;
+drop database root.**;
+<<NULL;
+drop user user1;
+<<NUll;
+drop user user2;
+<<NULL;
+drop role role1;
+<<NULL;

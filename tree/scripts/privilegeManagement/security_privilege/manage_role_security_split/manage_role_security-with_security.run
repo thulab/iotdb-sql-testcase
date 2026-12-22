@@ -1,0 +1,125 @@
+// 树模型SECURITY权限：SECURITY 权限用户管理角色
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留用户与角色
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user_1;
+<<NULL;
+drop role teacher;
+<<NULL;
+drop role manager;
+<<NULL;
+drop role staff;
+<<NULL;
+drop role role01;
+<<NULL;
+
+-- 1. 超级管理员创建普通用户和角色
+CREATE USER user01 'Pass@123456789';
+CREATE USER user02 'Pass@123456789';
+CREATE USER user03 'Pass@123456789';
+CREATE USER user04 'Pass@123456789';
+CREATE ROLE teacher;
+CREATE ROLE manager;
+CREATE ROLE staff;
+
+-- 2. 超级管理员查看用户列表和角色列表
+list user;
+list role;
+
+-- 3. 超级管理员创建角色并授予角色权限，同时将角色授予各普通用户
+GRANT SECURITY on root.** to role teacher;
+GRANT ROLE teacher TO user01;
+GRANT ROLE manager TO user02;
+GRANT ROLE staff TO user03;
+GRANT WRITE_SCHEMA on root.** to role manager;
+
+-- 4. 超级管理员查看各用户拥有的角色
+list role of user user01;
+list role of user user02;
+list role of user user03;
+list role of user user04;
+
+-- 5. 超级管理员查看各角色下的用户
+list user of role teacher;
+list user of role manager;
+list user of role staff;
+
+-- 6. 超级管理员查看各角色拥有的权限
+list privileges of role teacher;
+list privileges of role manager;
+list privileges of role staff;
+
+-- 7. 超级管理员查看各用户拥有的权限
+list privileges of user user01;
+list privileges of user user02;
+list privileges of user user03;
+list privileges of user user04;
+
+-- 8. 拥有 SECURITY 权限的用户 user01 登录，创建角色和用户（预期成功）
+connect user01/Pass@123456789;
+show current_user;
+list privileges of user user01;
+create role role01;
+create user user_1 'Pass@123456789';
+
+-- 9. user01 将新建角色 role01 授予 user_1（预期成功）
+grant role role01 to user_1;
+
+-- 10. user01 查看所有角色（预期包含 role01）
+list role;
+
+-- 11. user01 查看各用户拥有的角色
+list role of user user01;
+list role of user user02;
+list role of user user03;
+list role of user user04;
+
+-- 12. user01 查看各角色下的用户（预期 role01 下有 user_1）
+list user of role teacher;
+list user of role manager;
+list user of role staff;
+list user of role role01;
+
+-- 13. user01 查看各角色拥有的权限
+list privileges of role teacher;
+list privileges of role manager;
+list privileges of role staff;
+list privileges of role role01;
+
+-- 14. user01 撤销 user_1 的角色并查看结果（预期成功）
+revoke role role01 from user_1;
+list role of user user_1;
+
+-- 15. user01 删除角色 role01 并查看角色列表（预期成功）
+drop role role01;
+list role;
+
+-- 16. 清理环境：root 重新连接并删除残留用户与角色
+connect root/TimechoDB@2021;
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user_1;
+<<NULL;
+drop role teacher;
+<<NULL;
+drop role manager;
+<<NULL;
+drop role staff;
+<<NULL;
+drop role role01;
+<<NULL;

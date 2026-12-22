@@ -1,0 +1,107 @@
+// 树模型SECURITY权限：SECURITY 权限用户授予 ALL 权限并验证
+
+connect root/TimechoDB@2021;
+
+-- 0. 开启审计日志：确保后续 AUDIT 权限校验可查询 root.__audit 审计数据
+set configuration 'enable_audit_log'='true';
+sleep 2000;
+
+-- 1. 清理环境：删除残留用户、角色、数据库与设备模板
+drop user user1;
+<<NUll;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+drop role student;
+<<NULL;
+drop database root.**;
+<<NULL;
+drop device template t1;
+<<NULL;
+
+-- 2. 超级管理员创建普通用户 user1
+create user user1 'Pass@12345678';
+
+-- 3. 超级管理员查看用户列表
+list user;
+
+-- 4. 超级管理员授予 user1 SECURITY 权限
+list privileges of user user1;
+grant security on root.** to user user1;
+list privileges of user user1;
+
+-- 5. 拥有 SECURITY 权限的 user1 登录，创建 test_user1 并授予其 ALL 权限
+connect user1/Pass@12345678;
+list privileges of user user1;
+create user test_user1 'Pass@12345678';
+list user;
+grant all on root.** to user test_user1;
+list privileges of user test_user1;
+
+-- 6. 拥有 ALL 权限的 test_user1 登录并查看自身权限
+connect test_user1/Pass@12345678;
+list privileges of user test_user1;
+
+-- 7. test_user1 验证 SYSTEM 权限：创建数据库、查看变量
+create database root.db;
+show variables;
+
+-- 8. test_user1 验证 SECURITY 权限：创建用户和角色
+create user test_user2 'Pass@12345678';
+create role student;
+list user;
+list role;
+
+-- 9. test_user1 验证 AUDIT 权限：查询审计数据
+select last_value(username) from root.__audit.log.node_1.u_0;
+
+-- 10. test_user1 验证 WRITE_SCHEMA 权限：创建时间序列、对齐序列与设备模板
+create timeseries root.db.d1.s1 BOOLEAN;
+create aligned timeseries root.db.d2(s1 int32, s2 int32);
+create device template t1 aligned (temperature FLOAT encoding=Gorilla, status BOOLEAN encoding=PLAIN);
+set device template t1 to root.db.d3;
+create timeseries using device template on root.db.d3;
+show timeseries root.db.**;
+
+-- 11. test_user1 验证 WRITE_DATA 权限：写入测试数据
+insert into root.db.d1(time, s1) values(1000, false);
+insert into root.db.d2(time, s1, s2) values(1000, 1, 1);
+insert into root.db.d3(time, temperature, status) values(1000, 18.9, true);
+
+-- 12. test_user1 验证 READ_SCHEMA 权限：查询元数据
+show databases;
+count databases;
+show timeseries root.db.**;
+show devices root.db.**;
+show devices root.db.** where template is null;
+show devices root.ln.** where template is not null;
+show devices root.ln.** where template = 't1';
+show devices root.db.** with database;
+show device templates;
+show nodes in device template t1;
+show paths set device template t1;
+show paths using device template t1;
+show child paths root.db.**;
+show child nodes root.db.**;
+count nodes root.db.** level=3;
+count devices root.db.**;
+
+-- 13. test_user1 验证 READ_DATA 权限：查询数据
+select * from root.db.** order by time;
+select count(*) from root.db.**;
+
+-- 14. 清理环境：root 重新连接并删除残留用户、角色、数据库与设备模板
+connect root/TimechoDB@2021;
+drop user user1;
+<<NUll;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+drop role student;
+<<NULL;
+drop database root.**;
+<<NULL;
+drop device template t1;
+<<NULL;

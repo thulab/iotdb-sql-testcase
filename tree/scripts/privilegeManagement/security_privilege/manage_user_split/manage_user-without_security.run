@@ -1,0 +1,77 @@
+// 树模型SECURITY权限：无 SECURITY 权限用户管理用户失败
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留用户与角色
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP USER qwertyuiop@1234567890=qwertyuiop;
+<<NULL;
+DROP USER `maker@01`;
+<<NULL;
+DROP USER `maker^01`;
+<<NULL;
+DROP USER `maker&01`;
+<<NULL;
+DROP ROLE manager;
+<<NULL;
+DROP ROLE staff;
+<<NULL;
+
+-- 1. 超级管理员创建普通用户和角色，并创建无 SECURITY 权限的 qwertyuiop 用户
+CREATE USER user01 'Pass@123456789';
+CREATE USER user02 'Pass@123456789';
+CREATE USER user03 'Pass@123456789';
+CREATE ROLE manager;
+CREATE ROLE staff;
+CREATE USER `qwertyuiop@1234567890=qwertyuiop` 'Pass@123456789';
+
+-- 2. 超级管理员查看用户列表和角色列表
+list user;
+list role;
+
+-- 3. 超级管理员将角色 manager、staff 分别授予 user01、user02
+GRANT ROLE manager TO user01;
+GRANT ROLE staff TO user02;
+
+-- 4. 超级管理员授予 user01 SECURITY 权限、user02 SECURITY 权限（带转授权限）
+GRANT SECURITY ON root.** TO USER user01;
+GRANT SECURITY ON root.** TO USER user02 WITH GRANT OPTION;
+
+-- 5. 没有 SECURITY 权限的 qwertyuiop 用户登录，尝试创建、查看、修改、删除用户（预期受限）
+connect qwertyuiop@1234567890=qwertyuiop/Pass@123456789;
+create user `maker*01` 'pass_@Word12d';
+<<SQLSTATE;
+LIST USER;
+lIST USER OF ROLE manager;
+LIST PRIVILEGES OF USER user01;
+<<SQLSTATE;
+ALTER USER user01 SET PASSWORD 'Password@1234';
+<<SQLSTATE;
+DROP USER user01;
+<<SQLSTATE;
+
+-- 6. 清理环境：root 重新连接并删除残留用户与角色
+connect root/TimechoDB@2021;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP USER `qwertyuiop@1234567890=qwertyuiop`;
+<<NULL;
+DROP USER `maker@01`;
+<<NULL;
+DROP USER `maker^01`;
+<<NULL;
+DROP USER `maker&01`;
+<<NULL;
+DROP ROLE manager;
+<<NULL;
+DROP ROLE staff;
+<<NULL;

@@ -1,0 +1,66 @@
+// 树模型SECURITY权限：无 SECURITY 权限用户修改用户名受限
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留用户
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user_1;
+<<NULL;
+drop user user_2;
+<<NULL;
+drop user user_3;
+<<NULL;
+drop user user_4;
+<<NULL;
+
+-- 1. 超级管理员创建普通用户并查看用户列表
+create user user01 'Pass@123456789';
+create user user02 'Pass@123456789';
+create user user03 'Pass@123456789';
+create user user04 'Pass@123456789';
+list user;
+
+-- 2. 超级管理员授予 user01 SECURITY 权限并查看其权限列表（user04 无 SECURITY 权限）
+grant security on root.** to user user01;
+list privileges of user user01;
+
+-- 3. 无 SECURITY 权限的 user04 登录，尝试修改其他用户和 root 的用户名（预期失败）
+connect user04/Pass@123456789;
+show current_user;
+list privileges of user user04;
+list user;
+alter user user01 rename to user_1;
+<<SQLSTATE;
+alter user root rename to root_2;
+<<SQLSTATE;
+
+-- 4. user04 修改自己的用户名为 user_4 并用新用户名登录（预期成功）
+alter user user04 rename to user_4;
+connect user_4/Pass@123456789;
+show current_user;
+
+-- 5. 清理环境：root 重新连接并删除残留用户
+connect root/TimechoDB@2021;
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user_1;
+<<NULL;
+drop user user_2;
+<<NULL;
+drop user user_3;
+<<NULL;
+drop user user_4;
+<<NULL;

@@ -1,0 +1,61 @@
+// 树模型SECURITY权限：超级管理员授予 SECURITY 权限及转授权限
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留用户与数据库
+drop user user1;
+<<NUll;
+drop user user2;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+drop database root.**;
+<<NULL;
+
+-- 1. 超级管理员创建普通用户
+create user user1 'Pass@12345678';
+create user user2 'Pass@12345678';
+create user test_user1 'Pass@12345678';
+create user test_user2 'Pass@12345678';
+
+-- 2. 超级管理员查看用户列表
+list user;
+
+-- 3. 超级管理员查看自己拥有的全局权限
+list privileges of user root;
+
+-- 4. 超级管理员授予 user1 SECURITY 权限、user2 SECURITY 权限（带转授权限）
+list privileges of user user1;
+grant security on root.** to user user1;
+list privileges of user user1;
+list privileges of user user2;
+grant security on root.** to user user2 with grant option;
+list privileges of user user2;
+
+-- 5. 普通用户 user1 查看权限并尝试授予其他用户 SECURITY 权限（无转授权限）
+connect user1/Pass@12345678;
+list privileges of user user1;
+list privileges of user test_user1;
+grant security on root.** to user test_user1;
+
+-- 6. 普通用户 user2 查看权限并授予其他用户 SECURITY 权限（有转授权限，预期成功）
+connect user2/Pass@12345678;
+list privileges of user user2;
+list privileges of user test_user2;
+grant security on root.** to user test_user2;
+list privileges of user test_user2;
+
+-- 7. 清理环境：root 重新连接并删除残留用户与数据库
+connect root/TimechoDB@2021;
+drop user user1;
+<<NUll;
+drop user user2;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+drop database root.**;
+<<NULL;

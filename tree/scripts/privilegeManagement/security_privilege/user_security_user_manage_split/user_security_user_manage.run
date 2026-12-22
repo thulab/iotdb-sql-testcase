@@ -1,0 +1,63 @@
+// 树模型SECURITY权限：SECURITY 权限用户创建、修改与删除用户
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留用户
+drop user admin;
+<<NULL;
+drop user user1;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user user2;
+<<NUll;
+drop user user3;
+<<NULL;
+
+-- 1. 超级管理员创建用户 admin 和 test_user1
+create user admin 'Pass@12345678';
+create user test_user1 'TimechoDB@2021';
+
+-- 2. 超级管理员授予 admin SECURITY 权限
+grant security on root.** to user admin;
+
+-- 3. 拥有 SECURITY 权限的 admin 登录并创建用户 user1（预期成功）
+connect admin/Pass@12345678;
+list privileges of user admin;
+list user;
+create user user1 'Pass@12345678';
+list user;
+
+-- 4. admin 修改 test_user1 的密码，test_user1 使用新密码登录（预期成功）
+alter user test_user1 set password 'Pass@12345678';
+connect test_user1/Pass@12345678;
+list user;
+
+-- 5. admin 将 test_user1 重命名为 user2（预期成功），尝试重命名 root（预期失败）
+connect admin/Pass@12345678;
+alter user test_user1 rename to user2;
+list user;
+alter user root rename to user3;
+<<SQLSTATE;
+
+-- 6. admin 删除普通用户 user2（预期成功），尝试删除 root 和自身（预期失败）
+list user;
+drop user user2;
+list user;
+drop user root;
+<<SQLSTATE;
+drop user admin;
+<<SQLSTATE;
+
+-- 7. 清理环境：root 重新连接并删除残留用户
+connect root/TimechoDB@2021;
+drop user admin;
+<<NULL;
+drop user user1;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user user2;
+<<NUll;
+drop user user3;
+<<NULL;
