@@ -1,0 +1,24 @@
+// derivative函数：时间范围过滤后按设备计算变化率
+// 函数：derivative
+
+connect root/TimechoDB@2021;
+
+DROP DATABASE isd_tc_055;
+<<NULL;
+CREATE DATABASE isd_tc_055;
+USE isd_tc_055;
+CREATE TABLE table1(device_id STRING TAG, x DOUBLE FIELD, y DOUBLE FIELD);
+INSERT INTO table1(time,device_id,x,y) VALUES(0,'d1',1,100);
+INSERT INTO table1(time,device_id,x,y) VALUES(1000,'d1',3,104);
+INSERT INTO table1(time,device_id,x,y) VALUES(2000,'d1',2,102);
+INSERT INTO table1(time,device_id,x,y) VALUES(3000,'d1',4,108);
+INSERT INTO table1(time,device_id,x,y) VALUES(0,'d2',10,200);
+INSERT INTO table1(time,device_id,x,y) VALUES(1000,'d2',12,204);
+INSERT INTO table1(time,device_id,x,y) VALUES(2000,'d2',11,202);
+INSERT INTO table1(time,device_id,x,y) VALUES(3000,'d2',13,208);
+
+SELECT * FROM derivative(DATA => (SELECT device_id, time, x FROM table1 WHERE time >= 1000) PARTITION BY device_id ORDER BY time);
+// 预期查询成功，每个设备返回 time=2000 和 3000 两行，变化率为 -1.0 和 2.0
+
+DROP DATABASE isd_tc_055;
+<<NULL;
