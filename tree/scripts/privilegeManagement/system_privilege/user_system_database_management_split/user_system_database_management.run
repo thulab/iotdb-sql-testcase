@@ -1,0 +1,71 @@
+// 树模型SYSTEM权限：数据库管理操作权限校验
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.**（不存在时忽略）
+drop database root.**;
+<<NULL;
+
+-- 1. 清理环境：删除可能残留的用户 user1、user2（不存在时忽略）
+drop user user1;
+<<NULL;
+drop user user2;
+<<NULL;
+
+-- 2. root 创建普通用户 user1、user2
+create user user1 '@Pass12345678';
+create user user2 '@Pass12345678';
+
+-- 3. 查看用户列表
+list user;
+
+-- 4. root 查看 user1 的初始权限
+list privileges of user user1;
+
+-- 5. root 授予 user1 全局 SYSTEM 权限
+grant system on root.** to user user1;
+
+-- 6. user1 登录并查看当前用户
+connect user1/@Pass12345678;
+show current_user;
+
+-- 7. user1 查看自身权限，预期包含 SYSTEM
+list privileges of user user1;
+
+-- 8. user1 创建数据库 root.db1 和 root.db2
+create database root.db1;
+create database root.db2;
+
+-- 9. user1 查看数据库列表
+show databases;
+
+-- 10. user1 删除数据库 root.db1 并查看数据库列表
+drop database root.db1;
+show databases;
+
+-- 11. user2 登录并查看当前用户
+connect user2/@Pass12345678;
+show current_user;
+
+-- 12. user2 查看自身权限，预期为空
+list privileges of user user2;
+
+-- 13. user2 创建数据库 root.data，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+create database root.data;
+<<SQLSTATE;
+
+-- 14. user2 查看数据库列表，预期成功
+show databases;
+
+-- 15. user2 删除数据库 root.db2，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+drop database root.db2;
+<<SQLSTATE;
+
+-- 16. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+drop database root.**;
+<<NULL;
+drop user user1;
+<<NULL;
+drop user user2;
+<<NULL;

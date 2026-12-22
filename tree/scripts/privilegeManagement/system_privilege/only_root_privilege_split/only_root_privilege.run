@@ -1,0 +1,71 @@
+// 树模型SYSTEM权限：root 用户独占运维管理权限
+// 说明：LOAD CONFIGURATION 属于平台不支持的控制指令，已单独拆分为 only_root_privilege-load_configuration.run
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.** 和用户 user01（不存在时忽略）
+delete database root.**;
+<<NULL;
+drop user user01;
+<<NULL;
+
+-- 1. root 创建数据库 root.sg
+create database root.sg;
+
+-- 2. root 创建时间序列 root.sg.d1.s1
+create timeseries root.sg.d1.s1 with datatype=INT32,encoding=RLE;
+
+-- 3. root 写入时间戳 1 和 10 的数据并刷新
+insert into root.sg.d1(time,s1) values(1,1);
+insert into root.sg.d1(time,s1) values(10,1);
+FLUSH;
+
+-- 4. root 写入时间戳 5 的数据并刷新（验证乱序写入）
+insert into root.sg.d1(time,s1) values(5,1);
+FLUSH;
+
+-- 5. root 清空缓存
+CLEAR CACHE;
+
+-- 6. root 将系统状态设置为只读
+SET SYSTEM TO READONLY;
+
+-- 7. root 在只读状态下查询数据，预期成功
+select * from root.sg.d1;
+
+-- 8. root 在只读状态下写入数据，预期失败并返回 SQLSTATE
+insert into root.sg.d1(time,s1) values(20,1);
+<<SQLSTATE;
+
+-- 9. root 将系统状态恢复为运行
+SET SYSTEM TO RUNNING;
+
+-- 10. root 在运行状态下写入数据并查询，预期成功
+insert into root.sg.d1(time,s1) values(25,1);
+select * from root.sg.d1;
+
+-- 11. root 创建普通用户 user01
+CREATE USER user01 '@Pass123456789';
+
+-- 12. root 授予 user01 SYSTEM、READ、WRITE 权限
+GRANT SYSTEM ON root.** TO USER user01;
+GRANT READ ON root.** TO USER user01;
+GRANT WRITE ON root.** TO USER user01;
+
+-- 13. root 查看 user01 的权限列表
+LIST PRIVILEGES OF USER user01;
+
+-- 14. root 授予 user01 ALL 权限并查看权限列表
+GRANT ALL ON root.** TO USER user01;
+LIST PRIVILEGES OF USER user01;
+
+-- 15. root 撤销 user01 的全部权限并查看权限列表
+revoke all on root.** from user user01;
+LIST PRIVILEGES OF USER user01;
+
+-- 16. 清理环境：删除数据库数据和用户 user01
+connect root/TimechoDB@2021;
+delete database root.**;
+<<NULL;
+drop user user01;
+<<NULL;

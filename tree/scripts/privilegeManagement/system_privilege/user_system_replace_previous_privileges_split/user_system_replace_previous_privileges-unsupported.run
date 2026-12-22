@@ -1,0 +1,49 @@
+// 树模型SYSTEM权限：旧全局权限 USE_UDF、USE_MODEL、USE_TRIGGER 校验
+// 说明：脚本包含 CREATE FUNCTION、CREATE MODEL、CREATE STATELESS TRIGGER，属平台不支持能力，仅保留本地覆盖，不导入 PLM
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.** 和用户 user1（不存在时忽略）
+drop database root.**;
+<<NULL;
+drop user user1;
+<<NULL;
+
+-- 1. root 创建普通用户 user1
+create user user1 '@Pass12345678';
+
+-- 2. 查看用户列表
+list user;
+
+-- 3. root 查看 user1 的初始权限，预期为空
+list privileges of user user1;
+
+-- 4. user1 登录
+connect user1/@Pass12345678;
+
+-- 5. user1 创建 UDF，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+create function example AS 'org.apache.iotdb.udf.UDTFExample';
+<<SQLSTATE;
+
+-- 6. user1 创建 MODEL，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+create model dlinear_example using uri "https://huggingface.co/google/timesfm-2.0-500m-pytorch";
+<<SQLSTATE;
+
+-- 7. user1 创建 TRIGGER，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+CREATE STATELESS TRIGGER `normal01`
+AFTER INSERT
+ON root.triggertest.d1.s1
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'lo' = '10',
+  'hi' = '15.5'
+);
+<<SQLSTATE;
+
+-- 8. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+drop database root.**;
+<<NULL;
+drop user user1;
+<<NULL;

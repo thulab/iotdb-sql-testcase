@@ -1,0 +1,49 @@
+// 树模型SYSTEM权限：旧全局权限由 SYSTEM 权限统一取代
+// 说明：旧全局权限 USE_UDF、USE_MODEL、USE_TRIGGER 涉及 CREATE FUNCTION、CREATE MODEL、CREATE TRIGGER，属于平台不支持能力，已单独拆分为 user_system_replace_previous_privileges-unsupported.run
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.** 和用户 user1（不存在时忽略）
+drop database root.**;
+<<NULL;
+drop user user1;
+<<NULL;
+
+-- 1. root 创建普通用户 user1
+create user user1 '@Pass12345678';
+
+-- 2. 查看用户列表
+list user;
+
+-- 3. root 查看 user1 的初始权限，预期为空
+list privileges of user user1;
+
+-- 4. user1 登录
+connect user1/@Pass12345678;
+
+-- 5. user1 执行运维操作 show variables，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+show variables;
+<<SQLSTATE;
+
+-- 6. user1 创建 CQ，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+CREATE CONTINUOUS QUERY cq1 RESAMPLE EVERY 10s BEGIN SELECT max_value(temperature) INTO root.ln.wf01(temperature_max) FROM root.ln.wf01 GROUP BY(5s) END;
+<<SQLSTATE;
+
+-- 7. user1 创建 PIPE，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+create pipe pipeA with source('path'='root.sg1.**') with processor('processor'='aggregate-processor','output.max-delay-seconds'='2','output.database'='root.analy_sg1','output.measurements'='s_avg, s_peak, s_rms, s_var, s_skew, s_kurt, s_ff, s_cf, s_pf, s_ce','output.min-report-interval-seconds'='1','windowing-strategy'='tumbling','operators'='avg, peak, rms, var, skew, kurt, ff, cf, pf, ce','sliding.boundary-time'='0','sliding.seconds'='100') with sink('sink'='write-back-sink');
+<<SQLSTATE;
+
+-- 8. user1 创建数据库，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+create database root.data;
+<<SQLSTATE;
+
+-- 9. user1 创建设备模板，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+create device template t1 (temperature FLOAT, status BOOLEAN);
+<<SQLSTATE;
+
+-- 10. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+drop database root.**;
+<<NULL;
+drop user user1;
+<<NULL;

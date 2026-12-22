@@ -1,0 +1,145 @@
+
+-- [1]24:create user user01 'Pass@123456789'
+STRICT{
+PASS
+}
+
+-- [1]25:create user user02 'Pass@123456789'
+STRICT{
+PASS
+}
+
+-- [1]28:grant system on root.** to user user01
+STRICT{
+PASS
+}
+
+-- [1]29:list privileges of user user01
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+---------------------------------------------------------------------------------
+                |                 |SYSTEM                |false                     |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]32:create timeseries root.ln.wf01.status with datatype=BOOLEAN,encoding=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]33:create timeseries root.ln.wf01.temperature with datatype=FLOAT,encoding=RLE
+STRICT{
+PASS
+}
+
+-- [1]37:CREATE CONTINUOUS QUERY cq1 RESAMPLE EVERY 10s BEGIN SELECT max_value(temperature) INTO root.ln.wf01(temperature_max) FROM root.ln.wf01 GROUP BY(5s) END
+STRICT{
+PASS
+}
+
+-- [1]40:show current_user
+STRICT{
+CurrentUser(STRING)      |
+-------------------------
+user01                   |
+总数目：1
+}
+Elapsed Time: 0.0.0
+
+-- [1]43:list privileges of user user01
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+---------------------------------------------------------------------------------
+                |                 |SYSTEM                |false                     |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]47:CREATE CONTINUOUS QUERY cq2 RESAMPLE EVERY 20s BEGIN SELECT avg(temperature) INTO root.ln_cq.${2}(temperature_avg) FROM root.ln.*.* GROUP BY(10s), level=2 END
+STRICT{
+PASS
+}
+
+-- [1]50:SHOW CQS
+STRICT{
+CQId(TEXT)      |Query(TEXT)      |State(TEXT)      |
+--------------------------------------------------
+cq1             |CREATE CONTINUOUS|ACTIVE           |
+                | QUERY cq1 RESAM|                 |
+                |PLE EVERY 10s BE|                 |
+                |GIN SELECT max_v|                 |
+                |alue(temperature|                 |
+                |) INTO root.ln.w|                 |
+                |f01(temperature_|                 |
+                |max) FROM root.l|                 |
+                |n.wf01 GROUP BY(|                 |
+                |5s) END          |                 |
+--------------------------------------------------
+cq2             |CREATE CONTINUOUS|ACTIVE           |
+                | QUERY cq2 RESAM|                 |
+                |PLE EVERY 20s BE|                 |
+                |GIN SELECT avg(t|                 |
+                |emperature) INTO|                 |
+                | root.ln_cq.${2}|                 |
+                |(temperature_avg|                 |
+                |) FROM root.ln.*|                 |
+                |.* GROUP BY(10s)|                 |
+                |, level=2 END    |                 |
+总数目：2
+}
+Elapsed Time: 0.0.1
+
+-- [1]53:DROP CQ cq2
+STRICT{
+PASS
+}
+
+-- [1]56:SHOW CQS
+STRICT{
+CQId(TEXT)      |Query(TEXT)      |State(TEXT)      |
+--------------------------------------------------
+cq1             |CREATE CONTINUOUS|ACTIVE           |
+                | QUERY cq1 RESAM|                 |
+                |PLE EVERY 10s BE|                 |
+                |GIN SELECT max_v|                 |
+                |alue(temperature|                 |
+                |) INTO root.ln.w|                 |
+                |f01(temperature_|                 |
+                |max) FROM root.l|                 |
+                |n.wf01 GROUP BY(|                 |
+                |5s) END          |                 |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]59:show current_user
+STRICT{
+CurrentUser(STRING)      |
+-------------------------
+user02                   |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]62:list privileges of user user02
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+总数目：0
+}
+Elapsed Time: 0.0.0
+
+-- [1]66:CREATE CONTINUOUS QUERY cq3 RESAMPLE EVERY 20s BEGIN SELECT first_value(temperature) INTO root.ln_cq.${2}(temperature_first_value) FROM root.ln.*.* GROUP BY(10s), level=2 END
+STRICT{
+SQLSTATE : 803: No permissions for this operation, please add privilege SYSTEM
+}
+
+-- [1]69:show cqs
+STRICT{
+SQLSTATE : 803: No permissions for this operation, please add privilege SYSTEM
+}
+
+-- [1]73:drop cq cq1
+STRICT{
+SQLSTATE : 803: No permissions for this operation, please add privilege SYSTEM
+}

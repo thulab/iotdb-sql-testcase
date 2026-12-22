@@ -1,0 +1,117 @@
+// 树模型SYSTEM权限：CQ 查询依赖源序列 READ_DATA 与目标序列 WRITE_DATA 权限
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的 CQ cq1-cq5、数据库数据 root.** 和用户 user_01、user_02（不存在时忽略）
+drop cq cq1;
+<<NULL;
+drop cq cq2;
+<<NULL;
+drop cq cq3;
+<<NULL;
+drop cq cq4;
+<<NULL;
+drop cq cq5;
+<<NULL;
+drop database root.**;
+<<NULL;
+drop user user_01;
+<<NULL;
+drop user user_02;
+<<NULL;
+
+-- 1. root 创建普通用户 user_01、user_02
+create user user_01 'Pass@123456789';
+create user user_02 'Pass@123456789';
+
+-- 2. root 授予 user_01 源序列路径 root.ln.** 的 READ_DATA 权限并查看授权结果
+grant read_data on root.ln.** to user user_01;
+list privileges of user user_01;
+
+-- 3. root 授予 user_02 root.ln.** 的 READ_DATA 与 WRITE_DATA 权限并查看授权结果
+grant read_data, write_data on root.ln.** to user user_02;
+list privileges of user user_02;
+
+-- 4. root 创建时间序列 root.ln.wf01.status 与 root.ln.wf01.temperature
+create timeseries root.ln.wf01.status with datatype=BOOLEAN,encoding=PLAIN;
+create timeseries root.ln.wf01.temperature with datatype=FLOAT,encoding=RLE;
+
+-- 5. root 创建 CQ cq4 与 cq5，分别写入 root.ln.wf01 与 root.test.wf01
+CREATE CONTINUOUS QUERY cq4 RESAMPLE EVERY 20s RANGE 30s, 10s BEGIN SELECT sum(temperature) INTO root.ln.wf01(temperature_sum) FROM root.ln.wf01 GROUP BY(10s) FILL(100.0) END;
+CREATE CONTINUOUS QUERY cq5 RESAMPLE EVERY 10s BEGIN SELECT temperature + 1 INTO root.test.wf01(temperature_add) FROM root.ln.wf01 align by device END;
+
+-- 6. root 查看 CQ 列表
+show cqs;
+
+-- 7. root 写入 12 条测试数据，每条间隔 1 秒，供 CQ 计算
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.0);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.1);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.2);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.3);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.4);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.5);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.6);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.7);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.8);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.9);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.0);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.1);
+sleep 1000;
+
+-- 8. user_01 登录并查看当前用户
+connect user_01/Pass@123456789;
+show current_user;
+
+-- 9. user_01 查看自身权限，预期仅包含 root.ln.** 的 READ_DATA
+list privileges of user user_01;
+
+-- 10. user_01 查看时间序列列表，预期成功
+show timeseries;
+
+-- 11. user_01 等待 30 秒后查询 CQ 结果 count(temperature_sum)
+sleep 30000;
+select count(temperature_sum) from root.ln.wf01;
+
+-- 12. user_02 登录并查看当前用户
+connect user_02/Pass@123456789;
+show current_user;
+
+-- 13. user_02 查看自身权限，预期包含 root.ln.** 的 READ_DATA 与 WRITE_DATA
+list privileges of user user_02;
+
+-- 14. user_02 查询目标序列尚不存在的 CQ 结果，预期无结果
+select count(temperature_add) from root.test.wf01;
+
+-- 15. user_02 等待 40 秒后查询 CQ 结果 count(temperature_sum)
+sleep 40000;
+select count(temperature_sum) from root.ln.wf01;
+
+-- 16. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+drop cq cq1;
+<<NULL;
+drop cq cq2;
+<<NULL;
+drop cq cq3;
+<<NULL;
+drop cq cq4;
+<<NULL;
+drop cq cq5;
+<<NULL;
+drop database root.**;
+<<NULL;
+drop user user_01;
+<<NULL;
+drop user user_02;
+<<NULL;

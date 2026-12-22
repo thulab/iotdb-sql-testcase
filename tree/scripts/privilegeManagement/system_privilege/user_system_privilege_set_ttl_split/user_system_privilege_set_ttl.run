@@ -1,0 +1,99 @@
+// 树模型SYSTEM权限：TTL 设置、展示与取消权限校验
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：取消可能残留的 TTL 并删除数据库数据 root.**（不存在时忽略）
+unset ttl from root.db.d1;
+<<NUll;
+drop database root.**;
+<<NULL;
+
+-- 1. 清理环境：删除可能残留的用户 user01、user02（不存在时忽略）
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+
+-- 2. root 查看数据库列表
+show databases;
+
+-- 3. root 尝试对审计库 root.__audit.** 设置 TTL，预期失败并返回 SQLSTATE
+set ttl to root.__audit.** 86400000;
+<<SQLSTATE;
+
+-- 4. root 创建普通用户 user01、user02
+create user user01 'Pass@123456789';
+create user user02 'Pass@123456789';
+
+-- 5. 查看用户列表
+list user;
+
+-- 6. root 授予 user01 全局 SYSTEM 权限
+grant system on root.** to user user01;
+
+-- 7. root 查看 user01 授权后的权限列表
+list privileges of user user01;
+
+-- 8. root 创建测试时间序列
+create timeseries root.db.d1.s1 datatype=INT32;
+create timeseries root.db.d2.s2 datatype=BOOLEAN;
+create timeseries root.db.d3.s3 datatype=FLOAT;
+
+-- 9. root 查看 root.db.** 下的时间序列
+show timeseries root.db.**;
+
+-- 10. root 对 root.db.d1 设置 TTL 并查看 TTL
+set ttl to root.db.d1 3600000;
+show ttl on root.db.d1;
+
+-- 11. root 查看 root.db.** 下的设备
+show devices root.db.**;
+
+-- 12. user01 登录并查看当前用户
+connect user01/Pass@123456789;
+show current_user;
+
+-- 13. user01 查看自身权限，预期包含 SYSTEM
+list privileges of user user01;
+
+-- 14. user01 对 root.db.d2 设置 TTL，预期成功
+set ttl to root.db.d2 86400000;
+
+-- 15. user01 查看全部 TTL、root.db.d2 的 TTL 与 root.db.* 设备，预期成功
+show all ttl;
+show ttl on root.db.d2;
+show devices root.db.*;
+
+-- 16. user01 取消 root.db.d2 的 TTL 并查看结果，预期成功
+unset ttl from root.db.d2;
+show ttl on root.db.d2;
+show devices root.db.*;
+
+-- 17. user02 登录并查看当前用户
+connect user02/Pass@123456789;
+show current_user;
+
+-- 18. user02 查看自身权限，预期为空
+list privileges of user user02;
+
+-- 19. user02 对 root.db.d3 设置 TTL，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+set ttl to root.db.d3 60000;
+<<SQLSTATE;
+
+-- 20. user02 查看全部 TTL，预期成功
+show all ttl;
+
+-- 21. user02 取消 root.db.d1 的 TTL，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+unset ttl from root.db.d1;
+<<SQLSTATE;
+
+-- 22. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+unset ttl from root.db.d1;
+<<NUll;
+drop database root.**;
+<<NULL;
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;

@@ -1,0 +1,33 @@
+// 树模型SYSTEM权限：root 用户执行 LOAD CONFIGURATION 加载配置
+// 说明：LOAD CONFIGURATION 属于平台不支持的控制指令，仅保留本地覆盖，不导入 PLM
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.**（不存在时忽略）
+delete database root.**;
+<<NULL;
+
+-- 1. root 创建数据库 root.sg
+create database root.sg;
+
+-- 2. root 创建时间序列 root.sg.d1.s1
+create timeseries root.sg.d1.s1 with datatype=INT32,encoding=RLE;
+
+-- 3. root 写入时间戳 1 和 10 的数据并刷新
+insert into root.sg.d1(time,s1) values(1,1);
+insert into root.sg.d1(time,s1) values(10,1);
+FLUSH;
+
+-- 4. root 写入时间戳 5 的数据并刷新（验证乱序写入）
+insert into root.sg.d1(time,s1) values(5,1);
+FLUSH;
+
+-- 5. root 清空缓存
+CLEAR CACHE;
+
+-- 6. root 执行 LOAD CONFIGURATION 加载配置，预期成功
+load configuration;
+
+-- 7. 清理环境：删除数据库数据
+delete database root.**;
+<<NULL;

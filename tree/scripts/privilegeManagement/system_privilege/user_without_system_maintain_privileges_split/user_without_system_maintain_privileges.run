@@ -1,0 +1,121 @@
+// 树模型SYSTEM权限：无 SYSTEM 权限用户执行系统运维语句失败
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的用户 user01（不存在时忽略）
+drop user user01;
+<<NULL;
+
+-- 1. root 创建普通用户 user01
+create user user01 'Pass@123456789';
+
+-- 2. root 查看当前 SQL 会话模型
+show current_sql_dialect;
+
+-- 3. root 查看当前用户名
+show current_user;
+
+-- 4. root 查看版本信息
+show version;
+
+-- 5. root 查看当前时间戳（结果动态，忽略具体内容）
+show current_timestamp;
+<<checkcode;
+
+-- 6. root 查看系统配置变量
+show variables;
+
+-- 7. root 查看 ClusterID（结果动态，忽略具体内容）
+show clusterid;
+<<checkcode;
+
+-- 8. root 执行 FLUSH
+flush;
+
+-- 9. root 执行 CLEAR CACHE
+clear cache;
+
+-- 10. root 查看正在执行的查询
+show queries;
+
+-- 11. root 终止所有查询
+kill all queries;
+
+-- 12. root 先将系统状态设为只读、再恢复为运行，并分别查看集群状态
+show cluster;
+set system to readonly;
+sleep 5000;
+show cluster;
+set system to running;
+sleep 5000;
+show cluster;
+
+-- 13. root 展示激活信息
+show activation;
+
+-- 14. root 展示系统信息（结果动态，忽略具体内容）
+show system info;
+<<checkcode;
+
+-- 15. user01 登录并查看当前用户
+connect user01/Pass@123456789;
+show current_user;
+
+-- 16. user01 查看自身权限，预期为空
+list privileges of user user01;
+
+-- 17. user01 查看当前 SQL 会话模型，预期成功
+show current_sql_dialect;
+
+-- 18. user01 查看当前用户名
+show current_user;
+
+-- 19. user01 查看版本信息
+show version;
+
+-- 20. user01 查看当前时间戳（结果动态，忽略具体内容）
+show current_timestamp;
+<<checkcode;
+
+-- 21. user01 查看系统配置变量，预期失败并返回 SQLSTATE
+show variables;
+<<SQLSTATE;
+
+-- 22. user01 查看 ClusterID，预期失败并返回 SQLSTATE
+show clusterid;
+<<SQLSTATE;
+
+-- 23. user01 执行 FLUSH，预期失败并返回 SQLSTATE
+flush;
+<<SQLSTATE;
+
+-- 24. user01 执行 CLEAR CACHE，预期失败并返回 SQLSTATE
+clear cache;
+<<SQLSTATE;
+
+-- 25. user01 查看正在执行的查询，预期只能看到自身查询
+show queries;
+
+-- 26. user01 终止所有查询，预期只能终止自身查询
+kill all queries;
+
+-- 27. user01 将系统状态设为只读，预期失败并返回 SQLSTATE
+set system to readonly;
+<<SQLSTATE;
+
+-- 28. user01 将系统状态设为运行，预期失败并返回 SQLSTATE
+set system to running;
+<<SQLSTATE;
+
+-- 29. user01 展示激活信息，预期失败并返回 SQLSTATE
+show activation;
+<<SQLSTATE;
+
+-- 30. user01 展示系统信息，预期失败并返回 SQLSTATE
+show system info;
+<<SQLSTATE;
+
+-- 31. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+drop user user01;
+<<NULL;

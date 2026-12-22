@@ -1,0 +1,133 @@
+// 树模型SYSTEM权限：数据库管理权限的授予、转授与撤销
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的用户 user01、user02、user03 以及数据库数据（不存在时忽略）
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;
+
+-- 1. root 创建数据库 root.root_db
+create database root.root_db;
+
+-- 2. 查看数据库列表，预期包含 root.root_db
+show databases;
+
+-- 3. root 创建普通用户 user01、user02、user03
+CREATE USER user01 'Pass@123456789';
+CREATE USER user02 'Pass@123456789';
+CREATE USER user03 'Pass@123456789';
+
+-- 4. 列出用户列表，预期包含新建的三个用户
+list user;
+
+-- 5. 查看三个用户的初始权限，预期均为空
+LIST PRIVILEGES OF USER `user01`;
+LIST PRIVILEGES OF USER `user02`;
+LIST PRIVILEGES OF USER `user03`;
+
+-- 6. root 授予 user01 全局 SYSTEM 权限
+grant system on root.** to user user01;
+
+-- 7. root 尝试对 root.sg.** 授予 SYSTEM 权限，预期失败并返回 SQLSTATE
+grant system on root.sg.** TO USER user02;
+<<SQLSTATE;
+
+-- 8. root 授予 user02 全局 SYSTEM 权限及转授权限
+GRANT SYSTEM ON root.** TO USER user02 with grant option;
+
+-- 9. 查看 user01、user02 授权后的权限列表
+LIST PRIVILEGES OF USER `user01`;
+LIST PRIVILEGES OF USER `user02`;
+
+-- 10. user01 登录
+connect user01/Pass@123456789;
+
+-- 11. user01 查看版本信息，预期成功（版本内容动态，忽略具体结果）
+show version;
+<<CHECKCODE;
+
+-- 12. user01 创建数据库 root.user01_db，预期成功
+create database root.user01_db;
+
+-- 13. user01 创建超过长度限制的数据库路径，预期失败并返回 SQLSTATE
+create database root.qwertyuiop.Y1234567890.qwertyuiop.P1234567890.qwertyuiop.M1234567890.qwertyuiop;
+<<SQLSTATE;
+
+-- 14. user01 创建数据库 root.qwertyuiop.Y1234567890.qwertyuiop.P1234567890.qwertyuiop.M1，预期成功
+create database root.qwertyuiop.Y1234567890.qwertyuiop.P1234567890.qwertyuiop.M1;
+
+-- 15. user01 查看数据库、设备、时间序列与全部 TTL，预期成功
+show databases;
+show devices;
+show timeseries;
+show all ttl;
+
+-- 16. user01 删除数据库 root.user01_db，预期成功
+delete database root.user01_db;
+
+-- 17. user01 创建时间序列，预期因无对应权限失败并返回 SQLSTATE
+create timeseries root.user01_db.d1.s1 with datatype=INT32;
+<<SQLSTATE;
+
+-- 18. user01 写入数据，预期因无对应权限失败并返回 SQLSTATE
+insert into root.user01_db.d1(time,s1) values(1,1);
+<<SQLSTATE;
+
+-- 19. user02 登录
+connect user02/Pass@123456789;
+
+-- 20. user02 查看版本信息，预期成功（版本内容动态，忽略具体结果）
+show version;
+<<CHECKCODE;
+
+-- 21. user02 将 SYSTEM 权限转授给 user03，预期成功
+GRANT SYSTEM ON root.** TO USER user03;
+
+-- 22. user02 创建并删除数据库，预期成功
+create database root.user02_db;
+delete database root.user02_db;
+
+-- 23. user02 撤销自身 SYSTEM 权限，预期成功
+revoke system on root.** from user user02;
+
+-- 24. user02 创建时间序列，预期因无对应权限失败并返回 SQLSTATE
+create timeseries root.user02_db.d1.s1 with datatype=INT32;
+<<SQLSTATE;
+
+-- 25. user02 写入数据，预期因无对应权限失败并返回 SQLSTATE
+insert into root.user02_db.d1(time,s1) values(1,1);
+<<SQLSTATE;
+
+-- 26. user03 登录并查看版本信息，预期成功（版本内容动态，忽略具体结果）
+connect user03/Pass@123456789;
+show version;
+<<CHECKCODE;
+
+-- 27. user03 创建并删除数据库，预期成功（验证转授的 SYSTEM 权限生效）
+create database root.user03_db;
+delete database root.user03_db;
+
+-- 28. root 重新登录并查看 user01 的当前权限
+connect root/TimechoDB@2021;
+LIST PRIVILEGES OF USER `user01`;
+
+-- 29. root 撤销 user01 的 SYSTEM 权限并再次查看权限
+revoke system on root.** from user user01;
+LIST PRIVILEGES OF USER `user01`;
+
+-- 30. 清理环境：删除测试用户和数据库数据
+connect root/TimechoDB@2021;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DELETE DATABASE root.**;
+<<NULL;

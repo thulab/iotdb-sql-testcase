@@ -1,0 +1,151 @@
+// 树模型SYSTEM权限：SYSTEM 权限用户执行 CQ 操作
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.**、用户 user01-user03 和 CQ cq1-cq4（不存在时忽略）
+delete DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP CONTINUOUS QUERY cq1;
+<<NULL;
+DROP CONTINUOUS QUERY cq2;
+<<NULL;
+DROP CONTINUOUS QUERY cq3;
+<<NULL;
+DROP CONTINUOUS QUERY cq4;
+<<NULL;
+
+-- 1. root 创建普通用户 user01、user02、user03
+CREATE USER user01 '@Pass123456789';
+CREATE USER user02 '@Pass123456789';
+CREATE USER user03 '@Pass123456789';
+
+-- 2. root 查看用户列表
+list user;
+
+-- 3. root 授予 user01 SYSTEM 权限、授予 user02 SYSTEM 权限及转授权限
+GRANT SYSTEM ON root.** TO USER user01;
+GRANT SYSTEM ON root.** TO USER user02 WITH GRANT OPTION;
+
+-- 4. root 查看 user01、user02 授权后的权限列表
+list privileges of user user01;
+list privileges of user user02;
+
+-- 5. user01 登录并执行 CQ 操作
+connect user01/@Pass123456789;
+
+-- 6. user01 创建 CQ cq1 与 cq2，预期成功
+CREATE CONTINUOUS QUERY cq1 RESAMPLE EVERY 10s BEGIN SELECT max_value(temperature) INTO root.ln.wf01(temperature_max) FROM root.ln.wf01 GROUP BY(5s) END;
+CREATE CONTINUOUS QUERY cq2 RESAMPLE RANGE 10s BEGIN SELECT avg(temperature) INTO root.ln.wf01(temperature_avg) FROM root.ln.wf01 GROUP BY(5s) END;
+
+-- 7. user01 查看 CQ 列表，预期包含 cq1 与 cq2
+SHOW CONTINUOUS QUERIES;
+
+-- 8. user01 删除 CQ cq1 并再次查看 CQ 列表，预期成功
+DROP CONTINUOUS QUERY cq1;
+SHOW CONTINUOUS QUERIES;
+
+-- 9. user02 登录并执行 SYSTEM 权限转授与 CQ 操作
+connect user02/@Pass123456789;
+
+-- 10. user02 将 SYSTEM 权限转授给 user03，预期成功
+GRANT SYSTEM ON root.** TO USER user03;
+
+-- 11. user02 创建 CQ cq3，预期成功
+CREATE CONTINUOUS QUERY cq3 RESAMPLE EVERY 10s RANGE 20s BEGIN SELECT min_value(temperature) INTO root.ln.wf01(temperature_min) FROM root.ln.wf01 GROUP BY(3s) FILL(100.0) END;
+
+-- 12. user02 查看、删除 CQ cq3 并再次查看 CQ 列表，预期成功
+SHOW CONTINUOUS QUERIES;
+DROP CONTINUOUS QUERY cq3;
+SHOW CONTINUOUS QUERIES;
+
+-- 13. user03 登录并执行 CQ 操作
+connect user03/@Pass123456789;
+
+-- 14. user03 创建 CQ cq4，预期成功
+CREATE CONTINUOUS QUERY cq4 RESAMPLE EVERY 10s RANGE 30s, 10s BEGIN SELECT sum(temperature) INTO root.ln.wf01(temperature_sum) FROM root.ln.wf01 GROUP BY(10s) FILL(100.0) END;
+
+-- 15. user03 查看、删除 CQ cq4 并再次查看 CQ 列表，预期成功
+SHOW CONTINUOUS QUERIES;
+DROP CONTINUOUS QUERY cq4;
+SHOW CQS;
+
+-- 16. root 重新登录并创建时间序列
+connect root/TimechoDB@2021;
+create timeseries root.ln.wf01.status with datatype=BOOLEAN,encoding=PLAIN;
+create timeseries root.ln.wf01.temperature with datatype=FLOAT,encoding=RLE;
+
+-- 17. root 写入 22 条测试数据，每条间隔 1 秒，供 CQ 计算
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.0);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.1);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.2);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.3);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.4);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.5);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.6);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.7);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.8);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,22.9);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.0);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.1);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.2);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.3);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.4);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.5);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.6);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.7);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.8);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,23.9);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,24.0);
+sleep 1000;
+insert into root.ln.wf01(time,status,temperature) values(now(),1,24.1);
+
+-- 18. user01 登录并查询 CQ 结果、查看 CQ 列表、删除 CQ cq2，预期成功
+connect user01/@Pass123456789;
+select count(temperature_avg) from root.ln.wf01;
+show CQs;
+DROP CONTINUOUS QUERY cq2;
+
+-- 19. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP CONTINUOUS QUERY cq1;
+<<NULL;
+DROP CONTINUOUS QUERY cq2;
+<<NULL;
+DROP CONTINUOUS QUERY cq3;
+<<NULL;
+DROP CONTINUOUS QUERY cq4;
+<<NULL;

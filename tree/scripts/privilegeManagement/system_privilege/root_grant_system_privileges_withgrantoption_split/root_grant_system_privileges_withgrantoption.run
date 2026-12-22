@@ -1,0 +1,79 @@
+// 树模型SYSTEM权限：root 授予与转授 SYSTEM 权限
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的用户 user1、user2、test_user1、test_user2（不存在时忽略）
+drop user user1;
+<<NULL;
+drop user user2;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+
+-- 1. 清理环境：删除可能残留的数据库数据
+drop database root.**;
+<<NULL;
+
+-- 2. root 创建用户 user1、user2、test_user1、test_user2
+create user user1 'Pass@12345678';
+create user user2 'Pass@12345678';
+create user test_user1 'Pass@12345678';
+create user test_user2 'Pass@12345678';
+
+-- 3. 查看用户列表
+list user;
+
+-- 4. root 查看自己拥有的全部权限
+list privileges of user root;
+
+-- 5. 查看 user1 的初始权限
+list privileges of user user1;
+
+-- 6. root 授予 user1 SYSTEM 权限并查看授权结果
+grant system on root.** to user user1;
+list privileges of user user1;
+
+-- 7. 查看 user2 的初始权限
+list privileges of user user2;
+
+-- 8. root 授予 user2 SYSTEM 权限及转授权限并查看授权结果
+grant system on root.** to user user2 with grant option;
+list privileges of user user2;
+
+-- 9. 查看 test_user1、test_user2 的初始权限
+list privileges of user test_user1;
+list privileges of user test_user2;
+
+-- 10. user1 登录并查看自身权限
+connect user1/Pass@12345678;
+list privileges of user user1;
+
+-- 11. user1 将 SYSTEM 权限授予 test_user1，预期因无转授权限失败并返回 SQLSTATE
+grant system on root.** to user test_user1;
+<<SQLSTATE;
+
+-- 12. user2 登录并查看自身权限
+connect user2/Pass@12345678;
+list privileges of user user2;
+
+-- 13. user2 将 SYSTEM 权限授予 test_user2，预期成功
+grant system on root.** to user test_user2;
+
+-- 14. test_user2 登录并查看自身权限
+connect test_user2/Pass@12345678;
+list privileges of user test_user2;
+
+-- 15. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+drop user user1;
+<<NULL;
+drop user user2;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+drop database root.**;
+<<NULL;

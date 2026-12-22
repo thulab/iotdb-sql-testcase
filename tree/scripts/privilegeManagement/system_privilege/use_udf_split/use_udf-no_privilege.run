@@ -1,0 +1,52 @@
+// 树模型SYSTEM权限：无 SYSTEM 权限用户执行 UDF 操作失败
+// 说明：脚本包含 CREATE FUNCTION，PLM 验证实例未预置 UDF jar，属平台不支持能力
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.**、用户 user01 和函数 example（不存在时忽略）
+delete DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP FUNCTION example;
+<<NULL;
+
+-- 1. root 注册 UDF example
+CREATE FUNCTION example AS 'org.apache.iotdb.udf.UDTFExample';
+
+-- 2. root 创建普通用户 user01
+CREATE USER user01 '@Pass123456789';
+
+-- 3. root 查看已注册的 UDF 列表
+show functions;
+
+-- 4. root 查看用户列表
+list user;
+
+-- 5. root 查看 user01 的初始权限，预期为空
+list privileges of user user01;
+
+-- 6. user01 登录
+connect user01/@Pass123456789;
+
+-- 7. user01 注册 UDF example_cp，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+CREATE FUNCTION example_cp AS 'org.apache.iotdb.udf.UDTFExample';
+<<SQLSTATE;
+
+-- 8. user01 查看已注册的 UDF 列表
+SHOW FUNCTIONS;
+
+-- 9. user01 卸载 UDF example，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+DROP FUNCTION example;
+<<SQLSTATE;
+
+-- 10. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP FUNCTION example;
+<<NULL;
+DROP FUNCTION example_cp;
+<<NULL;

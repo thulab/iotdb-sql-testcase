@@ -1,0 +1,66 @@
+// 树模型SYSTEM权限：无 SYSTEM 权限用户管理 TRIGGER 失败
+// 说明：脚本包含 CREATE STATELESS TRIGGER，PLM 验证实例未预置 trigger jar，属平台不支持能力
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.**、触发器 stateless01-stateless03 和用户 user02、user_01（不存在时忽略）
+drop database root.**;
+<<NULL;
+drop trigger stateless01;
+<<NULL;
+drop trigger stateless02;
+<<NULL;
+drop trigger stateless03;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user_01;
+<<NULL;
+
+-- 1. root 创建普通用户 user02 与触发器凭证用户 user_01
+create user user02 'Pass@123456789';
+create user user_01 'Pass@123456789';
+
+-- 2. user02 登录并查看当前用户
+connect user02/Pass@123456789;
+show current_user;
+
+-- 3. user02 查看自身权限，预期为空
+list privileges of user user02;
+
+-- 4. user02 创建触发器 stateless03，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+CREATE STATELESS TRIGGER `stateless03`
+AFTER INSERT
+ON root.triggertest.**
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'user'='user_01',
+  'password' = '@Pass123456789',
+  'lo' = '30',
+  'hi' = '45.5'
+);
+<<SQLSTATE;
+
+-- 5. user02 查看触发器列表，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+show triggers;
+<<SQLSTATE;
+
+-- 6. user02 删除触发器 stateless03，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+drop trigger stateless03;
+<<SQLSTATE;
+
+-- 7. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+drop database root.**;
+<<NULL;
+drop trigger stateless01;
+<<NULL;
+drop trigger stateless02;
+<<NULL;
+drop trigger stateless03;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user_01;
+<<NULL;

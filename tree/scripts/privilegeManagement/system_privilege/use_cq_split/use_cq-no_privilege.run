@@ -1,0 +1,54 @@
+// 树模型SYSTEM权限：无 SYSTEM 权限用户执行 CQ 操作失败
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.**、用户 user01 和 CQ cq1、cq2（不存在时忽略）
+delete DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP CONTINUOUS QUERY cq1;
+<<NULL;
+DROP CONTINUOUS QUERY cq2;
+<<NULL;
+
+-- 1. root 创建 CQ cq1，供后续无权限删除断言使用
+CREATE CONTINUOUS QUERY cq1 RESAMPLE EVERY 10s BEGIN SELECT max_value(temperature) INTO root.ln.wf01(temperature_max) FROM root.ln.wf01 GROUP BY(5s) END;
+
+-- 2. root 创建普通用户 user01
+CREATE USER user01 '@Pass123456789';
+
+-- 3. root 查看 CQ 列表
+show cqs;
+
+-- 4. root 查看用户列表
+list user;
+
+-- 5. root 查看 user01 的初始权限，预期为空
+list privileges of user user01;
+
+-- 6. user01 登录
+connect user01/@Pass123456789;
+
+-- 7. user01 创建 CQ cq2，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+CREATE CONTINUOUS QUERY cq2 RESAMPLE RANGE 10s BEGIN SELECT avg(temperature) INTO root.ln.wf01(temperature_avg) FROM root.ln.wf01 GROUP BY(5s) END;
+<<SQLSTATE;
+
+-- 8. user01 查看连续查询列表，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+SHOW CONTINUOUS QUERIES;
+<<SQLSTATE;
+
+-- 9. user01 删除 CQ cq1，预期因无 SYSTEM 权限失败并返回 SQLSTATE
+DROP CONTINUOUS QUERY cq1;
+<<SQLSTATE;
+
+-- 10. root 重新登录并清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP CONTINUOUS QUERY cq1;
+<<NULL;
+DROP CONTINUOUS QUERY cq2;
+<<NULL;

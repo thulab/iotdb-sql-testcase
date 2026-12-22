@@ -1,0 +1,88 @@
+// 树模型SYSTEM权限：SYSTEM 权限用户执行 UDF 操作
+// 说明：脚本包含 CREATE FUNCTION，PLM 验证实例未预置 UDF jar，属平台不支持能力
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的数据库数据 root.**、用户 user01-user03 和函数 example、example_01、example_02（不存在时忽略）
+delete DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+DROP FUNCTION example;
+<<NULL;
+DROP FUNCTION example_01;
+<<NULL;
+DROP FUNCTION example_02;
+<<NULL;
+
+-- 1. root 创建普通用户 user01、user02、user03
+CREATE USER user01 '@Pass123456789';
+CREATE USER user02 '@Pass123456789';
+CREATE USER user03 '@Pass123456789';
+
+-- 2. root 查看用户列表
+list user;
+
+-- 3. root 授予 user01 SYSTEM 权限、授予 user02 SYSTEM 权限及转授权限
+GRANT SYSTEM ON root.** TO USER user01;
+GRANT SYSTEM ON root.** TO USER user02 WITH GRANT OPTION;
+
+-- 4. root 查看 user01、user02 授权后的权限列表
+list privileges of user user01;
+list privileges of user user02;
+
+-- 5. user01 登录并注册 UDF example_01
+connect user01/@Pass123456789;
+CREATE FUNCTION example_01 AS 'org.apache.iotdb.udf.UDTFExample';
+
+-- 6. user01 查看已注册的 UDF 列表并卸载 example_01，预期成功
+show functions;
+drop function example_01;
+
+-- 7. user02 登录并转授 SYSTEM 权限给 user03
+connect user02/@Pass123456789;
+GRANT SYSTEM ON root.** TO USER user03;
+
+-- 8. user02 注册 UDF example_02，查看列表并卸载，预期成功
+CREATE FUNCTION example_02 AS 'org.apache.iotdb.udf.UDTFExample';
+show functions;
+drop function example_02;
+
+-- 9. user03 登录并注册 UDF example，预期成功
+connect user03/@Pass123456789;
+CREATE FUNCTION example AS 'org.apache.iotdb.udf.UDTFExample';
+
+-- 10. user03 查看已注册的 UDF 列表
+show functions;
+
+-- 11. root 重新登录并创建时间序列、写入测试数据
+connect root/TimechoDB@2021;
+create timeseries root.sg.d1.s1 with datatype=INT32;
+create timeseries root.sg.d1.s2 with datatype=INT32;
+insert into root.sg.d1(time,s1,s2) values(1,1,1);
+insert into root.sg.d1(time,s1,s2) values(2,2,2);
+
+-- 12. root 查看已注册的 UDF 列表并执行 UDF 查询，预期成功
+show functions;
+select example(*) from root.sg.d1;
+
+-- 13. root 清理环境
+connect root/TimechoDB@2021;
+delete DATABASE root.**;
+<<NULL;
+DROP USER user01;
+<<NULL;
+DROP USER user02;
+<<NULL;
+DROP USER user03;
+<<NULL;
+drop function example;
+<<NULL;
+drop function example_01;
+<<NULL;
+drop function example_02;
+<<NULL;
