@@ -1,0 +1,82 @@
+// 树模型PIPE操作权限：WITH GRANT OPTION 转授 SYSTEM 权限后操作 PIPEPLUGIN
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 清理可能残留的 PIPEPLUGIN tree_count_processor_user_granted（不存在时忽略）
+drop pipeplugin tree_count_processor_user_granted;
+<<NULL;
+
+-- 2. 清理可能残留的测试用户 user_granted（不存在时忽略）
+drop user user_granted;
+<<NULL;
+
+-- 3. 清理可能残留的测试用户 user_grant（不存在时忽略）
+drop user user_grant;
+<<NULL;
+
+-- 4. root 创建用户 user_grant
+create user user_grant 'paSs1234@56#*^1';
+
+-- 5. root 将 SYSTEM、SECURITY 权限授予 user_grant 并允许转授权
+GRANT SYSTEM, SECURITY on root.** to USER user_grant WITH GRANT OPTION;
+
+-- 6. root 创建用户 user_granted
+create user user_granted 'paSs1234@56789';
+
+-- 7. root 查看 user_grant 的权限，预期包含 SYSTEM、SECURITY 和转授权标记
+LIST PRIVILEGES OF USER user_grant;
+
+-- 8. 获授权用户 user_granted 在未获转授时登录
+connect user_granted/paSs1234@56789;
+
+-- 9. 查看 user_granted 的权限，预期为空
+LIST PRIVILEGES OF USER user_granted;
+
+-- 10. 未获得转授的 user_granted 创建 PIPEPLUGIN，预期报错
+CREATE PIPEPLUGIN tree_count_processor_user_granted as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-tree-2.0.jar';
+<<SQLSTATE;
+
+-- 11. 未获得转授的 user_granted 查看 PIPEPLUGIN 列表，预期报错
+SHOW PIPEPLUGINS;
+<<SQLSTATE;
+
+-- 12. 未获得转授的 user_granted 删除 PIPEPLUGIN，预期报错
+DROP PIPEPLUGIN tree_count_processor_user_granted;
+<<SQLSTATE;
+
+-- 13. 具有转授权限的 user_grant 登录
+connect user_grant/paSs1234@56#*^1;
+
+-- 14. user_grant 将 SYSTEM 权限转授予 user_granted
+GRANT SYSTEM on root.** to USER user_granted;
+
+-- 15. 获得转授的 user_granted 登录
+connect user_granted/paSs1234@56789;
+
+-- 16. 查看 user_granted 的权限，预期包含转授的 SYSTEM
+LIST PRIVILEGES OF USER user_granted;
+
+-- 17. 获得转授的 user_granted 创建 PIPEPLUGIN，预期成功
+CREATE PIPEPLUGIN tree_count_processor_user_granted as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-tree-2.0.jar';
+
+-- 18. 获得转授的 user_granted 查看 PIPEPLUGIN 列表，预期包含新插件
+SHOW PIPEPLUGINS;
+
+-- 19. 获得转授的 user_granted 删除 PIPEPLUGIN，预期成功
+DROP PIPEPLUGIN tree_count_processor_user_granted;
+
+-- 20. root 重新登录
+connect root/TimechoDB@2021;
+
+-- 21. 清理可能残留的 PIPEPLUGIN tree_count_processor_user_granted（不存在时忽略）
+drop pipeplugin tree_count_processor_user_granted;
+<<NULL;
+
+-- 22. 清理可能残留的测试用户 user_granted（不存在时忽略）
+drop user user_granted;
+<<NULL;
+
+-- 23. 清理可能残留的测试用户 user_grant（不存在时忽略）
+drop user user_grant;
+<<NULL;

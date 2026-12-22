@@ -1,0 +1,38 @@
+// 树模型运维操作权限：转授权限用户及被授权用户执行 LOAD CONFIGURATION 失败
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的普通用户 user_transfer 和 user_02
+DROP USER user_transfer;
+<<NULL;
+DROP USER user_02;
+<<NULL;
+
+-- 2. root 创建用户 user_transfer 和 user_02，授予 user_transfer SYSTEM、READ 权限及转授权限
+CREATE USER user_transfer 'Pass@123456789';
+CREATE USER user_02 'Pass@123456789';
+GRANT SYSTEM, read ON root.** TO USER user_transfer WITH GRANT OPTION;
+LIST PRIVILEGES OF USER user_transfer;
+
+-- 3. user_transfer 登录
+connect user_transfer/Pass@123456789;
+
+-- 4. user_transfer 执行 LOAD CONFIGURATION，预期因仅超级管理员可执行而失败并返回 SQLSTATE
+LOAD CONFIGURATION;
+<<SQLSTATE;
+
+-- 5. user_transfer 将 SYSTEM 权限转授给用户 user_02
+GRANT SYSTEM ON root.** TO USER user_02;
+
+-- 6. user_02 登录
+connect user_02/Pass@123456789;
+
+-- 7. user_02 执行 LOAD CONFIGURATION，预期因仅超级管理员可执行而失败并返回 SQLSTATE
+LOAD CONFIGURATION;
+<<SQLSTATE;
+
+-- 8. root 重新登录并清理环境：删除普通用户 user_transfer 和 user_02
+connect root/TimechoDB@2021;
+DROP USER user_transfer;
+DROP USER user_02;

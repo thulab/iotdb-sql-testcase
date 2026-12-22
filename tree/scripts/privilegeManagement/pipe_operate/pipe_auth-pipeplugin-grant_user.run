@@ -1,0 +1,47 @@
+// 树模型PIPE操作权限：授予普通用户 SYSTEM 权限后可操作 PIPEPLUGIN
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 清理可能残留的 PIPEPLUGIN tree_count_processor_user_new（不存在时忽略）
+drop pipeplugin tree_count_processor_user_new;
+<<NULL;
+
+-- 2. 清理可能残留的测试用户 user_new（不存在时忽略）
+drop user user_new;
+<<NULL;
+
+-- 3. root 创建用户 user_new
+create user user_new 'paSs1234@56789';
+
+-- 4. root 将 SYSTEM 权限授予用户 user_new
+GRANT SYSTEM on root.** TO USER user_new;
+
+-- 5. 已授权用户 user_new 登录
+connect user_new/paSs1234@56789;
+
+-- 6. 查看 user_new 的权限，预期包含 SYSTEM
+LIST PRIVILEGES OF USER user_new;
+
+-- 7. 已授权用户创建 PIPEPLUGIN tree_count_processor_user_new，预期成功
+CREATE PIPEPLUGIN tree_count_processor_user_new as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-tree-2.0.jar';
+
+-- 8. 已授权用户查看 PIPEPLUGIN 列表，预期包含新创建的插件
+SHOW PIPEPLUGINS;
+
+-- 9. 已授权用户删除 PIPEPLUGIN tree_count_processor_user_new，预期成功
+DROP PIPEPLUGIN tree_count_processor_user_new;
+
+-- 10. 再次查看 PIPEPLUGIN 列表，预期新创建的插件已被删除
+SHOW PIPEPLUGINS;
+
+-- 11. root 重新登录
+connect root/TimechoDB@2021;
+
+-- 12. 清理可能残留的 PIPEPLUGIN tree_count_processor_user_new（不存在时忽略）
+drop pipeplugin tree_count_processor_user_new;
+<<NULL;
+
+-- 13. 清理可能残留的测试用户 user_new（不存在时忽略）
+drop user user_new;
+<<NULL;

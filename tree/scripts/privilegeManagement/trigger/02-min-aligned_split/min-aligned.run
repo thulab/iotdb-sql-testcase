@@ -1,0 +1,116 @@
+// 树模型TRIGGER操作权限：拥有 SYSTEM 权限的用户管理对齐序列触发器并校验写入与 select into
+
+-- 0. 连接数据库，使用 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的数据库、触发器及用户 user_01、user_02、user_trigger
+drop database root.**;
+<<NULL;
+drop trigger stateless01;
+<<NULL;
+drop trigger `stateful-02`;
+<<NULL;
+DROP USER user_01;
+<<NULL;
+DROP USER user_02;
+<<NULL;
+DROP USER user_trigger;
+<<NULL;
+
+-- 2. 创建插件用户 user_01 并授予 root.ln.** 写权限；创建触发器管理用户 user_trigger 并授予 root.** 的 SYSTEM 权限；创建数据写入用户 user_02 并授予 root.triggertest.** 的 write_data 权限
+CREATE USER user_01 '@Pass123456789';
+GRANT write ON root.ln.** TO USER user_01;
+LIST PRIVILEGES OF USER user_01;
+CREATE USER user_trigger '@Pass123456789';
+GRANT SYSTEM ON root.** TO USER user_trigger;
+CREATE USER user_02 '@Pass123456789';
+GRANT write_data ON root.triggertest.** TO USER user_02;
+
+-- 3. 创建数据库 root.triggertest、root.ln 及对齐时间序列 d1(s1, s2)
+create database root.triggertest;
+create database root.ln;
+CREATE aligned TIMESERIES root.triggertest.d1(s1 DATATYPE=DOUBLE ENCODING=GORILLA compression=LZ4, s2 DATATYPE=DOUBLE ENCODING=GORILLA compression=snappy);
+
+-- 4. user_trigger 登录并查看权限
+connect user_trigger/@Pass123456789;
+LIST PRIVILEGES OF USER user_trigger;
+
+-- 5. user_trigger 创建无状态触发器 stateless01 和有状态触发器 stateful-02，并查看触发器列表
+CREATE STATELESS TRIGGER `stateless01`
+AFTER INSERT
+ON root.triggertest.*.s1
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'user'='user_01',
+  'password' = '@Pass123456789',
+  'lo' = '30',
+  'hi' = '45.5'
+);
+CREATE STATEful TRIGGER `stateful-02`
+BEFORE INSERT
+ON root.triggertest.*.s2
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'user'='user_01',
+  'password' = '@Pass123456789',
+  'lo' = '10',
+  'hi' = '15.5'
+);
+show triggers;
+
+-- 6. user_02 登录并查看权限
+connect user_02/@Pass123456789;
+LIST PRIVILEGES OF USER user_02;
+
+-- 7. user_02 分别向 s1、s2 写入数据，等待后查询 d1 数据
+insert into root.triggertest.d1(time, s1) values (1, 24),(2,33);
+insert into root.triggertest.d1(time, s2) values (1, 13),(2,8.8);
+sleep 500;
+select * from root.triggertest.d1;
+
+-- 8. user_01 登录查询告警表，预期 2 条；user_01 无 root.triggertest 写权限，插入数据预期返回 SQLSTATE，再次查询告警表预期仍为 2 条
+connect user_01/@Pass123456789;
+LIST PRIVILEGES OF USER user_01;
+select count(*) from root.ln.alerting;
+insert into root.triggertest.d1(time, s1, s2) values (21, 40, 15),(22,39,8),(23,9,13),(24,8,9),(25,113,217);
+<<SQLSTATE;
+select count(*) from root.ln.alerting;
+
+-- 9. root 登录授予 user_02 root.triggertest.** 的 write_schema 权限，并查看全部数据
+connect root/TimechoDB@2021;
+grant write_schema on root.triggertest.** to user user_02;
+select * from root.triggertest.** align by device;
+
+-- 10. user_02 登录查看权限，执行 select into 写入 new_d1 并查询结果
+connect user_02/@Pass123456789;
+LIST PRIVILEGES OF USER user_02;
+select s1,s2 into root.triggertest.new_d1(s1,s2) from root.triggertest.d1;
+select * from root.triggertest.new_d1;
+
+-- 11. 等待触发器执行后，user_01 登录查询告警表，预期 4 条
+sleep 500;
+connect user_01/@Pass123456789;
+select count(*) from root.ln.alerting;
+
+-- 12. user_trigger 登录删除两个触发器并查看触发器列表
+connect user_trigger/@Pass123456789;
+drop trigger stateless01;
+drop trigger `stateful-02`;
+show triggers;
+
+-- 13. root 登录清理环境：删除数据库、触发器及用户
+connect root/TimechoDB@2021;
+drop database root.**;
+<<NULL;
+drop trigger stateless01;
+<<NULL;
+drop trigger `stateful-02`;
+<<NULL;
+DROP USER user_01;
+<<NULL;
+DROP USER user_02;
+<<NULL;
+DROP USER user_trigger;
+<<NULL;

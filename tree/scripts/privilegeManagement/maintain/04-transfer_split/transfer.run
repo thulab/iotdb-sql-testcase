@@ -1,0 +1,141 @@
+// 树模型运维操作权限：带转授权限用户授予 SYSTEM 权限并执行运维操作
+
+// 说明：LOAD CONFIGURATION 属于平台不支持的控制指令，已单独拆分为 transfer-load_configuration.run
+// 说明：MERGE 因手动合并会导致性能问题，当前版本执行预期失败并返回 SQLSTATE
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的普通用户 user_transfer 和 user_02
+DROP USER user_transfer;
+<<NULL;
+DROP USER user_02;
+<<NULL;
+
+-- 2. root 创建用户 user_transfer 和 user_02，授予 user_transfer SYSTEM、READ 权限及转授权限
+CREATE USER user_transfer 'Pass@123456789';
+CREATE USER user_02 'Pass@123456789';
+GRANT SYSTEM, read ON root.** TO USER user_transfer WITH GRANT OPTION;
+LIST PRIVILEGES OF USER user_transfer;
+
+-- 3. user_transfer 登录
+connect user_transfer/Pass@123456789;
+
+-- 4. user_transfer 查看版本信息，预期成功
+SHOW VERSION;
+
+-- 5. user_transfer 查看集群信息，预期成功（结果含动态信息，忽略具体内容）
+show cluster;
+<<CHECKCODE;
+
+-- 6. user_transfer 查看集群详细信息，预期成功（结果含动态信息，忽略具体内容）
+show cluster details;
+<<CHECKCODE;
+
+-- 7. user_transfer 查看系统变量，预期成功
+show variables;
+
+-- 8. user_transfer 查看查询进程列表，预期成功（结果含动态信息，忽略具体内容）
+SHOW QUERY PROCESSLIST;
+<<CHECKCODE;
+
+-- 9. user_transfer 终止所有查询，预期成功
+kill all queries;
+
+-- 10. user_transfer 查看 Region 信息，预期成功（结果含动态信息，忽略具体内容）
+SHOW REGIONS;
+<<CHECKCODE;
+
+-- 11. user_transfer 查看 SchemaRegion 信息，预期成功（结果含动态信息，忽略具体内容）
+SHOW SCHEMA REGIONS;
+<<CHECKCODE;
+
+-- 12. user_transfer 查看 DataRegion 信息，预期成功（结果含动态信息，忽略具体内容）
+SHOW DATA REGIONS;
+<<CHECKCODE;
+
+-- 13. user_transfer 执行 FLUSH，预期成功
+FLUSH;
+
+-- 14. user_transfer 执行 CLEAR CACHE，预期成功
+CLEAR CACHE;
+
+-- 15. user_transfer 将系统状态设置为只读，预期成功
+SET SYSTEM TO READONLY;
+
+-- 16. user_transfer 将系统状态恢复为运行，预期成功
+SET SYSTEM TO RUNNING;
+
+-- 17. user_transfer 查看 ConfigNode 列表，预期成功
+show confignodes;
+
+-- 18. user_transfer 查看 DataNode 列表，预期成功
+show datanodes;
+
+-- 19. user_transfer 将 SYSTEM 权限转授给用户 user_02；user_02 无 SECURITY 权限，查看授权结果预期失败
+GRANT SYSTEM ON root.** TO USER user_02;
+LIST PRIVILEGES OF USER user_02;
+<<SQLSTATE;
+
+-- 20. user_02 登录
+connect user_02/Pass@123456789;
+
+-- 21. user_02 查看集群信息，预期成功（结果含动态信息，忽略具体内容）
+SHOW CLUSTER;
+<<CHECKCODE;
+
+-- 22. user_02 查看集群详细信息，预期成功（结果含动态信息，忽略具体内容）
+SHOW CLUSTER DETAILS;
+<<CHECKCODE;
+
+-- 23. user_02 查看系统变量，预期成功
+SHOW VARIABLES;
+
+-- 24. user_02 查看查询进程列表，预期成功（结果含动态信息，忽略具体内容）
+SHOW QUERY PROCESSLIST;
+<<CHECKCODE;
+
+-- 25. user_02 终止所有查询，预期成功
+KILL ALL QUERIES;
+
+-- 26. user_02 查看 Region 信息，预期成功（结果含动态信息，忽略具体内容）
+SHOW REGIONS;
+<<CHECKCODE;
+
+-- 27. user_02 查看 SchemaRegion 信息，预期成功（结果含动态信息，忽略具体内容）
+SHOW SCHEMA REGIONS;
+<<CHECKCODE;
+
+-- 28. user_02 查看 DataRegion 信息，预期成功（结果含动态信息，忽略具体内容）
+SHOW DATA REGIONS;
+<<CHECKCODE;
+
+-- 29. user_02 执行 FLUSH，预期成功
+FLUSH;
+
+-- 30. user_02 执行 CLEAR CACHE，预期成功
+CLEAR CACHE;
+
+-- 31. user_02 执行 MERGE，预期失败并返回 SQLSTATE
+MERGE;
+<<SQLSTATE;
+
+-- 32. user_02 将系统状态设置为只读，预期成功
+SET SYSTEM TO READONLY;
+
+-- 33. user_02 将系统状态恢复为运行，预期成功
+SET SYSTEM TO RUNNING;
+
+-- 34. user_02 查看 ConfigNode 列表，预期成功
+show confignodes;
+
+-- 35. user_02 查看 DataNode 列表，预期成功
+show datanodes;
+
+-- 36. root 重新登录并查看 user_02 的权限，确认 SYSTEM 权限已授予
+connect root/TimechoDB@2021;
+LIST PRIVILEGES OF USER user_02;
+
+-- 37. 清理环境：root 删除普通用户 user_transfer 和 user_02
+DROP USER user_transfer;
+DROP USER user_02;

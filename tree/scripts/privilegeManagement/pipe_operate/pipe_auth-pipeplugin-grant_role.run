@@ -1,0 +1,61 @@
+// 树模型PIPE操作权限：SYSTEM 权限角色关联普通用户后可操作 PIPEPLUGIN
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 清理可能残留的 PIPEPLUGIN `tree中文_count_processor_user_role`（不存在时忽略）
+drop pipeplugin `tree中文_count_processor_user_role`;
+<<NULL;
+
+-- 2. 清理可能残留的测试用户 user_role（不存在时忽略）
+drop user user_role;
+<<NULL;
+
+-- 3. 清理可能残留的测试角色 role_pipe（不存在时忽略）
+drop role role_pipe;
+<<NULL;
+
+-- 4. root 创建角色 role_pipe
+CREATE ROLE role_pipe;
+
+-- 5. root 将 SYSTEM 权限授予角色 role_pipe
+GRANT SYSTEM on root.** to role role_pipe;
+
+-- 6. root 创建用户 user_role
+CREATE USER user_role 'paSs1234@56789';
+
+-- 7. root 将数据权限 write 授予用户 user_role
+GRANT write ON root.** TO USER user_role;
+
+-- 8. root 将角色 role_pipe 关联给用户 user_role
+GRANT role role_pipe to user_role;
+
+-- 9. 已关联角色的 user_role 登录
+connect user_role/paSs1234@56789;
+
+-- 10. 查看 user_role 的权限，预期包含角色 role_pipe 的 SYSTEM 权限
+LIST PRIVILEGES OF USER user_role;
+
+-- 11. 角色授权后创建中文名 PIPEPLUGIN，预期成功
+CREATE PIPEPLUGIN `tree中文_count_processor_user_role` as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-tree-2.0.jar';
+
+-- 12. 角色授权后查看 PIPEPLUGIN 列表，预期包含中文名插件
+SHOW PIPEPLUGINS;
+
+-- 13. 角色授权后删除中文名 PIPEPLUGIN，预期成功
+DROP PIPEPLUGIN `tree中文_count_processor_user_role`;
+
+-- 14. root 重新登录
+connect root/TimechoDB@2021;
+
+-- 15. 清理可能残留的 PIPEPLUGIN `tree中文_count_processor_user_role`（不存在时忽略）
+drop pipeplugin `tree中文_count_processor_user_role`;
+<<NULL;
+
+-- 16. 清理可能残留的测试用户 user_role（不存在时忽略）
+drop user user_role;
+<<NULL;
+
+-- 17. 清理可能残留的测试角色 role_pipe（不存在时忽略）
+drop role role_pipe;
+<<NULL;

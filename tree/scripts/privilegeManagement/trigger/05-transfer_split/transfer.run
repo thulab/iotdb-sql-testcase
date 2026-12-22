@@ -1,0 +1,95 @@
+// 树模型TRIGGER操作权限：权限转授用户授予最小权限集后创建触发器并写入
+
+-- 0. 连接数据库，使用 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的数据库、触发器及用户 user_01、user_with_grant
+drop database root.**;
+<<NULL;
+drop trigger stateless01;
+<<NULL;
+drop trigger `stateful-02`;
+<<NULL;
+DROP USER user_01;
+<<NULL;
+DROP USER user_with_grant;
+<<NULL;
+
+-- 2. 创建普通用户 user_01 和带转授权限的用户 user_with_grant，并授予 user_with_grant root.ln.** 的 write_data 权限及 root.** 的 write、system 权限
+CREATE USER user_01 'Pass@123456789';
+CREATE USER `user_with_grant` 'Pass@123456789';
+grant write_data on root.ln.** to user user_with_grant with grant option;
+grant write, system on root.** to user user_with_grant with grant option;
+
+-- 3. 创建数据库 root.triggertest、root.ln
+create database root.triggertest;
+create database root.ln;
+
+-- 4. user_with_grant 登录查看权限，创建时间序列 d1.s1、d1.s2 与告警表 root.ln.alerting
+connect user_with_grant/Pass@123456789;
+LIST PRIVILEGES OF USER user_with_grant;
+CREATE TIMESERIES root.triggertest.d1.s1 WITH DATATYPE=DOUBLE, ENCODING=GORILLA, compression=LZ4;
+CREATE TIMESERIES root.triggertest.d1.s2 WITH DATATYPE=DOUBLE, ENCODING=GORILLA, compression=snappy;
+create aligned timeseries root.ln.alerting(alert_content text, table_name text);
+
+-- 5. user_with_grant 向 user_01 转授 system、write_data、write 权限（均带 WITH GRANT OPTION）
+grant system on root.** to user user_01 with grant option;
+grant write_data on root.ln.** to user user_01 with grant option;
+grant write on root.** to user user_01 with grant option;
+
+-- 6. user_01 登录查看权限
+connect user_01/Pass@123456789;
+LIST PRIVILEGES OF USER user_01;
+
+-- 7. user_01 创建无状态触发器 stateless01 和有状态触发器 stateful-02，并查看触发器列表
+CREATE STATELESS TRIGGER `stateless01`
+AFTER INSERT
+ON root.triggertest.*.s1
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'user'='user_01',
+  'password' = 'Pass@123456789',
+  'lo' = '30',
+  'hi' = '45.5'
+);
+CREATE STATEful TRIGGER `stateful-02`
+BEFORE INSERT
+ON root.triggertest.*.s2
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'user'='user_01',
+  'password' = 'Pass@123456789',
+  'lo' = '10',
+  'hi' = '15.5'
+);
+show triggers;
+
+-- 8. user_01 向触发器相关序列写入数据，查询告警表预期 4 条并查看 d1 数据
+insert into root.triggertest.d1(time, s1) values (1, 24),(2,40);
+insert into root.triggertest.d1(time, s2) values (1, 13),(2,1);
+insert into root.triggertest.d1(time,s1,s2) values (3,null,4),(4,14,null),(5,55,45);
+select count(*) from root.ln.alerting;
+select * from root.triggertest.d1;
+
+-- 9. user_01 执行 select into 写入 new_d1，查询告警表预期 8 条并查看 new_d1 数据
+select s1,s2 into root.triggertest.new_d1(s1,s2) from root.triggertest.d1;
+select count(*) from root.ln.alerting;
+select * from root.triggertest.new_d1;
+
+-- 10. user_01 删除两个触发器并查看触发器列表
+drop trigger stateless01;
+drop trigger `stateful-02`;
+show triggers;
+
+-- 11. root 登录清理环境：删除数据库、触发器及用户
+connect root/TimechoDB@2021;
+drop database root.**;
+<<NULL;
+drop trigger stateless02;
+<<NULL;
+DROP USER user_01;
+<<NULL;
+DROP USER user_with_grant;
+<<NULL;

@@ -1,0 +1,32 @@
+// 树模型运维操作权限：系统运维场景执行 LOAD CONFIGURATION 失败
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的数据库 root.** 和普通用户 user1
+drop database root.**;
+<<NULL;
+drop user user1;
+<<NUll;
+
+-- 2. root 创建普通用户 user1
+create user user1 'Pass@123456789';
+
+-- 3. root 将 SYSTEM 权限授予 user1
+grant system on root.** to user user1;
+
+-- 4. user1 登录
+connect user1/Pass@123456789;
+
+-- 5. user1 执行 LOAD CONFIGURATION，预期因仅超级管理员可执行而失败并返回 SQLSTATE
+load configuration;
+<<SQLSTATE;
+
+-- 6. root 重新登录
+connect root/TimechoDB@2021;
+
+-- 7. 清理环境：删除测试数据库和普通用户 user1
+drop database root.**;
+<<NULL;
+drop user user1;
+<<NUll;

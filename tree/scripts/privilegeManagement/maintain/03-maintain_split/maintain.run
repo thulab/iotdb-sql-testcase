@@ -1,0 +1,78 @@
+// 树模型运维操作权限：SYSTEM 权限用户执行集群运维命令
+
+// 说明：LOAD CONFIGURATION 属于平台不支持的控制指令，已单独拆分为 maintain-load_configuration.run
+// 说明：MERGE 因手动合并会导致性能问题，原用例已移除
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的普通用户 user_maintain
+DROP USER user_maintain;
+<<NULL;
+
+-- 2. root 创建用户 user_maintain 并授予 SYSTEM 权限，查看授权结果
+CREATE USER user_maintain 'Pass@123456789';
+GRANT SYSTEM ON root.** TO USER user_maintain;
+LIST PRIVILEGES OF USER user_maintain;
+
+-- 3. user_maintain 登录
+connect user_maintain/Pass@123456789;
+
+-- 4. user_maintain 查看版本信息，预期成功
+show version;
+
+-- 5. user_maintain 查看集群信息，预期成功（结果含动态信息，忽略具体内容）
+show cluster;
+<<CHECKCODE;
+
+-- 6. user_maintain 查看集群详细信息，预期成功（结果含动态信息，忽略具体内容）
+show cluster details;
+<<CHECKCODE;
+
+-- 7. user_maintain 查看激活信息，预期成功
+show activation;
+<<CHECKCODE;
+
+-- 8. user_maintain 查看系统变量，预期成功
+show variables;
+
+-- 9. user_maintain 查看查询进程列表，预期成功（结果含动态信息，忽略具体内容）
+SHOW QUERY PROCESSLIST;
+<<CHECKCODE;
+
+-- 10. user_maintain 终止所有查询，预期成功
+kill all queries;
+
+-- 11. user_maintain 查看 Region 信息，预期成功（结果含动态信息，忽略具体内容）
+show regions;
+<<CHECKCODE;
+
+-- 12. user_maintain 查看 SchemaRegion 信息，预期成功（结果含动态信息，忽略具体内容）
+show schema regions;
+<<CHECKCODE;
+
+-- 13. user_maintain 查看 DataRegion 信息，预期成功（结果含动态信息，忽略具体内容）
+show data regions;
+<<CHECKCODE;
+
+-- 14. user_maintain 执行 FLUSH，预期成功
+flush;
+
+-- 15. user_maintain 执行 CLEAR CACHE，预期成功
+clear cache;
+
+-- 16. user_maintain 将系统状态设置为只读，预期成功
+set system to readonly;
+
+-- 17. user_maintain 将系统状态恢复为运行，预期成功
+set system to running;
+
+-- 18. user_maintain 查看 ConfigNode 列表，预期成功
+show confignodes;
+
+-- 19. user_maintain 查看 DataNode 列表，预期成功
+show datanodes;
+
+-- 20. root 重新登录并清理环境：删除普通用户 user_maintain
+connect root/TimechoDB@2021;
+drop user user_maintain;

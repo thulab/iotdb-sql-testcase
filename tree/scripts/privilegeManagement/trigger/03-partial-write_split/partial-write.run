@@ -1,0 +1,134 @@
+// 树模型TRIGGER操作权限：拥有 ALL 权限的用户管理触发器并校验部分写入与 select into
+
+-- 0. 连接数据库，使用 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的数据库、触发器及用户 user_01、user_02、user_trigger
+drop database root.**;
+<<NULL;
+drop trigger stateless01;
+<<NULL;
+drop trigger `stateful-02`;
+<<NULL;
+DROP USER user_01;
+<<NULL;
+DROP USER user_02;
+<<NULL;
+DROP USER user_trigger;
+<<NULL;
+
+-- 2. 创建插件用户 user_01 并授予 root.ln.** 写权限；创建触发器管理用户 user_trigger 并授予 root.** 的 ALL 权限；创建数据写入用户 user_02，授予 root.triggertest.** 的 write_schema 权限及 d1.s2 的 write_data 权限
+CREATE USER user_01 '@Pass123456789';
+GRANT write ON root.ln.** TO USER user_01;
+LIST PRIVILEGES OF USER user_01;
+CREATE USER user_trigger '@Pass123456789';
+GRANT all ON root.** TO USER user_trigger;
+CREATE USER user_02 '@Pass123456789';
+GRANT write_schema ON root.triggertest.** TO USER user_02;
+GRANT write_data ON root.triggertest.d1.s2 TO USER user_02;
+
+-- 3. 创建数据库 root.triggertest、root.ln 及对齐时间序列 d1(s1, s2)
+create database root.triggertest;
+create database root.ln;
+CREATE aligned TIMESERIES root.triggertest.d1(s1 DATATYPE=DOUBLE ENCODING=GORILLA compression=LZ4, s2 DATATYPE=DOUBLE ENCODING=GORILLA compression=snappy);
+
+-- 4. user_trigger 登录查看权限
+connect user_trigger/@Pass123456789;
+LIST PRIVILEGES OF USER user_trigger;
+
+-- 5. user_trigger 创建无状态触发器 stateless01 和有状态触发器 stateful-02，并查看触发器列表
+CREATE STATELESS TRIGGER `stateless01`
+AFTER INSERT
+ON root.triggertest.*.s1
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'user'='user_01',
+  'password' = '@Pass123456789',
+  'lo' = '30',
+  'hi' = '45.5'
+);
+CREATE STATEful TRIGGER `stateful-02`
+BEFORE INSERT
+ON root.triggertest.*.s2
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'user'='user_01',
+  'password' = '@Pass123456789',
+  'lo' = '10',
+  'hi' = '15.5'
+);
+show triggers;
+
+-- 6. user_02 登录查看权限；写入 s1 因缺少写权限预期返回 SQLSTATE，写入 s2 成功，等待后查询数据
+connect user_02/@Pass123456789;
+LIST PRIVILEGES OF USER user_02;
+insert into root.triggertest.d1(time, s1) values (1, 24),(2,33);
+<<SQLSTATE;
+insert into root.triggertest.d1(time, s2) values (1, 13),(2,8.8);
+sleep 500;
+select * from root.triggertest.d1;
+
+-- 7. user_01 登录查看权限，查询告警表预期 1 条；user_01 无写入权限，插入数据预期返回 SQLSTATE，再次查询告警表预期仍为 1 条
+connect user_01/@Pass123456789;
+LIST PRIVILEGES OF USER user_01;
+select count(*) from root.ln.alerting;
+insert into root.triggertest.d1(time, s1, s2) values (21, 40, 15),(22,39,8),(23,9,13),(24,8,9),(25,113,217);
+<<SQLSTATE;
+select count(*) from root.ln.alerting;
+
+-- 8. user_02 登录执行部分写入，写入 s1 预期返回 SQLSTATE 且仅 s2 写入成功，查询结果
+connect user_02/@Pass123456789;
+LIST PRIVILEGES OF USER user_02;
+insert into root.triggertest.d1(time, s1, s2) values (21, 40, 15),(22,39,8),(23,9,13),(24,8,9),(25,113,217);
+<<SQLSTATE;
+select * from root.triggertest.** align by device;
+
+-- 9. user_01 登录查询告警表，预期仍为 1 条
+connect user_01/@Pass123456789;
+LIST PRIVILEGES OF USER user_01;
+select count(*) from root.ln.alerting;
+
+-- 10. user_02 登录执行 select into，因权限不足预期返回 SQLSTATE，并查询 new_d1
+connect user_02/@Pass123456789;
+LIST PRIVILEGES OF USER user_02;
+select s1,s2 into root.triggertest.new_d1(s1,s2) from root.triggertest.d1;
+<<SQLSTATE;
+select * from root.triggertest.new_d1;
+
+-- 11. 等待触发器执行后，user_01 登录查询告警表，预期 2 条
+sleep 500;
+connect user_01/@Pass123456789;
+select count(*) from root.ln.alerting;
+
+-- 12. root 登录撤销 user_01 的 write 权限并改为授予 write_data 权限，查看授权结果
+connect root/TimechoDB@2021;
+revoke write ON root.ln.** from USER user_01;
+grant write_data on root.ln.** to user user_01;
+LIST PRIVILEGES OF USER user_01;
+
+-- 13. user_02 登录，写入不触发触发器的 s2 数据，再写入触发触发器的 s2 数据并查询 d1
+connect user_02/@Pass123456789;
+LIST PRIVILEGES OF USER user_02;
+insert into root.triggertest.d1(time, s2) values (31, 1);
+insert into root.triggertest.d1(time, s2) values (32, 32);
+select * from root.triggertest.d1;
+
+-- 14. root 登录查询告警表，预期 26 条
+connect root/TimechoDB@2021;
+select count(*) from root.ln.alerting;
+
+-- 15. 清理环境：删除数据库、触发器及用户
+drop database root.**;
+<<NULL;
+drop trigger stateless01;
+<<NULL;
+drop trigger `stateful-02`;
+<<NULL;
+DROP USER user_01;
+<<NULL;
+DROP USER user_02;
+<<NULL;
+DROP USER user_trigger;
+<<NULL;

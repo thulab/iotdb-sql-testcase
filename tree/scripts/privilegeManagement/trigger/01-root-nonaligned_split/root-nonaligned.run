@@ -1,0 +1,89 @@
+// 树模型TRIGGER操作权限：root 用户非对齐序列触发器写入、select into 与撤销插件用户权限
+
+-- 0. 连接数据库，使用 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的数据库、触发器及插件用户 user_01
+drop database root.**;
+<<NULL;
+drop trigger stateless01;
+<<NULL;
+drop trigger `stateful-02`;
+<<NULL;
+DROP USER user_01;
+<<NULL;
+
+-- 2. 创建普通用户 user_01，授予 root.ln.** 写权限并查看授权结果
+CREATE USER user_01 '@Pass123456789';
+GRANT write ON root.ln.** TO USER user_01;
+LIST PRIVILEGES OF USER user_01;
+
+-- 3. 创建数据库 root.triggertest、root.ln 及非对齐时间序列 s1、s2
+create database root.triggertest;
+create database root.ln;
+CREATE TIMESERIES root.triggertest.d1.s1 WITH DATATYPE=DOUBLE, ENCODING=GORILLA, compression=LZ4;
+CREATE TIMESERIES root.triggertest.d1.s2 WITH DATATYPE=DOUBLE, ENCODING=GORILLA, compression=snappy;
+
+-- 4. 创建无状态 AFTER INSERT 触发器 stateless01 和有状态 BEFORE INSERT 触发器 stateful-02，并查看触发器列表
+CREATE STATELESS TRIGGER `stateless01`
+AFTER INSERT
+ON root.triggertest.*.s1
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'user'='user_01',
+  'password' = '@Pass123456789',
+  'lo' = '30',
+  'hi' = '45.5'
+);
+CREATE STATEful TRIGGER `stateful-02`
+BEFORE INSERT
+ON root.triggertest.*.s2
+AS 'org.example.DoubleValueMonitor'
+WITH (
+  'remote_ip'='127.0.0.1',
+  'user'='user_01',
+  'password' = '@Pass123456789',
+  'lo' = '10',
+  'hi' = '15.5'
+);
+show triggers;
+
+-- 5. root 向非对齐序列插入数据，预期触发触发器并写入告警记录
+insert into root.triggertest.d1(time, s1) values (1, 24),(2,33),(3,5),(4,43),(5,53),(6,63),(7,25),(8,29.999999999),(9,30.9999999),(10,31);
+insert into root.triggertest.d1(time, s2) values (1, 13),(2,23),(3,4),(4,8),(5,513),(6,11),(7,26),(8,9.999999999),(9,15.49999999),(11,14);
+sleep 500;
+
+-- 6. 查询告警表与数据，预期告警表 13 条、d1 共 11 条数据
+select count(*) from root.ln.alerting;
+select * from root.triggertest.d1;
+
+-- 7. 通过 select into 复制数据到 root.triggertest.new_d1 并查询，等待后查看告警表，预期累计 26 条
+select s1,s2 into root.triggertest.new_d1(s1,s2) from root.triggertest.d1;
+select * from root.triggertest.new_d1;
+sleep 50000;
+select count(*) from root.ln.alerting;
+
+-- 8. 撤销 user_01 对 root.ln.** 的写权限并查看授权结果
+revoke write on root.ln.** from user user_01;
+LIST PRIVILEGES OF USER user_01;
+
+-- 9. user_01 无写权限后，插入不越界数据不触发触发器；插入越界数据触发执行失败但数据写入成功，预期返回 SQLSTATE 并查询数据
+insert into root.triggertest.d1(time, s1, s2) values (21, 10, 9);
+insert into root.triggertest.d1(time, s1, s2) values (22, 40, 15);
+<<SQLSTATE;
+select * from root.triggertest.**;
+
+-- 10. 等待触发器执行后查询告警表，预期仍为 26 条
+sleep 50000;
+select count(*) from root.ln.alerting;
+
+-- 11. 清理环境：删除数据库、触发器及用户 user_01
+drop database root.**;
+<<NULL;
+drop trigger stateless01;
+<<NULL;
+drop trigger `stateful-02`;
+<<NULL;
+DROP USER user_01;
+<<NULL;

@@ -1,0 +1,23 @@
+// 树模型运维操作权限：READ 权限用户执行 LOAD CONFIGURATION 失败
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的普通用户 user_01
+DROP USER user_01;
+<<NULL;
+
+-- 2. root 创建用户 user_01，授予 READ 权限及转授权限
+CREATE USER user_01 'Pass@123456789';
+GRANT read ON root.** TO USER user_01 WITH GRANT OPTION;
+
+-- 3. user_01 登录
+connect user_01/Pass@123456789;
+
+-- 4. user_01 执行 LOAD CONFIGURATION，预期因仅超级管理员可执行而失败并返回 SQLSTATE
+load configuration;
+<<SQLSTATE;
+
+-- 5. root 重新登录并清理环境：删除普通用户 user_01
+connect root/TimechoDB@2021;
+drop user user_01;
