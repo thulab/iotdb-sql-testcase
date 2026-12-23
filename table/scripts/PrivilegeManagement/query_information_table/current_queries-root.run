@@ -1,0 +1,41 @@
+// 表模型系统表操作权限：root 用户查询系统表
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理可能残留的测试数据库 test_g_0
+DROP DATABASE test_g_0;
+<<NULL;
+
+-- 2. 创建测试数据库 test_g_0
+CREATE DATABASE test_g_0;
+
+-- 3. 创建测试表 test_g_0.table_0
+CREATE TABLE test_g_0.table_0 (device_id string tag, s_0 int32 field, attr string attribute);
+
+-- 4. 写入测试数据
+insert into test_g_0.table_0(time,device_id,s_0) values (100000,'d1',32),(200000,'d2',2334);
+
+-- 5. 设置查询耗时统计窗口为 0
+set configuration "query_cost_stat_window"='0';
+<<NULL;
+
+-- 6. 查询 current_queries 系统表，预期返回当前查询数量
+select count(*) from information_schema.current_queries;
+
+-- 7. 查询 queries_costs_histogram 系统表，预期返回耗时分桶数据
+select * from information_schema.queries_costs_histogram limit 1;
+
+-- 8. 设置查询耗时统计窗口为 6，预期成功
+set configuration "query_cost_stat_window"='6';
+
+-- 9. 再次查询 current_queries 系统表，预期返回数据
+select count(*) from information_schema.current_queries;
+
+-- 10. 清理环境：删除测试数据库 test_g_0
+DROP DATABASE test_g_0;
+<<NULL;
+
+-- 11. 恢复查询耗时统计窗口为 0
+set configuration "query_cost_stat_window"='0';
+<<NULL;

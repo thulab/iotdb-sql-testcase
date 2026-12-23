@@ -1,0 +1,141 @@
+// 表模型用户管理权限：创建用户用户名校验
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的用户 usea
+drop user usea;
+<<NULL;
+
+-- 2. 前置清理：删除可能残留的用户 qwertyuiop1234567890qwertyuiop12
+drop user qwertyuiop1234567890qwertyuiop12;
+<<NULL;
+
+-- 3. 前置清理：删除可能残留的用户 USERA
+drop user USERA;
+<<NULL;
+
+-- 4. 前置清理：删除可能残留的用户 userb
+drop user userb;
+<<NULL;
+
+-- 5. 前置清理：删除可能残留的用户 "1234"
+drop user "1234";
+<<NULL;
+
+-- 6. 前置清理：删除可能残留的用户 "!@#$%^&*()_+-="
+drop user "!@#$%^&*()_+-=";
+<<NULL;
+
+-- 7. 前置清理：删除可能残留的用户 USEab
+drop user USEab;
+<<NULL;
+
+-- 8. 前置清理：删除可能残留的用户 USEab1
+drop user USEab1;
+<<NULL;
+
+-- 9. 前置清理：删除可能残留的用户 "USEab01!@#$%^&*()_+-="
+drop user "USEab01!@#$%^&*()_+-=";
+<<NULL;
+
+-- 10. 前置清理：删除可能残留的用户 "User!@#$%^&*()_001+-="
+drop user "User!@#$%^&*()_001+-=";
+<<NULL;
+
+-- 11. 用户名长度为 3 个字符，小于 4 个字符下限，预期创建失败
+create user use 'Pass@123456789';
+<<SQLSTATE;
+
+-- 12. 用户名长度为 33 个字符，超过 32 个字符上限，预期创建失败
+create user qwertyuiop1234567890qwertyuiop123 'Pass@123456789';
+<<SQLSTATE;
+
+-- 13. 用户名长度为 4 个字符，预期创建成功
+create user usea 'Pass@123456789';
+
+-- 14. 用户名长度为 32 个字符，预期创建成功
+create user qwertyuiop1234567890qwertyuiop12 'Pass@123456789';
+
+-- 15. 用户名包含大写字母，预期创建成功
+create user USERA 'Pass@123456789';
+
+-- 16. 用户名包含小写字母，预期创建成功
+create user userb 'Pass@123456789';
+
+-- 17. 用户名仅包含数字，预期创建成功
+create user "1234" 'Pass@123456789';
+
+-- 18. 用户名仅包含特殊字符，预期创建成功
+create user "!@#$%^&*()_+-=" 'Pass@123456789';
+
+-- 19. 用户名同时包含大小写字母，预期创建成功
+create user USEab 'Pass@123456789';
+
+-- 20. 用户名包含大小写字母与数字，预期创建成功
+create user USEab1 'Pass@123456789';
+
+-- 21. 用户名包含大小写字母、数字与特殊字符，预期创建成功
+create user "USEab01!@#$%^&*()_+-=" 'Pass@123456789';
+
+-- 22. 用户名包含中文，预期创建失败
+create user "普通用户" 'Pass@123456789';
+<<SQLSTATE;
+
+-- 23. 含特殊字符的用户名未使用引号包裹，预期创建失败
+CREATE USER User!@#$%^&*()_001+-= 'Pass@123456789';
+<<SQLSTATE;
+
+-- 24. 含特殊字符的用户名使用单引号包裹，预期创建失败
+CREATE USER 'User!@#$%^&*()_001+-=' 'Pass@123456789';
+<<SQLSTATE;
+
+-- 25. 含特殊字符的用户名使用反引号包裹，预期创建失败
+CREATE USER `User!@#$%^&*()_001+-=` 'Pass@123456789';
+<<SQLSTATE;
+
+-- 26. 含特殊字符的用户名使用双引号包裹，预期创建成功
+CREATE USER "User!@#$%^&*()_001+-=" 'Pass@123456789';
+
+-- 27. 查看用户列表，确认上述合法用户名均已创建
+list user;
+
+-- 28. 后置清理：删除本用例创建的用户 usea
+drop user usea;
+<<NULL;
+
+-- 29. 后置清理：删除本用例创建的用户 qwertyuiop1234567890qwertyuiop12
+drop user qwertyuiop1234567890qwertyuiop12;
+<<NULL;
+
+-- 30. 后置清理：删除本用例创建的用户 USERA
+drop user USERA;
+<<NULL;
+
+-- 31. 后置清理：删除本用例创建的用户 userb
+drop user userb;
+<<NULL;
+
+-- 32. 后置清理：删除本用例创建的用户 "1234"
+drop user "1234";
+<<NULL;
+
+-- 33. 后置清理：删除本用例创建的用户 "!@#$%^&*()_+-="
+drop user "!@#$%^&*()_+-=";
+<<NULL;
+
+-- 34. 后置清理：删除本用例创建的用户 USEab
+drop user USEab;
+<<NULL;
+
+-- 35. 后置清理：删除本用例创建的用户 USEab1
+drop user USEab1;
+<<NULL;
+
+-- 36. 后置清理：删除本用例创建的用户 "USEab01!@#$%^&*()_+-="
+drop user "USEab01!@#$%^&*()_+-=";
+<<NULL;
+
+-- 37. 后置清理：删除本用例创建的用户 "User!@#$%^&*()_001+-="
+drop user "User!@#$%^&*()_001+-=";
+<<NULL;

@@ -1,0 +1,244 @@
+
+-- [1]7:set sql_dialect=table
+STRICT{
+PASS
+}
+
+-- [1]46:create database test_pipe_authentication
+STRICT{
+PASS
+}
+
+-- [1]50:CREATE TABLE test_pipe_authentication.table_0(device_id string tag,unit string tag,"地区" string ATTRIBUTE, s_0 boolean field)
+STRICT{
+PASS
+}
+
+-- [1]53:INSERT INTO test_pipe_authentication.table_0(time,device_id,"地区",s_0) values(-1,'auth-1','beijing',true)
+STRICT{
+0
+}
+Elapsed Time: 0.0.306
+
+-- [1]56:INSERT INTO test_pipe_authentication.table_0(time,device_id,unit,"地区",s_0) values(2025-01-01 03:50:24,'auth-1','bit','shanghai',false)
+STRICT{
+0
+}
+Elapsed Time: 0.0.14
+
+-- [1]59:CREATE ROLE role_pipe
+STRICT{
+PASS
+}
+
+-- [1]62:GRANT SYSTEM to role role_pipe
+STRICT{
+PASS
+}
+
+-- [1]64:create user user_role 'paSs1234@56789'
+STRICT{
+PASS
+}
+
+-- [1]68:GRANT CREATE,INSERT,SELECT ON ANY TO USER user_role
+STRICT{
+PASS
+}
+
+-- [1]71:GRANT role role_pipe to user_role
+STRICT{
+PASS
+}
+
+-- [1]77:LIST PRIVILEGES OF USER user_role
+STRICT{
+Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
+---------------------------------------------------------------------------------
+                |*.*              |SELECT                |false                     |
+---------------------------------------------------------------------------------
+                |*.*              |INSERT                |false                     |
+---------------------------------------------------------------------------------
+                |*.*              |CREATE                |false                     |
+---------------------------------------------------------------------------------
+role_pipe       |                 |SYSTEM                |false                     |
+总数目：4
+}
+Elapsed Time: 0.0.1
+
+-- [1]80:CREATE PIPE user_role_pipe5 WITH SOURCE ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication','table-name'='table_0') WITH PROCESSOR ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB5') WITH SINK ('sink'='write-back-sink')
+STRICT{
+PASS
+}
+
+-- [1]83:SHOW PIPES
+STRICT{
+ID(TEXT)      |State(TEXT)      |PipeProcessor(TEXT)      |ExceptionMessage(TEXT)      |IsDegraded(BOOLEAN)      |RecentFailures(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------
+user_role_pipe|RUNNING          |{new-db-name=pipe_newDB5,|                            |null                     |{}                        |
+5_history     |                 | processor=rename-databa|                            |                         |                          |
+              |                 |se-processor}            |                            |                         |                          |
+---------------------------------------------------------------------------------------------------------------------------------------
+user_role_pipe|RUNNING          |{new-db-name=pipe_newDB5,|                            |null                     |{}                        |
+5_realtime    |                 | processor=rename-databa|                            |                         |                          |
+              |                 |se-processor}            |                            |                         |                          |
+总数目：2
+}
+Elapsed Time: 0.0.3
+
+-- [1]89:SHOW PIPES
+STRICT{
+ID(TEXT)      |State(TEXT)      |PipeProcessor(TEXT)      |ExceptionMessage(TEXT)      |IsDegraded(BOOLEAN)      |RecentFailures(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------
+user_role_pipe|RUNNING          |{new-db-name=pipe_newDB5,|                            |null                     |{}                        |
+5_realtime    |                 | processor=rename-databa|                            |                         |                          |
+              |                 |se-processor}            |                            |                         |                          |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]92:ALTER PIPE user_role_pipe5_realtime MODIFY SOURCE('forwarding-pipe-requests'='true')
+STRICT{
+0
+}
+Elapsed Time: 0.0.104
+
+-- [1]95:SHOW PIPES
+STRICT{
+ID(TEXT)      |State(TEXT)      |PipeProcessor(TEXT)      |ExceptionMessage(TEXT)      |IsDegraded(BOOLEAN)      |RecentFailures(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------
+user_role_pipe|RUNNING          |{new-db-name=pipe_newDB5,|                            |null                     |{}                        |
+5_realtime    |                 | processor=rename-databa|                            |                         |                          |
+              |                 |se-processor}            |                            |                         |                          |
+总数目：1
+}
+Elapsed Time: 0.0.2
+
+-- [1]98:STOP PIPE user_role_pipe5_realtime
+STRICT{
+PASS
+}
+
+-- [1]101:SHOW PIPES
+STRICT{
+ID(TEXT)      |State(TEXT)      |PipeProcessor(TEXT)      |ExceptionMessage(TEXT)      |IsDegraded(BOOLEAN)      |RecentFailures(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------
+user_role_pipe|STOPPED          |{new-db-name=pipe_newDB5,|                            |null                     |{}                        |
+5_realtime    |                 | processor=rename-databa|                            |                         |                          |
+              |                 |se-processor}            |                            |                         |                          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]104:START PIPE user_role_pipe5_realtime
+STRICT{
+PASS
+}
+
+-- [1]107:SHOW PIPES
+STRICT{
+ID(TEXT)      |State(TEXT)      |PipeProcessor(TEXT)      |ExceptionMessage(TEXT)      |IsDegraded(BOOLEAN)      |RecentFailures(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------
+user_role_pipe|RUNNING          |{new-db-name=pipe_newDB5,|                            |null                     |{}                        |
+5_realtime    |                 | processor=rename-databa|                            |                         |                          |
+              |                 |se-processor}            |                            |                         |                          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]110:DESC pipe_newDB5.table_0
+STRICT{
+ColumnName(TEXT)      |DataType(TEXT)      |Category(TEXT)      |
+--------------------------------------------------------------
+time                  |TIMESTAMP           |TIME                |
+--------------------------------------------------------------
+device_id             |STRING              |TAG                 |
+--------------------------------------------------------------
+unit                  |STRING              |TAG                 |
+--------------------------------------------------------------
+s_0                   |BOOLEAN             |FIELD               |
+总数目：4
+}
+Elapsed Time: 0.0.1
+
+-- [1]113:SELECT time,device_id,unit,s_0 FROM pipe_newDB5.table_0 ORDER BY time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |unit(STRING)      |s_0(BOOLEAN)      |
+--------------------------------------------------------------------------------
+1970-01-01T07:59:59.9|auth-1                 |null              |true              |
+99+08:00             |                       |                  |                  |
+--------------------------------------------------------------------------------
+2025-01-01T03:50:24.0|auth-1                 |bit               |false             |
+00+08:00             |                       |                  |                  |
+总数目：2
+}
+Elapsed Time: 0.0.11
+
+-- [1]116:DROP PIPE user_role_pipe5_realtime
+STRICT{
+PASS
+}
+
+-- [1]119:DROP DATABASE pipe_newDB5
+STRICT{
+PASS
+}
+
+-- [1]122:CREATE PIPE "user-role-pipe6" WITH SOURCE ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication','table-name'='table_0') WITH PROCESSOR ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB6') WITH SINK ('sink'='write-back-sink')
+STRICT{
+PASS
+}
+
+-- [1]125:SHOW PIPES
+STRICT{
+ID(TEXT)      |State(TEXT)      |PipeProcessor(TEXT)      |ExceptionMessage(TEXT)      |IsDegraded(BOOLEAN)      |RecentFailures(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------
+user-role-pipe|RUNNING          |{new-db-name=pipe_newDB6,|                            |null                     |{}                        |
+6_history     |                 | processor=rename-databa|                            |                         |                          |
+              |                 |se-processor}            |                            |                         |                          |
+---------------------------------------------------------------------------------------------------------------------------------------
+user-role-pipe|RUNNING          |{new-db-name=pipe_newDB6,|                            |null                     |{}                        |
+6_realtime    |                 | processor=rename-databa|                            |                         |                          |
+              |                 |se-processor}            |                            |                         |                          |
+总数目：2
+}
+Elapsed Time: 0.0.2
+
+-- [1]131:SHOW PIPES
+STRICT{
+ID(TEXT)      |State(TEXT)      |PipeProcessor(TEXT)      |ExceptionMessage(TEXT)      |IsDegraded(BOOLEAN)      |RecentFailures(TEXT)      |
+---------------------------------------------------------------------------------------------------------------------------------------
+user-role-pipe|RUNNING          |{new-db-name=pipe_newDB6,|                            |null                     |{}                        |
+6_realtime    |                 | processor=rename-databa|                            |                         |                          |
+              |                 |se-processor}            |                            |                         |                          |
+总数目：1
+}
+Elapsed Time: 0.0.1
+
+-- [1]134:DESC pipe_newDB6.table_0
+STRICT{
+ColumnName(TEXT)      |DataType(TEXT)      |Category(TEXT)      |
+--------------------------------------------------------------
+time                  |TIMESTAMP           |TIME                |
+--------------------------------------------------------------
+device_id             |STRING              |TAG                 |
+--------------------------------------------------------------
+unit                  |STRING              |TAG                 |
+--------------------------------------------------------------
+s_0                   |BOOLEAN             |FIELD               |
+总数目：4
+}
+Elapsed Time: 0.0.1
+
+-- [1]137:SELECT time,device_id,unit,s_0 FROM pipe_newDB6.table_0 ORDER BY time
+STRICT{
+time(TIMESTAMP)      |device_id(STRING)      |unit(STRING)      |s_0(BOOLEAN)      |
+--------------------------------------------------------------------------------
+1970-01-01T07:59:59.9|auth-1                 |null              |true              |
+99+08:00             |                       |                  |                  |
+--------------------------------------------------------------------------------
+2025-01-01T03:50:24.0|auth-1                 |bit               |false             |
+00+08:00             |                       |                  |                  |
+总数目：2
+}
+Elapsed Time: 0.0.13

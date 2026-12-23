@@ -1,0 +1,60 @@
+// 表模型系统表操作权限：无权限用户查询系统表
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理可能残留的测试数据库 test_g_0
+DROP DATABASE test_g_0;
+<<NULL;
+
+-- 2. 清理可能残留的测试用户 user01
+DROP USER user01;
+<<NULL;
+
+-- 3. 创建测试数据库 test_g_0
+CREATE DATABASE test_g_0;
+
+-- 4. 创建测试表 test_g_0.table_0
+CREATE TABLE test_g_0.table_0 (device_id string tag, s_0 int32 field, attr string attribute);
+
+-- 5. 写入测试数据
+insert into test_g_0.table_0(time,device_id,s_0) values (100000,'d1',32),(200000,'d2',2334);
+
+-- 6. 创建普通用户 user01
+CREATE USER user01 'pAssWord@1234567';
+
+-- 7. 设置查询耗时统计窗口为 0
+set configuration "query_cost_stat_window"='0';
+<<NULL;
+
+-- 8. 普通用户 user01 登录
+connect user01/pAssWord@1234567;
+
+-- 9. 查看 user01 的权限，预期为空
+LIST PRIVILEGES OF USER user01;
+
+-- 10. user01 查询 current_queries 系统表，预期可返回当前查询数量
+select count(*) from information_schema.current_queries;
+
+-- 11. user01 查询 queries_costs_histogram 系统表，因缺少 SYSTEM 权限预期报错 803
+select * from information_schema.queries_costs_histogram limit 1;
+<<SQLSTATE;
+
+-- 12. user01 设置查询耗时统计窗口，因缺少 SYSTEM 权限预期报错 803
+set configuration "query_cost_stat_window"='8';
+<<SQLSTATE;
+
+-- 13. root 重新连接数据库
+connect root/TimechoDB@2021;
+
+-- 14. 清理环境：删除测试用户 user01
+DROP USER user01;
+<<NULL;
+
+-- 15. 清理环境：删除测试数据库 test_g_0
+DROP DATABASE test_g_0;
+<<NULL;
+
+-- 16. 恢复查询耗时统计窗口为 0
+set configuration "query_cost_stat_window"='0';
+<<NULL;

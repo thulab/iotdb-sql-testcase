@@ -1,0 +1,90 @@
+// 表模型系统表操作权限：SELECT 权限用户查询系统表
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理可能残留的测试数据库 test_g_0
+DROP DATABASE test_g_0;
+<<NULL;
+
+-- 2. 清理可能残留的测试用户 user01
+DROP USER user01;
+<<NULL;
+
+-- 3. 创建测试数据库 test_g_0
+CREATE DATABASE test_g_0;
+
+-- 4. 创建测试表 test_g_0.table_0
+CREATE TABLE test_g_0.table_0 (device_id string tag, s_0 int32 field, attr string attribute);
+
+-- 5. 写入测试数据
+insert into test_g_0.table_0(time,device_id,s_0) values (100000,'d1',32),(200000,'d2',2334);
+
+-- 6. 创建普通用户 user01
+CREATE USER user01 'pAssWord@1234567';
+
+-- 7. 设置查询耗时统计窗口为 0
+set configuration "query_cost_stat_window"='0';
+<<NULL;
+
+-- 8. root 将 SYSTEM 权限授予普通用户 user01
+grant system to user user01;
+
+-- 9. root 将 ANY 范围的 SELECT 权限授予普通用户 user01
+grant select on any to user user01;
+
+-- 10. 普通用户 user01 登录
+connect user01/pAssWord@1234567;
+
+-- 11. 查看 user01 的权限，预期包含 SYSTEM 和 ANY 范围 SELECT
+LIST PRIVILEGES OF USER user01;
+
+-- 12. user01 查询业务表 test_g_0.table_0，预期成功
+SELECT * FROM test_g_0.table_0 order by time;
+
+-- 13. user01 查询 current_queries 系统表，预期成功
+select count(*) from information_schema.current_queries;
+
+-- 14. root 重新连接数据库
+connect root/TimechoDB@2021;
+
+-- 15. root 查询业务表 test_g_0.table_0，预期成功
+SELECT * FROM test_g_0.table_0 order by time;
+
+-- 16. root 查询 current_queries 系统表，预期成功
+select count(*) from information_schema.current_queries;
+
+-- 17. root 查询 queries_costs_histogram 系统表，预期成功
+select * from information_schema.queries_costs_histogram limit 1;
+
+-- 18. root 撤销 user01 的 SYSTEM 权限
+revoke system from user user01;
+
+-- 19. 仅保留 SELECT 权限的用户 user01 登录
+connect user01/pAssWord@1234567;
+
+-- 20. 查看 user01 的权限，预期仅包含 ANY 范围 SELECT
+LIST PRIVILEGES OF USER user01;
+
+-- 21. user01 查询 queries_costs_histogram 系统表，因缺少 SYSTEM 权限预期报错 803
+select * from information_schema.queries_costs_histogram limit 1;
+<<SQLSTATE;
+
+-- 22. user01 设置查询耗时统计窗口，因缺少 SYSTEM 权限预期报错 803
+set configuration "query_cost_stat_window"='10';
+<<SQLSTATE;
+
+-- 23. root 重新连接数据库
+connect root/TimechoDB@2021;
+
+-- 24. 清理环境：删除测试用户 user01
+DROP USER user01;
+<<NULL;
+
+-- 25. 清理环境：删除测试数据库 test_g_0
+DROP DATABASE test_g_0;
+<<NULL;
+
+-- 26. 恢复查询耗时统计窗口为 0
+set configuration "query_cost_stat_window"='0';
+<<NULL;

@@ -1,0 +1,33 @@
+// 表模型用户管理权限：security_admin 重命名自身为 root 校验
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的用户 security_admin
+drop user security_admin;
+<<NULL;
+
+-- 2. root 将自身重命名为 security_admin，预期成功
+alter user root rename to security_admin;
+
+-- 3. 使用重命名后的 security_admin 重新连接，预期成功
+connect security_admin/TimechoDB@2021;
+
+-- 4. 查看用户列表，确认重命名结果
+list user;
+
+-- 5. security_admin 将自身重命名回 root，预期成功
+alter user security_admin rename to root;
+
+-- 6. 使用 root 重新连接，预期成功
+connect root/TimechoDB@2021;
+
+-- 7. 查看用户列表，确认 root 已恢复
+list user;
+
+-- 8. 查看 root 的用户权限，预期包含全部权限
+list privileges of user root;
+
+-- 9. 查看已不存在的 security_admin 权限，预期失败
+list privileges of user security_admin;
+<<SQLSTATE;

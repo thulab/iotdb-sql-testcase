@@ -1,0 +1,74 @@
+// 表模型用户管理权限：有 SECURITY 权限用户重命名其他用户校验
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的用户 security_admin
+drop user security_admin;
+<<NULL;
+
+-- 2. 前置清理：删除可能残留的用户 javadi
+drop user javadi;
+<<NULL;
+
+-- 3. 前置清理：删除可能残留的用户 virginia
+drop user virginia;
+<<NULL;
+
+-- 4. 前置清理：删除可能残留的用户 santos
+drop user santos;
+<<NULL;
+
+-- 5. root 将自身重命名为 security_admin，预期成功
+alter user root rename to security_admin;
+
+-- 6. 使用重命名后的 security_admin 重新连接，预期成功
+connect security_admin/TimechoDB@2021;
+
+-- 7. security_admin 创建普通用户 javadi，预期成功
+create user javadi 'TimechoDB@2021';
+
+-- 8. security_admin 创建普通用户 virginia，预期成功
+create user virginia 'TimechoDB@2021';
+
+-- 9. 查看用户列表，确认 javadi 与 virginia 已创建
+list user;
+
+-- 10. security_admin 将 SECURITY 权限授予 javadi，预期成功
+grant SECURITY to user javadi;
+
+-- 11. 拥有 SECURITY 权限的 javadi 登录，预期成功
+connect javadi/TimechoDB@2021;
+
+-- 12. 拥有 SECURITY 权限的 javadi 将 virginia 重命名为 santos，预期成功
+alter user virginia rename to santos;
+
+-- 13. 使用重命名后的 santos 重新连接，预期成功
+connect santos/TimechoDB@2021;
+
+-- 14. 查看用户列表，确认原用户已重命名为 santos
+list user;
+
+-- 15. 环境恢复：使用 security_admin 重新连接
+connect security_admin/TimechoDB@2021;
+
+-- 16. 后置清理：删除已重命名的用户 santos
+drop user santos;
+<<NULL;
+
+-- 17. 后置清理：删除测试用户 javadi
+drop user javadi;
+<<NULL;
+
+-- 18. 后置清理：删除可能残留的用户 virginia
+drop user virginia;
+<<NULL;
+
+-- 19. 环境恢复：将 security_admin 重命名回 root，预期成功
+alter user security_admin rename to root;
+
+-- 20. 使用 root 重新连接，确认环境已恢复
+connect root/TimechoDB@2021;
+
+-- 21. 查看用户列表，确认无残留测试用户
+list user;

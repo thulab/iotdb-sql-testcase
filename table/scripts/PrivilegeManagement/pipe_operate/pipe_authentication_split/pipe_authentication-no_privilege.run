@@ -1,0 +1,121 @@
+// 表模型PIPE操作权限：无 SYSTEM 权限用户操作 PIPE 被拒绝
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 3. 清理可能残留的测试数据库 pipe_newDB（不存在时忽略）
+drop database pipe_newDB;
+<<NULL;
+
+-- 4. 清理可能残留的测试数据库 pipe_newDB2（不存在时忽略）
+drop database pipe_newDB2;
+<<NULL;
+
+-- 5. 清理可能残留的 PIPE root_pipe_realtime（不存在时忽略）
+drop pipe root_pipe_realtime;
+<<NULL;
+
+-- 6. 清理可能残留的 PIPE root_pipe_history（不存在时忽略）
+drop pipe root_pipe_history;
+<<NULL;
+
+-- 7. 清理可能残留的 PIPE user_new_pipe_realtime（不存在时忽略）
+drop pipe user_new_pipe_realtime;
+<<NULL;
+
+-- 8. 清理可能残留的 PIPE user_new_pipe_history（不存在时忽略）
+drop pipe user_new_pipe_history;
+<<NULL;
+
+-- 9. 清理可能残留的测试用户 user_new（不存在时忽略）
+drop user user_new;
+<<NULL;
+
+-- 10. 创建测试数据库 test_pipe_authentication
+create database test_pipe_authentication;
+
+-- 11. 在测试库中创建表 table_0
+CREATE TABLE test_pipe_authentication.table_0(device_id string tag,unit string tag,"地区" string ATTRIBUTE, s_0 boolean field);
+
+-- 12. 写入第一条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,"地区",s_0) values(-1,'auth-1','beijing',true);
+
+-- 13. 写入第二条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,unit,"地区",s_0) values(2025-01-01 03:50:24,'auth-1','bit','shanghai',false);
+
+-- 14. root 创建 PIPE root_pipe，处理器将数据重命名到新库 pipe_newDB
+create pipe root_pipe with source ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication', 'table-name'='table_0') with processor ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB') with sink ('sink'='write-back-sink');
+
+-- 15. root 创建用户 user_new
+create user user_new 'paSs1234@56789';
+
+-- 16. 新用户 user_new 登录
+connect user_new/paSs1234@56789;
+
+-- 17. 查看新用户 user_new 的权限，预期为空
+LIST PRIVILEGES OF USER user_new;
+
+-- 18. 无 SYSTEM 权限用户创建 PIPE，预期报错
+CREATE PIPE user_new_pipe WITH SOURCE ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication','table-name'='table_0') WITH PROCESSOR ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB2') WITH SINK ('sink'='write-back-sink');
+<<SQLSTATE;
+
+-- 19. 无 SYSTEM 权限用户查看 PIPE 列表，预期看不到 root 创建的 PIPE
+SHOW PIPES;
+
+-- 20. 无 SYSTEM 权限用户修改 root_pipe_history，预期报错
+ALTER PIPE root_pipe_history MODIFY SOURCE('forwarding-pipe-requests'='true');
+<<SQLSTATE;
+
+-- 21. 无 SYSTEM 权限用户停止 root_pipe_realtime，预期报错
+STOP PIPE root_pipe_realtime;
+<<SQLSTATE;
+
+-- 22. 无 SYSTEM 权限用户启动 root_pipe_realtime，预期报错
+START PIPE root_pipe_realtime;
+<<SQLSTATE;
+
+-- 23. 无 SYSTEM 权限用户删除 root_pipe_realtime，预期报错
+DROP PIPE root_pipe_realtime;
+<<SQLSTATE;
+
+-- 24. root 重新登录，准备清理环境
+connect root/TimechoDB@2021;
+
+-- 25. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 26. 清理可能残留的测试数据库 pipe_newDB（不存在时忽略）
+drop database pipe_newDB;
+<<NULL;
+
+-- 27. 清理可能残留的测试数据库 pipe_newDB2（不存在时忽略）
+drop database pipe_newDB2;
+<<NULL;
+
+-- 28. 清理可能残留的 PIPE root_pipe_realtime（不存在时忽略）
+drop pipe root_pipe_realtime;
+<<NULL;
+
+-- 29. 清理可能残留的 PIPE root_pipe_history（不存在时忽略）
+drop pipe root_pipe_history;
+<<NULL;
+
+-- 30. 清理可能残留的 PIPE user_new_pipe_realtime（不存在时忽略）
+drop pipe user_new_pipe_realtime;
+<<NULL;
+
+-- 31. 清理可能残留的 PIPE user_new_pipe_history（不存在时忽略）
+drop pipe user_new_pipe_history;
+<<NULL;
+
+-- 32. 清理可能残留的测试用户 user_new（不存在时忽略）
+drop user user_new;
+<<NULL;

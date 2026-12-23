@@ -1,0 +1,43 @@
+// 表模型用户管理权限：超级管理员 root 重命名为 security_admin
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的用户 security_admin
+drop user security_admin;
+<<NULL;
+
+-- 2. 前置清理：删除可能残留的用户 santos
+drop user santos;
+<<NULL;
+
+-- 3. root 将自身重命名为 security_admin，预期成功
+alter user root rename to security_admin;
+
+-- 4. 原 root 会话已失效，执行 list user 预期失败
+list user;
+<<SQLSTATE;
+
+-- 5. 使用重命名后的 security_admin 重新连接，预期成功
+connect security_admin/TimechoDB@2021;
+
+-- 6. 查看用户列表，预期包含 security_admin
+list user;
+
+-- 7. security_admin 创建普通用户 santos，预期成功
+create user santos 'TimechoDB@2021';
+
+-- 8. 查看用户列表，预期包含 security_admin 与 santos
+list user;
+
+-- 9. 删除测试用户 santos，预期成功
+drop user santos;
+
+-- 10. 环境恢复：将 security_admin 重命名回 root，预期成功
+alter user security_admin rename to root;
+
+-- 11. 使用 root 重新连接，确认环境已恢复
+connect root/TimechoDB@2021;
+
+-- 12. 查看用户列表，确认 root 已恢复且无残留测试用户
+list user;

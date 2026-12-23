@@ -1,0 +1,46 @@
+// 表模型用户管理权限：三权分立关闭时创建并删除 root 用户校验
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的用户 sec_manager
+drop user sec_manager;
+<<NULL;
+
+-- 2. root 将自身重命名为 sec_manager，预期成功
+alter user root rename to sec_manager;
+
+-- 3. 使用重命名后的 sec_manager 重新连接，预期成功
+connect sec_manager/TimechoDB@2021;
+
+-- 4. sec_manager 创建新的 root 用户，预期成功
+create user root 'TimechoDB@2021';
+
+-- 5. sec_manager 将 SECURITY 权限授予新的 root 用户，预期成功
+grant security to user root;
+
+-- 6. 使用新的 root 用户重新连接，预期成功
+connect root/TimechoDB@2021;
+
+-- 7. 新的 root 删除超级管理员 sec_manager，预期失败
+drop user sec_manager;
+<<SQLSTATE;
+
+-- 8. 新的 root 删除自身，预期失败
+drop user root;
+<<SQLSTATE;
+
+-- 9. sec_manager 重新连接，预期成功
+connect sec_manager/TimechoDB@2021;
+
+-- 10. sec_manager 删除新创建的 root 用户，预期成功
+drop user root;
+
+-- 11. 环境恢复：将 sec_manager 重命名回 root，预期成功
+alter user sec_manager rename to root;
+
+-- 12. 使用 root 重新连接，确认环境已恢复
+connect root/TimechoDB@2021;
+
+-- 13. 查看用户列表，确认仅 root 存在且无残留测试用户
+list user;

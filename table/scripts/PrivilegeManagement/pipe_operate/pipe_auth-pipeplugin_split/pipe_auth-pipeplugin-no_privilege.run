@@ -1,0 +1,54 @@
+// 表模型PIPE操作权限：无 SYSTEM 权限用户操作 PIPEPLUGIN 被拒绝
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的 PIPEPLUGIN table_count_processor_root（不存在时忽略）
+drop pipeplugin table_count_processor_root;
+<<NULL;
+
+-- 3. 清理可能残留的 PIPEPLUGIN table_count_processor_user_new（不存在时忽略）
+drop pipeplugin table_count_processor_user_new;
+<<NULL;
+
+-- 4. 清理可能残留的测试用户 user_new（不存在时忽略）
+drop user user_new;
+<<NULL;
+
+-- 5. root 创建 PIPEPLUGIN table_count_processor_root，供后续无权限删除断言使用
+create pipeplugin table_count_processor_root as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-table-2.0.jar';
+
+-- 6. root 创建用户 user_new
+create user user_new 'paSs1234@56789';
+
+-- 7. 新用户 user_new 登录
+connect user_new/paSs1234@56789;
+
+-- 8. 查看新用户 user_new 的权限，预期为空
+LIST PRIVILEGES OF USER user_new;
+
+-- 9. 无 SYSTEM 权限用户创建 PIPEPLUGIN，预期报错
+CREATE PIPEPLUGIN table_count_processor as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-table-2.0.jar';
+<<SQLSTATE;
+
+-- 10. 无 SYSTEM 权限用户查看 PIPEPLUGIN 列表，预期报错
+SHOW PIPEPLUGINS;
+<<SQLSTATE;
+
+-- 11. 无 SYSTEM 权限用户删除 PIPEPLUGIN，预期报错
+DROP PIPEPLUGIN table_count_processor_root;
+<<SQLSTATE;
+
+-- 12. root 重新登录
+connect root/TimechoDB@2021;
+
+-- 13. 清理可能残留的测试用户 user_new（不存在时忽略）
+drop user user_new;
+<<NULL;
+
+-- 14. 清理可能残留的 PIPEPLUGIN table_count_processor_root（不存在时忽略）
+drop pipeplugin table_count_processor_root;
+<<NULL;

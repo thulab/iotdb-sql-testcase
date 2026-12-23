@@ -1,0 +1,30 @@
+// 表模型PIPE操作权限：root 用户创建与删除 PIPEPLUGIN
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的 PIPEPLUGIN table_count_processor_root（不存在时忽略）
+drop pipeplugin table_count_processor_root;
+<<NULL;
+
+-- 3. root 创建 PIPEPLUGIN table_count_processor_root
+create pipeplugin table_count_processor_root as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-table-2.0.jar';
+
+-- 4. 查看 PIPEPLUGIN 列表，预期包含 table_count_processor_root
+SHOW PIPEPLUGINS;
+
+-- 5. root 删除 PIPEPLUGIN table_count_processor_root
+DROP PIPEPLUGIN table_count_processor_root;
+
+-- 6. 查看 PIPEPLUGIN 列表，预期 table_count_processor_root 已被删除
+SHOW PIPEPLUGINS;
+
+-- 7. root 重新创建 PIPEPLUGIN table_count_processor_root，验证可重复创建
+CREATE PIPEPLUGIN table_count_processor_root as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-table-2.0.jar';
+
+-- 8. 清理可能残留的 PIPEPLUGIN table_count_processor_root（不存在时忽略）
+drop pipeplugin table_count_processor_root;
+<<NULL;

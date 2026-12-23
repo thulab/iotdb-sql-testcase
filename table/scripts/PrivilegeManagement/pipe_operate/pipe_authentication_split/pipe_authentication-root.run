@@ -1,0 +1,118 @@
+// 表模型PIPE操作权限：root 用户创建、修改、启停与删除 PIPE
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 3. 清理可能残留的测试数据库 pipe_newDB（不存在时忽略）
+drop database pipe_newDB;
+<<NULL;
+
+-- 4. 清理可能残留的测试数据库 pipe_newDB1（不存在时忽略）
+drop database pipe_newDB1;
+<<NULL;
+
+-- 5. 清理可能残留的 PIPE root_pipe_realtime（不存在时忽略）
+drop pipe root_pipe_realtime;
+<<NULL;
+
+-- 6. 清理可能残留的 PIPE root_pipe_history（不存在时忽略）
+drop pipe root_pipe_history;
+<<NULL;
+
+-- 7. root 创建 PIPE root_pipe，服务端会自动拆分为 realtime 与 history 两个 PIPE
+CREATE PIPE root_pipe WITH SOURCE ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication','table-name'='table_0') WITH PROCESSOR ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB') WITH SINK ('sink'='write-back-sink');
+
+-- 8. 查看 PIPE 列表，确认 root_pipe 已创建
+SHOW PIPES;
+
+-- 9. 等待 PIPE 初始化完成
+sleep 10000;
+
+-- 10. 再次查看 PIPE 列表，确认 PIPE 状态
+SHOW PIPES;
+
+-- 11. root 修改 root_pipe_realtime 的 source 配置
+ALTER PIPE root_pipe_realtime MODIFY SOURCE('forwarding-pipe-requests'='true');
+
+-- 12. 查看修改后的 PIPE 列表
+SHOW PIPES;
+
+-- 13. 等待配置变更生效
+sleep 10000;
+
+-- 14. root 停止 PIPE root_pipe_realtime
+STOP PIPE root_pipe_realtime;
+
+-- 15. 查看停止后的 PIPE 列表
+SHOW PIPES;
+
+-- 16. root 启动 PIPE root_pipe_realtime
+START PIPE root_pipe_realtime;
+
+-- 17. 查看启动后的 PIPE 列表
+SHOW PIPES;
+
+-- 18. root 创建测试数据库 test_pipe_authentication
+CREATE DATABASE test_pipe_authentication;
+
+-- 19. 在测试库中创建表 table_0
+CREATE TABLE test_pipe_authentication.table_0(device_id string tag,unit string tag,"地区" string ATTRIBUTE, s_0 boolean field);
+
+-- 20. 写入第一条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,"地区",s_0) values(-1,'auth-1','beijing',true);
+
+-- 21. 写入第二条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,unit,"地区",s_0) values(2025-01-01 03:50:24,'auth-1','bit','shanghai',false);
+
+-- 22. 查询源表数据，确认写入成功
+SELECT time,device_id,unit,"地区",s_0 FROM test_pipe_authentication.table_0 ORDER BY time;
+
+-- 23. 等待 PIPE 数据同步
+sleep 2000;
+
+-- 24. 查看同步目标库 pipe_newDB 中的表结构
+DESC pipe_newDB.table_0;
+
+-- 25. 查询同步目标库 pipe_newDB 中的数据，预期与源表一致
+SELECT time,device_id,unit,s_0 FROM pipe_newDB.table_0 ORDER BY time;
+
+-- 26. 查询未创建的同名 PIPE 目标库 pipe_newDB1，预期报错
+DESC pipe_newDB1.table_0;
+<<SQLSTATE;
+
+-- 27. root 删除 PIPE root_pipe_realtime
+DROP PIPE root_pipe_realtime;
+
+-- 28. 再次删除 PIPE root_pipe_realtime，预期报错
+DROP PIPE root_pipe_realtime;
+<<SQLSTATE;
+
+-- 29. root 重新登录，准备清理环境
+connect root/TimechoDB@2021;
+
+-- 30. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 31. 清理可能残留的测试数据库 pipe_newDB（不存在时忽略）
+drop database pipe_newDB;
+<<NULL;
+
+-- 32. 清理可能残留的测试数据库 pipe_newDB1（不存在时忽略）
+drop database pipe_newDB1;
+<<NULL;
+
+-- 33. 清理可能残留的 PIPE root_pipe_realtime（不存在时忽略）
+drop pipe root_pipe_realtime;
+<<NULL;
+
+-- 34. 清理可能残留的 PIPE root_pipe_history（不存在时忽略）
+drop pipe root_pipe_history;
+<<NULL;

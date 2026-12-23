@@ -1,0 +1,59 @@
+// 表模型用户管理权限：有 SECURITY 权限用户重命名超级管理员校验
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的用户 security_admin
+drop user security_admin;
+<<NULL;
+
+-- 2. 前置清理：删除可能残留的用户 javadi
+drop user javadi;
+<<NULL;
+
+-- 3. root 将自身重命名为 security_admin，预期成功
+alter user root rename to security_admin;
+
+-- 4. 使用重命名后的 security_admin 重新连接，预期成功
+connect security_admin/TimechoDB@2021;
+
+-- 5. security_admin 创建普通用户 javadi，预期成功
+create user javadi 'TimechoDB@2021';
+
+-- 6. security_admin 将 SECURITY 权限授予 javadi，预期成功
+grant SECURITY to user javadi;
+
+-- 7. 查看用户列表，确认 javadi 已创建
+list user;
+
+-- 8. 拥有 SECURITY 权限的 javadi 登录，预期成功
+connect javadi/TimechoDB@2021;
+
+-- 9. 拥有 SECURITY 权限的 javadi 将超级管理员 security_admin 重命名为 root，预期失败
+alter user security_admin rename to root;
+<<SQLSTATE;
+
+-- 10. security_admin 重新连接，预期成功
+connect security_admin/TimechoDB@2021;
+
+-- 11. 查看用户列表，确认 security_admin 未被重命名
+list user;
+
+-- 12. 查看 security_admin 的用户权限，预期包含全部权限
+list privileges of user security_admin;
+
+-- 13. 查看 javadi 的用户权限，预期仅包含 SECURITY
+list privileges of user javadi;
+
+-- 14. 后置清理：删除测试用户 javadi
+drop user javadi;
+<<NULL;
+
+-- 15. 环境恢复：将 security_admin 重命名回 root，预期成功
+alter user security_admin rename to root;
+
+-- 16. 使用 root 重新连接，确认环境已恢复
+connect root/TimechoDB@2021;
+
+-- 17. 查看用户列表，确认无残留测试用户
+list user;

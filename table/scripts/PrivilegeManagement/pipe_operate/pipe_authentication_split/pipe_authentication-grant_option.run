@@ -1,0 +1,186 @@
+// 表模型PIPE操作权限：WITH GRANT OPTION 转授 SYSTEM 权限后操作 PIPE
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 3. 清理可能残留的测试数据库 pipe_newDB（不存在时忽略）
+drop database pipe_newDB;
+<<NULL;
+
+-- 4. 清理可能残留的测试数据库 pipe_newDB8（不存在时忽略）
+drop database pipe_newDB8;
+<<NULL;
+
+-- 5. 清理可能残留的测试数据库 pipe_newDB9（不存在时忽略）
+drop database pipe_newDB9;
+<<NULL;
+
+-- 6. 清理可能残留的 PIPE root_pipe_realtime（不存在时忽略）
+drop pipe root_pipe_realtime;
+<<NULL;
+
+-- 7. 清理可能残留的 PIPE root_pipe_history（不存在时忽略）
+drop pipe root_pipe_history;
+<<NULL;
+
+-- 8. 清理可能残留的 PIPE "中文pipe_realtime"（不存在时忽略）
+drop pipe "中文pipe_realtime";
+<<NULL;
+
+-- 9. 清理可能残留的 PIPE "中文pipe_history"（不存在时忽略）
+drop pipe "中文pipe_history";
+<<NULL;
+
+-- 10. 清理可能残留的测试用户 user_granted（不存在时忽略）
+drop user user_granted;
+<<NULL;
+
+-- 11. 清理可能残留的测试用户 user_grant（不存在时忽略）
+drop user user_grant;
+<<NULL;
+
+-- 12. 创建测试数据库 test_pipe_authentication
+create database test_pipe_authentication;
+
+-- 13. 在测试库中创建表 table_0
+CREATE TABLE test_pipe_authentication.table_0(device_id string tag,unit string tag,"地区" string ATTRIBUTE, s_0 boolean field);
+
+-- 14. 写入第一条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,"地区",s_0) values(-1,'auth-1','beijing',true);
+
+-- 15. 写入第二条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,unit,"地区",s_0) values(2025-01-01 03:50:24,'auth-1','bit','shanghai',false);
+
+-- 16. root 创建用户 user_grant
+create user user_grant 'paSs1234@56#*^1';
+
+-- 17. root 将 SYSTEM、SECURITY 权限授予 user_grant 并允许转授权
+GRANT SYSTEM,SECURITY to USER user_grant WITH GRANT OPTION;
+
+-- 18. root 创建用户 user_granted
+create user user_granted 'paSs1234@56789';
+
+-- 19. root 将数据权限 CREATE、INSERT、SELECT 授予用户 user_granted
+GRANT CREATE,INSERT,SELECT ON ANY TO USER user_granted;
+
+-- 20. root 创建 PIPE root_pipe，处理器将数据重命名到新库 pipe_newDB
+create pipe root_pipe with source ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication', 'table-name'='table_0') with processor ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB') with sink ('sink'='write-back-sink');
+
+-- 21. root 列出所有用户，确认测试用户均已创建
+LIST USER;
+
+-- 22. root 查看 user_grant 的权限，预期包含 SYSTEM、SECURITY 和转授权标记
+LIST PRIVILEGES OF USER user_grant;
+
+-- 23. 获授权用户 user_granted 在未获转授时登录
+connect user_granted/paSs1234@56789;
+
+-- 24. 查看 user_granted 的权限，预期不包含 SYSTEM
+LIST PRIVILEGES OF USER user_granted;
+
+-- 25. 未获得转授的 user_granted 创建中文名 PIPE，预期报错
+CREATE PIPE "中文pipe" WITH SOURCE ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication','table-name'='table_0') WITH PROCESSOR ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB8') WITH SINK ('sink'='write-back-sink');
+<<SQLSTATE;
+
+-- 26. 未获得转授的 user_granted 查看 PIPE 列表，预期看不到 root 创建的 PIPE
+SHOW PIPES;
+
+-- 27. 未获得转授的 user_granted 修改 root_pipe_realtime，预期报错
+ALTER PIPE root_pipe_realtime MODIFY SOURCE('forwarding-pipe-requests'='true');
+<<SQLSTATE;
+
+-- 28. 未获得转授的 user_granted 删除 root_pipe_realtime，预期报错
+DROP PIPE root_pipe_realtime;
+<<SQLSTATE;
+
+-- 29. 具有转授权限的 user_grant 登录
+connect user_grant/paSs1234@56#*^1;
+
+-- 30. user_grant 将 SYSTEM 权限转授予 user_granted
+GRANT SYSTEM to USER user_granted;
+
+-- 31. user_grant 创建同步目标库 pipe_newDB9
+CREATE DATABASE pipe_newDB9;
+
+-- 32. 获得转授的 user_granted 登录
+connect user_granted/paSs1234@56789;
+
+-- 33. 查看 user_granted 的权限，预期包含转授的 SYSTEM
+LIST PRIVILEGES OF USER user_granted;
+
+-- 34. 获得转授的 user_granted 创建中文名 PIPE，预期成功
+CREATE PIPE "中文pipe" WITH SOURCE ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication','table-name'='table_0') WITH PROCESSOR ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB9') WITH SINK ('sink'='write-back-sink');
+
+-- 35. 查看 PIPE 列表，确认新建中文名 PIPE 可见
+SHOW PIPES;
+
+-- 36. 等待 PIPE 初始化完成
+sleep 5000;
+
+-- 37. 再次查看 PIPE 列表
+SHOW PIPES;
+
+-- 38. 获得转授的 user_granted 修改英文名 "中文pipe_realtime" 的 source 配置
+ALTER PIPE "中文pipe_realtime" MODIFY SOURCE('forwarding-pipe-requests'='true');
+
+-- 39. 查看同步目标库 pipe_newDB9 中的表结构
+DESC pipe_newDB9.table_0;
+
+-- 40. 查询同步目标库 pipe_newDB9 中的数据，预期为 2 条
+SELECT time,device_id,unit,s_0 FROM pipe_newDB9.table_0 ORDER BY time;
+
+-- 41. user_granted 删除 PIPE "中文pipe_realtime"
+DROP PIPE "中文pipe_realtime";
+
+-- 42. 查看 PIPE 列表，确认中文名 PIPE 已删除
+SHOW PIPES;
+
+-- 43. root 重新登录，准备清理环境
+connect root/TimechoDB@2021;
+
+-- 44. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 45. 清理可能残留的测试数据库 pipe_newDB（不存在时忽略）
+drop database pipe_newDB;
+<<NULL;
+
+-- 46. 清理可能残留的测试数据库 pipe_newDB8（不存在时忽略）
+drop database pipe_newDB8;
+<<NULL;
+
+-- 47. 清理可能残留的测试数据库 pipe_newDB9（不存在时忽略）
+drop database pipe_newDB9;
+<<NULL;
+
+-- 48. 清理可能残留的 PIPE root_pipe_realtime（不存在时忽略）
+drop pipe root_pipe_realtime;
+<<NULL;
+
+-- 49. 清理可能残留的 PIPE root_pipe_history（不存在时忽略）
+drop pipe root_pipe_history;
+<<NULL;
+
+-- 50. 清理可能残留的 PIPE "中文pipe_realtime"（不存在时忽略）
+drop pipe "中文pipe_realtime";
+<<NULL;
+
+-- 51. 清理可能残留的 PIPE "中文pipe_history"（不存在时忽略）
+drop pipe "中文pipe_history";
+<<NULL;
+
+-- 52. 清理可能残留的测试用户 user_granted（不存在时忽略）
+drop user user_granted;
+<<NULL;
+
+-- 53. 清理可能残留的测试用户 user_grant（不存在时忽略）
+drop user user_grant;
+<<NULL;

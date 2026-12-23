@@ -1,0 +1,77 @@
+// 表模型PIPE操作权限：取消普通用户角色授权后操作 PIPEPLUGIN 被拒绝
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的 PIPEPLUGIN table_count_processor_root（不存在时忽略）
+drop pipeplugin table_count_processor_root;
+<<NULL;
+
+-- 3. 清理可能残留的 PIPEPLUGIN table_count_processor_user_role（不存在时忽略）
+drop pipeplugin table_count_processor_user_role;
+<<NULL;
+
+-- 4. 清理可能残留的测试用户 user_role（不存在时忽略）
+drop user user_role;
+<<NULL;
+
+-- 5. 清理可能残留的测试角色 role_pipe（不存在时忽略）
+drop role role_pipe;
+<<NULL;
+
+-- 6. root 创建角色 role_pipe
+CREATE ROLE role_pipe;
+
+-- 7. root 将 SYSTEM 权限授予角色 role_pipe
+GRANT SYSTEM to role role_pipe;
+
+-- 8. root 创建用户 user_role
+create user user_role 'paSs1234@56789';
+
+-- 9. root 将数据权限 CREATE、INSERT、SELECT 授予用户 user_role
+GRANT CREATE,INSERT,SELECT ON ANY TO USER user_role;
+
+-- 10. root 将角色 role_pipe 关联给用户 user_role
+GRANT role role_pipe to user_role;
+
+-- 11. root 创建 PIPEPLUGIN table_count_processor_root，供后续无权限删除断言使用
+create pipeplugin table_count_processor_root as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-table-2.0.jar';
+
+-- 12. root 取消用户 user_role 的角色 role_pipe
+REVOKE role role_pipe FROM user_role;
+
+-- 13. 取消角色授权后的 user_role 登录
+connect user_role/paSs1234@56789;
+
+-- 14. 查看 user_role 的权限，预期不再包含 SYSTEM
+LIST PRIVILEGES OF USER user_role;
+
+-- 15. 取消角色授权后创建 PIPEPLUGIN，预期报错
+CREATE PIPEPLUGIN table_count_processor_user_role as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-table-2.0.jar';
+<<SQLSTATE;
+
+-- 16. 取消角色授权后查看 PIPEPLUGIN 列表，预期报错
+SHOW PIPEPLUGINS;
+<<SQLSTATE;
+
+-- 17. 取消角色授权后删除 PIPEPLUGIN，预期报错
+DROP PIPEPLUGIN table_count_processor_root;
+<<SQLSTATE;
+
+-- 18. root 重新登录
+connect root/TimechoDB@2021;
+
+-- 19. 清理可能残留的测试用户 user_role（不存在时忽略）
+drop user user_role;
+<<NULL;
+
+-- 20. 清理可能残留的测试角色 role_pipe（不存在时忽略）
+drop role role_pipe;
+<<NULL;
+
+-- 21. 清理可能残留的 PIPEPLUGIN table_count_processor_root（不存在时忽略）
+drop pipeplugin table_count_processor_root;
+<<NULL;

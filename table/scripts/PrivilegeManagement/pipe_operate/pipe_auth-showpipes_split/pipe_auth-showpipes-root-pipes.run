@@ -1,0 +1,245 @@
+// 表模型PIPE操作权限：root 创建 PIPE 后各用户 SHOW PIPES 的可见范围
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 3. 清理可能残留的测试数据库 pipe_newDB1（不存在时忽略）
+drop database pipe_newDB1;
+<<NULL;
+
+-- 4. 清理可能残留的测试数据库 pipe_newDB2（不存在时忽略）
+drop database pipe_newDB2;
+<<NULL;
+
+-- 5. 清理可能残留的测试数据库 pipe_newDB3（不存在时忽略）
+drop database pipe_newDB3;
+<<NULL;
+
+-- 6. 清理可能残留的测试数据库 pipe_newDB4（不存在时忽略）
+drop database pipe_newDB4;
+<<NULL;
+
+-- 7. 清理可能残留的 PIPE root_pipe_realtime（不存在时忽略）
+drop pipe root_pipe_realtime;
+<<NULL;
+
+-- 8. 清理可能残留的 PIPE root_pipe_history（不存在时忽略）
+drop pipe root_pipe_history;
+<<NULL;
+
+-- 9. 清理可能残留的 PIPE source_pipe_realtime（不存在时忽略）
+drop pipe source_pipe_realtime;
+<<NULL;
+
+-- 10. 清理可能残留的 PIPE source_pipe_history（不存在时忽略）
+drop pipe source_pipe_history;
+<<NULL;
+
+-- 11. 清理可能残留的 PIPE sink_pipe_realtime（不存在时忽略）
+drop pipe sink_pipe_realtime;
+<<NULL;
+
+-- 12. 清理可能残留的 PIPE sink_pipe_history（不存在时忽略）
+drop pipe sink_pipe_history;
+<<NULL;
+
+-- 13. 清理可能残留的 PIPE source_sink_pipe_realtime（不存在时忽略）
+drop pipe source_sink_pipe_realtime;
+<<NULL;
+
+-- 14. 清理可能残留的 PIPE source_sink_pipe_history（不存在时忽略）
+drop pipe source_sink_pipe_history;
+<<NULL;
+
+-- 15. 清理可能残留的测试用户 user_empty（不存在时忽略）
+drop user user_empty;
+<<NULL;
+
+-- 16. 清理可能残留的测试用户 user_source（不存在时忽略）
+drop user user_source;
+<<NULL;
+
+-- 17. 清理可能残留的测试用户 user_sink（不存在时忽略）
+drop user user_sink;
+<<NULL;
+
+-- 18. 清理可能残留的测试用户 user_pipe（不存在时忽略）
+drop user user_pipe;
+<<NULL;
+
+-- 19. root 创建用户 user_empty
+create user user_empty 'paSs1234@56789';
+
+-- 20. root 创建用户 user_source
+create user user_source 'paSs1234@56789';
+
+-- 21. root 将 test_pipe_authentication 的 SELECT 权限授予 user_source
+grant select on database test_pipe_authentication to user user_source;
+
+-- 22. root 创建用户 user_sink
+create user user_sink 'paSs1234@56789';
+
+-- 23. root 将 CREATE、INSERT 权限授予 user_sink
+grant create,insert on any to user user_sink;
+
+-- 24. root 创建用户 user_pipe
+create user user_pipe 'paSs1234@56789';
+
+-- 25. root 将 SYSTEM 权限授予 user_pipe
+grant system to user user_pipe;
+
+-- 26. root 创建测试数据库 test_pipe_authentication
+CREATE DATABASE test_pipe_authentication;
+
+-- 27. root 创建 PIPE root_pipe，处理器将数据重命名到新库 pipe_newDB1
+create pipe root_pipe with source ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication', 'table-name'='table_0') with processor ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB1') with sink ('sink'='write-back-sink');
+
+-- 28. root 创建来源用户为 user_source 的 PIPE source_pipe
+create pipe source_pipe with source ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication', 'table-name'='table_0', 'user'='user_source', 'password'='paSs1234@56789') with processor ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB2') with sink ('sink'='write-back-sink');
+
+-- 29. root 创建目标用户为 user_sink 的 PIPE sink_pipe
+create pipe sink_pipe with source ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication', 'table-name'='table_0') with processor ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB3') with sink ('sink'='write-back-sink', 'user'='user_sink', 'password'='paSs1234@56789');
+
+-- 30. root 创建来源用户为 user_source、目标用户为 user_sink 的 PIPE source_sink_pipe
+create pipe source_sink_pipe with source ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication', 'table-name'='table_0', 'user'='user_source', 'password'='paSs1234@56789') with processor ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB4') with sink ('sink'='write-back-sink', 'user'='user_sink', 'password'='paSs1234@56789');
+
+-- 31. root 查看 PIPE 列表，预期看到 4 个 PIPE 各自的 realtime 与 history
+SHOW PIPES;
+
+-- 32. 等待 PIPE 初始化完成
+sleep 5000;
+
+-- 33. 再次查看 PIPE 列表，预期看到 4 个 PIPE
+SHOW PIPES;
+
+-- 34. root 查看数据库列表，预期包含 __audit 审计库与 information_schema 系统库
+SHOW DATABASES;
+
+-- 35. 在测试库中创建表 table_0
+CREATE TABLE test_pipe_authentication.table_0(device_id string tag,unit string tag,"地区" string ATTRIBUTE, s_0 boolean field);
+
+-- 36. root 写入第一条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,"地区",s_0) values(-1,'auth-1','beijing',true);
+
+-- 37. root 写入第二条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,unit,"地区",s_0) values(2025-01-01 03:50:24,'auth-1','bit','shanghai',false);
+
+-- 38. 查询源表数据，确认写入成功
+SELECT time,device_id,unit,"地区",s_0 FROM test_pipe_authentication.table_0 ORDER BY time;
+
+-- 39. 等待 PIPE 数据同步
+sleep 2000;
+
+-- 40. 查看同步目标库 pipe_newDB1 中的表结构
+DESC pipe_newDB1.table_0;
+
+-- 41. 查询同步目标库 pipe_newDB1 中的数据
+SELECT time,device_id,unit,s_0 FROM pipe_newDB1.table_0 ORDER BY time;
+
+-- 42. 查看数据库列表，预期同步目标库 pipe_newDB1 至 pipe_newDB4 已创建
+SHOW DATABASES;
+
+-- 43. 无任何权限的 user_empty 登录
+connect user_empty/paSs1234@56789;
+
+-- 44. 查看 user_empty 的权限，预期为空
+list privileges of user user_empty;
+
+-- 45. user_empty 查看 PIPE 列表，预期为 0 条
+SHOW PIPES;
+
+-- 46. user_source 登录
+connect user_source/paSs1234@56789;
+
+-- 47. 查看 user_source 的权限，预期包含 SELECT
+list privileges of user user_source;
+
+-- 48. user_source 查看 PIPE 列表，预期看到 source_pipe 与 source_sink_pipe 共 2 条
+SHOW PIPES;
+
+-- 49. user_sink 登录
+connect user_sink/paSs1234@56789;
+
+-- 50. 查看 user_sink 的权限，预期包含 CREATE、INSERT
+list privileges of user user_sink;
+
+-- 51. user_sink 查看 PIPE 列表，预期看到 sink_pipe 与 source_sink_pipe 共 2 条
+SHOW PIPES;
+
+-- 52. root 重新登录，准备清理环境
+connect root/TimechoDB@2021;
+
+-- 53. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 54. 清理可能残留的测试数据库 pipe_newDB1（不存在时忽略）
+drop database pipe_newDB1;
+<<NULL;
+
+-- 55. 清理可能残留的测试数据库 pipe_newDB2（不存在时忽略）
+drop database pipe_newDB2;
+<<NULL;
+
+-- 56. 清理可能残留的测试数据库 pipe_newDB3（不存在时忽略）
+drop database pipe_newDB3;
+<<NULL;
+
+-- 57. 清理可能残留的测试数据库 pipe_newDB4（不存在时忽略）
+drop database pipe_newDB4;
+<<NULL;
+
+-- 58. 清理可能残留的 PIPE root_pipe_realtime（不存在时忽略）
+drop pipe root_pipe_realtime;
+<<NULL;
+
+-- 59. 清理可能残留的 PIPE root_pipe_history（不存在时忽略）
+drop pipe root_pipe_history;
+<<NULL;
+
+-- 60. 清理可能残留的 PIPE source_pipe_realtime（不存在时忽略）
+drop pipe source_pipe_realtime;
+<<NULL;
+
+-- 61. 清理可能残留的 PIPE source_pipe_history（不存在时忽略）
+drop pipe source_pipe_history;
+<<NULL;
+
+-- 62. 清理可能残留的 PIPE sink_pipe_realtime（不存在时忽略）
+drop pipe sink_pipe_realtime;
+<<NULL;
+
+-- 63. 清理可能残留的 PIPE sink_pipe_history（不存在时忽略）
+drop pipe sink_pipe_history;
+<<NULL;
+
+-- 64. 清理可能残留的 PIPE source_sink_pipe_realtime（不存在时忽略）
+drop pipe source_sink_pipe_realtime;
+<<NULL;
+
+-- 65. 清理可能残留的 PIPE source_sink_pipe_history（不存在时忽略）
+drop pipe source_sink_pipe_history;
+<<NULL;
+
+-- 66. 清理可能残留的测试用户 user_empty（不存在时忽略）
+drop user user_empty;
+<<NULL;
+
+-- 67. 清理可能残留的测试用户 user_source（不存在时忽略）
+drop user user_source;
+<<NULL;
+
+-- 68. 清理可能残留的测试用户 user_sink（不存在时忽略）
+drop user user_sink;
+<<NULL;
+
+-- 69. 清理可能残留的测试用户 user_pipe（不存在时忽略）
+drop user user_pipe;
+<<NULL;

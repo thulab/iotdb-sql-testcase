@@ -1,0 +1,101 @@
+// 表模型系统表操作权限：角色 SYSTEM 权限用户查询系统表
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理可能残留的测试数据库 test_g_0
+DROP DATABASE test_g_0;
+<<NULL;
+
+-- 2. 清理可能残留的测试用户 user_role
+DROP USER user_role;
+<<NULL;
+
+-- 3. 清理可能残留的测试角色 role_sys
+DROP ROLE role_sys;
+<<NULL;
+
+-- 4. 创建测试数据库 test_g_0
+CREATE DATABASE test_g_0;
+
+-- 5. 创建测试表 test_g_0.table_0
+CREATE TABLE test_g_0.table_0 (device_id string tag, s_0 int32 field, attr string attribute);
+
+-- 6. 写入测试数据
+insert into test_g_0.table_0(time,device_id,s_0) values (100000,'d1',32),(200000,'d2',2334);
+
+-- 7. 创建角色 role_sys
+CREATE ROLE role_sys;
+
+-- 8. 将 SYSTEM 权限授予角色 role_sys
+GRANT SYSTEM to role role_sys;
+
+-- 9. 创建普通用户 user_role
+CREATE USER user_role 'paSs1234@56789';
+
+-- 10. 将表 test_g_0.table_0 的 SELECT 权限授予用户 user_role
+GRANT SELECT ON table test_g_0.table_0 TO USER user_role;
+
+-- 11. 将角色 role_sys 授予用户 user_role
+GRANT role role_sys to user_role;
+
+-- 12. 设置查询耗时统计窗口为 0
+set configuration "query_cost_stat_window"='0';
+<<NULL;
+
+-- 13. 关联 SYSTEM 角色的用户 user_role 登录
+connect user_role/paSs1234@56789;
+
+-- 14. 查看 user_role 的权限，预期包含表级 SELECT 和角色 SYSTEM
+LIST PRIVILEGES OF USER user_role;
+
+-- 15. user_role 查询 current_queries 系统表，预期成功
+select count(*) from information_schema.current_queries;
+
+-- 16. user_role 查询 queries_costs_histogram 系统表，预期成功
+select * from information_schema.queries_costs_histogram limit 1;
+
+-- 17. user_role 设置查询耗时统计窗口为 11，预期成功
+set configuration "query_cost_stat_window"='11';
+
+-- 18. root 重新连接数据库
+connect root/TimechoDB@2021;
+
+-- 19. root 撤销用户 user_role 的角色 role_sys
+REVOKE role role_sys FROM user_role;
+
+-- 20. 取消角色授权的用户 user_role 登录
+connect user_role/paSs1234@56789;
+
+-- 21. 查看 user_role 的权限，预期仅保留表级 SELECT
+LIST PRIVILEGES OF USER user_role;
+
+-- 22. user_role 查询 current_queries 系统表，预期仍可返回当前查询数量
+select count(*) from information_schema.current_queries;
+
+-- 23. user_role 查询 queries_costs_histogram 系统表，因缺少 SYSTEM 权限预期报错 803
+select * from information_schema.queries_costs_histogram limit 1;
+<<SQLSTATE;
+
+-- 24. user_role 设置查询耗时统计窗口，因缺少 SYSTEM 权限预期报错 803
+set configuration "query_cost_stat_window"='12';
+<<SQLSTATE;
+
+-- 25. root 重新连接数据库
+connect root/TimechoDB@2021;
+
+-- 26. 清理环境：删除测试用户 user_role
+DROP USER user_role;
+<<NULL;
+
+-- 27. 清理环境：删除测试角色 role_sys
+DROP ROLE role_sys;
+<<NULL;
+
+-- 28. 清理环境：删除测试数据库 test_g_0
+DROP DATABASE test_g_0;
+<<NULL;
+
+-- 29. 恢复查询耗时统计窗口为 0
+set configuration "query_cost_stat_window"='0';
+<<NULL;

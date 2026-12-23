@@ -1,0 +1,97 @@
+// 表模型角色管理权限：角色名创建规则
+
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的测试角色
+DROP ROLE role;
+<<NULL;
+DROP ROLE qwertyuiop1234567890qwertyuiopAB;
+<<NULL;
+DROP ROLE ROLEA;
+<<NULL;
+DROP ROLE rolea;
+<<NULL;
+DROP ROLE "1234";
+<<NULL;
+DROP ROLE "!@#$%^&*()_+-=";
+<<NULL;
+DROP ROLE ROleab;
+<<NULL;
+DROP ROLE ROLEabc01;
+<<NULL;
+DROP ROLE "ROLEa1!@#$%^&*()_+-=";
+<<NULL;
+DROP ROLE manager;
+<<NULL;
+
+-- 2. 角色名长度校验：少于 4 个字符时创建失败
+create role rol;
+<<SQLSTATE;
+
+-- 3. 角色名长度校验：超过 32 个字符时创建失败
+create role qwertyuiop1234567890qwertyuiopABC;
+<<SQLSTATE;
+
+-- 4. 创建 4 个字符和 32 个字符的边界长度角色，预期成功
+create role role;
+create role qwertyuiop1234567890qwertyuiopAB;
+
+-- 5. 角色名支持英文大小写字母、数字和特殊字符（!@#$%^&*()_+-=），预期创建成功
+create role ROLEA;
+create role rolea;
+create role "1234";
+create role "!@#$%^&*()_+-=";
+create role ROleab;
+create role ROLEabc01;
+create role "ROLEa1!@#$%^&*()_+-=";
+
+-- 6. 角色名不支持中文，预期创建失败
+create role "普通角色";
+<<SQLSTATE;
+
+-- 7. 创建与管理员用户同名的 root 角色，预期失败
+create role root;
+<<SQLSTATE;
+
+-- 8. 创建重名角色：首次创建成功，重复创建失败
+create role manager;
+create role manager;
+<<SQLSTATE;
+
+-- 9. 语法校验：缺少 role 关键字时创建失败
+create "D001";
+<<SQLSTATE;
+
+-- 10. 语法校验：角色名为纯数字且未加双引号时创建失败
+create role 1212;
+<<SQLSTATE;
+
+-- 11. 语法校验：角色名包含特殊字符但未加双引号时创建失败
+create role !@#$%^&*()_+-=;
+<<SQLSTATE;
+
+-- 12. 查看已创建的角色列表
+LIST ROLE;
+
+-- 13. 清理环境：删除测试创建的角色
+DROP ROLE role;
+<<NULL;
+DROP ROLE qwertyuiop1234567890qwertyuiopAB;
+<<NULL;
+DROP ROLE ROLEA;
+<<NULL;
+DROP ROLE rolea;
+<<NULL;
+DROP ROLE "1234";
+<<NULL;
+DROP ROLE "!@#$%^&*()_+-=";
+<<NULL;
+DROP ROLE ROleab;
+<<NULL;
+DROP ROLE ROLEabc01;
+<<NULL;
+DROP ROLE "ROLEa1!@#$%^&*()_+-=";
+<<NULL;
+DROP ROLE manager;
+<<NULL;

@@ -1,0 +1,175 @@
+// 表模型PIPE操作权限：SYSTEM 权限角色关联普通用户后可操作 PIPE
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 3. 清理可能残留的测试数据库 pipe_newDB5（不存在时忽略）
+drop database pipe_newDB5;
+<<NULL;
+
+-- 4. 清理可能残留的测试数据库 pipe_newDB6（不存在时忽略）
+drop database pipe_newDB6;
+<<NULL;
+
+-- 5. 清理可能残留的 PIPE user_role_pipe5_realtime（不存在时忽略）
+drop pipe user_role_pipe5_realtime;
+<<NULL;
+
+-- 6. 清理可能残留的 PIPE user_role_pipe5_history（不存在时忽略）
+drop pipe user_role_pipe5_history;
+<<NULL;
+
+-- 7. 清理可能残留的 PIPE "user-role-pipe6_realtime"（不存在时忽略）
+drop pipe "user-role-pipe6_realtime";
+<<NULL;
+
+-- 8. 清理可能残留的 PIPE "user-role-pipe6_history"（不存在时忽略）
+drop pipe "user-role-pipe6_history";
+<<NULL;
+
+-- 9. 清理可能残留的测试用户 user_role（不存在时忽略）
+drop user user_role;
+<<NULL;
+
+-- 10. 清理可能残留的测试角色 role_pipe（不存在时忽略）
+drop role role_pipe;
+<<NULL;
+
+-- 11. 创建测试数据库 test_pipe_authentication
+create database test_pipe_authentication;
+
+-- 12. 在测试库中创建表 table_0
+CREATE TABLE test_pipe_authentication.table_0(device_id string tag,unit string tag,"地区" string ATTRIBUTE, s_0 boolean field);
+
+-- 13. 写入第一条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,"地区",s_0) values(-1,'auth-1','beijing',true);
+
+-- 14. 写入第二条测试数据
+INSERT INTO test_pipe_authentication.table_0(time,device_id,unit,"地区",s_0) values(2025-01-01 03:50:24,'auth-1','bit','shanghai',false);
+
+-- 15. root 创建角色 role_pipe
+CREATE ROLE role_pipe;
+
+-- 16. root 将 SYSTEM 权限授予角色 role_pipe
+GRANT SYSTEM to role role_pipe;
+
+-- 17. root 创建用户 user_role
+create user user_role 'paSs1234@56789';
+
+-- 18. root 将数据权限 CREATE、INSERT、SELECT 授予用户 user_role
+GRANT CREATE,INSERT,SELECT ON ANY TO USER user_role;
+
+-- 19. root 将角色 role_pipe 关联给用户 user_role
+GRANT role role_pipe to user_role;
+
+-- 20. 已关联角色的 user_role 登录
+connect user_role/paSs1234@56789;
+
+-- 21. 查看 user_role 的权限，预期包含 SYSTEM
+LIST PRIVILEGES OF USER user_role;
+
+-- 22. 角色授权后创建 PIPE user_role_pipe5，预期成功
+CREATE PIPE user_role_pipe5 WITH SOURCE ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication','table-name'='table_0') WITH PROCESSOR ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB5') WITH SINK ('sink'='write-back-sink');
+
+-- 23. 查看 PIPE 列表，确认新建 PIPE 可见
+SHOW PIPES;
+
+-- 24. 等待 PIPE 初始化完成
+sleep 5000;
+
+-- 25. 再次查看 PIPE 列表
+SHOW PIPES;
+
+-- 26. 角色授权后修改 user_role_pipe5_realtime 的 source 配置
+ALTER PIPE user_role_pipe5_realtime MODIFY SOURCE('forwarding-pipe-requests'='true');
+
+-- 27. 查看修改后的 PIPE 列表
+SHOW PIPES;
+
+-- 28. 角色授权后停止 user_role_pipe5_realtime
+STOP PIPE user_role_pipe5_realtime;
+
+-- 29. 查看停止后的 PIPE 列表
+SHOW PIPES;
+
+-- 30. 角色授权后启动 user_role_pipe5_realtime
+START PIPE user_role_pipe5_realtime;
+
+-- 31. 查看启动后的 PIPE 列表
+SHOW PIPES;
+
+-- 32. 查看同步目标库 pipe_newDB5 中的表结构
+DESC pipe_newDB5.table_0;
+
+-- 33. 查询同步目标库 pipe_newDB5 中的数据，预期为 2 条
+SELECT time,device_id,unit,s_0 FROM pipe_newDB5.table_0 ORDER BY time;
+
+-- 34. user_role 删除 PIPE user_role_pipe5_realtime
+DROP PIPE user_role_pipe5_realtime;
+
+-- 35. user_role 删除同步目标库 pipe_newDB5
+DROP DATABASE pipe_newDB5;
+
+-- 36. user_role 创建带连字符的 PIPE "user-role-pipe6"，预期成功
+CREATE PIPE "user-role-pipe6" WITH SOURCE ('forwarding-pipe-requests'='false', 'database-name'='test_pipe_authentication','table-name'='table_0') WITH PROCESSOR ('processor'='rename-database-processor', 'new-db-name'='pipe_newDB6') WITH SINK ('sink'='write-back-sink');
+
+-- 37. 查看 PIPE 列表，确认带连字符的 PIPE 可见
+SHOW PIPES;
+
+-- 38. 等待 PIPE 初始化完成
+sleep 5000;
+
+-- 39. 再次查看 PIPE 列表
+SHOW PIPES;
+
+-- 40. 查看同步目标库 pipe_newDB6 中的表结构
+DESC pipe_newDB6.table_0;
+
+-- 41. 查询同步目标库 pipe_newDB6 中的数据，预期为 2 条
+SELECT time,device_id,unit,s_0 FROM pipe_newDB6.table_0 ORDER BY time;
+
+-- 42. root 重新登录，准备清理环境
+connect root/TimechoDB@2021;
+
+-- 43. 清理可能残留的测试数据库 test_pipe_authentication（不存在时忽略）
+drop database test_pipe_authentication;
+<<NULL;
+
+-- 44. 清理可能残留的测试数据库 pipe_newDB5（不存在时忽略）
+drop database pipe_newDB5;
+<<NULL;
+
+-- 45. 清理可能残留的测试数据库 pipe_newDB6（不存在时忽略）
+drop database pipe_newDB6;
+<<NULL;
+
+-- 46. 清理可能残留的 PIPE user_role_pipe5_realtime（不存在时忽略）
+drop pipe user_role_pipe5_realtime;
+<<NULL;
+
+-- 47. 清理可能残留的 PIPE user_role_pipe5_history（不存在时忽略）
+drop pipe user_role_pipe5_history;
+<<NULL;
+
+-- 48. 清理可能残留的 PIPE "user-role-pipe6_realtime"（不存在时忽略）
+drop pipe "user-role-pipe6_realtime";
+<<NULL;
+
+-- 49. 清理可能残留的 PIPE "user-role-pipe6_history"（不存在时忽略）
+drop pipe "user-role-pipe6_history";
+<<NULL;
+
+-- 50. 清理可能残留的测试用户 user_role（不存在时忽略）
+drop user user_role;
+<<NULL;
+
+-- 51. 清理可能残留的测试角色 role_pipe（不存在时忽略）
+drop role role_pipe;
+<<NULL;

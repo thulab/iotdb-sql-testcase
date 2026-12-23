@@ -1,0 +1,43 @@
+// 表模型用户管理权限：重命名为非法长度用户名校验
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的用户 javadi
+drop user javadi;
+<<NULL;
+
+-- 2. 前置清理：删除可能残留的用户 santos
+drop user santos;
+<<NULL;
+
+-- 3. root 创建普通用户 javadi，预期成功
+create user javadi 'TimechoDB@2021';
+
+-- 4. root 创建普通用户 santos，预期成功
+create user santos 'TimechoDB@2021';
+
+-- 5. 查看用户列表，确认 javadi 与 santos 已创建
+list user;
+
+-- 6. 将 javadi 重命名为少于 4 个字符的 p00，预期失败
+alter user javadi rename to p00;
+<<SQLSTATE;
+
+-- 7. 查看用户列表，确认 javadi 未被重命名
+list user;
+
+-- 8. 将 santos 重命名为超过 32 个字符的用户名，预期失败
+alter user santos rename to "pitt1234!pitt1234!pitt1234!pitt1234";
+<<SQLSTATE;
+
+-- 9. 查看用户列表，确认 santos 未被重命名
+list user;
+
+-- 10. 后置清理：删除测试用户 javadi
+drop user javadi;
+<<NULL;
+
+-- 11. 后置清理：删除测试用户 santos
+drop user santos;
+<<NULL;

@@ -1,0 +1,88 @@
+// 表模型PIPE操作权限：WITH GRANT OPTION 转授 SYSTEM 权限后操作 PIPEPLUGIN
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的 PIPEPLUGIN table_count_processor_user_granted（不存在时忽略）
+drop pipeplugin table_count_processor_user_granted;
+<<NULL;
+
+-- 3. 清理可能残留的测试用户 user_granted（不存在时忽略）
+drop user user_granted;
+<<NULL;
+
+-- 4. 清理可能残留的测试用户 user_grant（不存在时忽略）
+drop user user_grant;
+<<NULL;
+
+-- 5. root 创建用户 user_grant
+create user user_grant 'paSs1234@56#*^1';
+
+-- 6. root 将 SYSTEM、SECURITY 权限授予 user_grant 并允许转授权
+GRANT SYSTEM,SECURITY to USER user_grant WITH GRANT OPTION;
+
+-- 7. root 创建用户 user_granted
+create user user_granted 'paSs1234@56789';
+
+-- 8. root 查看 user_grant 的权限，预期包含 SYSTEM、SECURITY 和转授权标记
+LIST PRIVILEGES OF USER user_grant;
+
+-- 9. 获授权用户 user_granted 在未获转授时登录
+connect user_granted/paSs1234@56789;
+
+-- 10. 查看 user_granted 的权限，预期为空
+LIST PRIVILEGES OF USER user_granted;
+
+-- 11. 未获得转授的 user_granted 创建 PIPEPLUGIN，预期报错
+CREATE PIPEPLUGIN table_count_processor_user_granted as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-table-2.0.jar';
+<<SQLSTATE;
+
+-- 12. 未获得转授的 user_granted 查看 PIPEPLUGIN 列表，预期报错
+SHOW PIPEPLUGINS;
+<<SQLSTATE;
+
+-- 13. 未获得转授的 user_granted 删除 PIPEPLUGIN，预期报错
+DROP PIPEPLUGIN table_count_processor_user_granted;
+<<SQLSTATE;
+
+-- 14. 具有转授权限的 user_grant 登录
+connect user_grant/paSs1234@56#*^1;
+
+-- 15. user_grant 将 SYSTEM 权限转授予 user_granted
+GRANT SYSTEM to USER user_granted;
+
+-- 16. 获得转授的 user_granted 登录
+connect user_granted/paSs1234@56789;
+
+-- 17. 查看 user_granted 的权限，预期包含转授的 SYSTEM
+LIST PRIVILEGES OF USER user_granted;
+
+-- 18. 获得转授的 user_granted 创建 PIPEPLUGIN，预期成功
+CREATE PIPEPLUGIN table_count_processor_user_granted as 'org.pipe.plugin.processor.CountPointProcessor' USING URI 'file:///data/nginx/pipe-processor-table-2.0.jar';
+
+-- 19. 获得转授的 user_granted 查看 PIPEPLUGIN 列表，预期包含新插件
+SHOW PIPEPLUGINS;
+
+-- 20. 获得转授的 user_granted 删除 PIPEPLUGIN，预期成功
+DROP PIPEPLUGIN table_count_processor_user_granted;
+
+-- 21. 再次查看 PIPEPLUGIN 列表，预期新插件已被删除
+SHOW PIPEPLUGINS;
+
+-- 22. root 重新登录
+connect root/TimechoDB@2021;
+
+-- 23. 清理可能残留的 PIPEPLUGIN table_count_processor_user_granted（不存在时忽略）
+drop pipeplugin table_count_processor_user_granted;
+<<NULL;
+
+-- 24. 清理可能残留的测试用户 user_granted（不存在时忽略）
+drop user user_granted;
+<<NULL;
+
+-- 25. 清理可能残留的测试用户 user_grant（不存在时忽略）
+drop user user_grant;
+<<NULL;

@@ -1,0 +1,61 @@
+// 表模型用户管理权限：security_admin 创建 root 并由 root 重命名为 pitt
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的用户 security_admin
+drop user security_admin;
+<<NULL;
+
+-- 2. 前置清理：删除可能残留的用户 pitt
+drop user pitt;
+<<NULL;
+
+-- 3. 前置清理：删除可能残留的用户 santos
+drop user santos;
+<<NULL;
+
+-- 4. root 将自身重命名为 security_admin，预期成功
+alter user root rename to security_admin;
+
+-- 5. 使用重命名后的 security_admin 重新连接，预期成功
+connect security_admin/TimechoDB@2021;
+
+-- 6. security_admin 创建新的 root 用户，预期成功
+create user root 'TimechoDB@2021';
+
+-- 7. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 8. security_admin 将 SYSTEM 权限授予新的 root 用户，预期成功
+grant system to user root;
+
+-- 9. 使用新的 root 用户重新连接，预期成功
+connect root/TimechoDB@2021;
+
+-- 10. 查看用户列表，确认新的 root 用户已创建
+list user;
+
+-- 11. 新的 root 将自身重命名为 pitt，预期成功
+alter user root rename to pitt;
+
+-- 12. 使用重命名后的 pitt 重新连接，预期成功
+connect pitt/TimechoDB@2021;
+
+-- 13. 查看用户列表，确认 root 已重命名为 pitt
+list user;
+
+-- 14. 环境恢复：使用 security_admin 重新连接
+connect security_admin/TimechoDB@2021;
+
+-- 15. 环境恢复：删除用户 pitt，预期成功
+drop user pitt;
+
+-- 16. 环境恢复：将 security_admin 重命名回 root，预期成功
+alter user security_admin rename to root;
+
+-- 17. 使用 root 重新连接，确认环境已恢复
+connect root/TimechoDB@2021;
+
+-- 18. 查看用户列表，确认 root 已恢复且无残留测试用户
+list user;

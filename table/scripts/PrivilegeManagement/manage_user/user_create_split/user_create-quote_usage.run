@@ -1,0 +1,49 @@
+// 表模型用户管理权限：创建用户引号使用校验
+
+-- 0. 连接数据库（root）
+connect root/TimechoDB@2021;
+
+-- 1. 前置清理：删除可能残留的用户 "abcd"
+drop user "abcd";
+<<NULL;
+
+-- 2. 前置清理：删除可能残留的用户 user01
+drop user user01;
+<<NULL;
+
+-- 3. 前置清理：删除可能残留的用户 user02
+drop user user02;
+<<NULL;
+
+-- 4. 用户名使用单引号包裹，预期创建失败
+create user 'abcd' 'Pass@123456789';
+<<SQLSTATE;
+
+-- 5. 用户名使用反引号包裹，预期创建失败
+create user `abcd` 'Pass@123456789';
+<<SQLSTATE;
+
+-- 6. 用户名使用双引号包裹，预期创建成功
+create user "abcd" 'Pass@123456789';
+
+-- 7. 密码使用反引号包裹，预期创建失败
+create user user01 `Pass@123456789`;
+<<SQLSTATE;
+
+-- 8. 密码使用双引号包裹，预期创建失败
+create user user01 "Pass@123456789";
+<<SQLSTATE;
+
+-- 9. 密码使用单引号包裹，预期创建成功
+create user user01 'Pass@123456789';
+
+-- 10. 查看用户列表，确认合法引号包裹的用户已创建
+list user;
+
+-- 11. 后置清理：删除本用例创建的用户 abcd
+DROP USER "abcd";
+<<NULL;
+
+-- 12. 后置清理：删除本用例创建的用户 user01
+DROP USER user01;
+<<NULL;
