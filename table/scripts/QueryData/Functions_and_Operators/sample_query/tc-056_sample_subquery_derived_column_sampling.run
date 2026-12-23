@@ -24,8 +24,8 @@ INSERT INTO table1(time,device_id,x,y) VALUES(2000,'d2',11,202);
 INSERT INTO table1(time,device_id,x,y) VALUES(3000,'d2',13,208);
 
 -- 4. 执行测试
-SELECT * FROM sample(DATA => (SELECT device_id, time, x, y, x + y AS total FROM table1) PARTITION BY device_id, N => 2);
--- 预期执行成功，结果列包含 device_id、time、x、y、total，共 4 行，每个设备分区 2 行
+-- 抽样结果具有随机性，断言每个设备分区抽取 2 行且派生列 total = x + y
+SELECT device_id, count(*) AS cnt, min(total - x - y) AS min_diff, max(total - x - y) AS max_diff FROM sample(DATA => (SELECT device_id, time, x, y, x + y AS total FROM table1) PARTITION BY device_id, N => 2) GROUP BY device_id ORDER BY device_id;
 
 -- 5. 清理数据
 DROP DATABASE isd_tc_056;

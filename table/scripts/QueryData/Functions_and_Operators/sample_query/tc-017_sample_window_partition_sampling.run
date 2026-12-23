@@ -24,7 +24,8 @@ insert into table1(time, device_id, x, y) values(2000, 'd2', 11, 202);
 insert into table1(time, device_id, x, y) values(3000, 'd2', 13, 208);
 
 -- 4. 执行测试
-SELECT * FROM sample(DATA => (SELECT device_id, date_bin(2s, time) AS window_start, time, x, y FROM table1) PARTITION BY (device_id, window_start), N => 1);
+-- 抽样结果具有随机性，仅断言每个 (device_id, window_start) 分区抽取 1 行
+SELECT device_id, window_start, count(*) AS cnt FROM sample(DATA => (SELECT device_id, date_bin(2s, time) AS window_start, time, x, y FROM table1) PARTITION BY (device_id, window_start), N => 1) GROUP BY device_id, window_start ORDER BY device_id, window_start;
 
 -- 5. 清理数据
 drop database isd_tc_017;
