@@ -1,0 +1,102 @@
+// 表模型用户角色管理权限：用户角色同名及与 root 重名校验
+
+-- 0. 连接数据库，使用 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的用户 same
+DROP USER same;
+<<NULL;
+
+-- 2. 清理环境：删除可能残留的用户 user
+DROP USER user;
+<<NULL;
+
+-- 3. 清理环境：删除可能残留的用户 role
+DROP USER role;
+<<NULL;
+
+-- 4. 清理环境：删除可能残留的角色 same
+DROP ROLE same;
+<<NULL;
+
+-- 5. 清理环境：删除可能残留的角色 user
+DROP ROLE user;
+<<NULL;
+
+-- 6. 清理环境：删除可能残留的角色 role
+DROP ROLE role;
+<<NULL;
+
+-- 7. 创建用户 same，预期成功
+CREATE USER same 'Pass@123456789';
+
+-- 8. 创建用户 user（与角色名相同场景），预期成功
+CREATE USER user 'Pass@123456789';
+
+-- 9. 创建用户 role（与角色名相同场景），预期成功
+CREATE USER role 'Pass@123456789';
+
+-- 10. 创建与管理员同名的用户 root，预期失败
+CREATE USER root 'Pass@123456789';
+<<SQLSTATE;
+
+-- 11. 创建角色 same（与用户名相同场景），预期成功
+CREATE ROLE same;
+
+-- 12. 创建角色 user（与用户名相同场景），预期成功
+CREATE ROLE user;
+
+-- 13. 创建角色 role（与用户名相同场景），预期成功
+CREATE ROLE role;
+
+-- 14. 创建与管理员同名的角色 root，预期失败
+CREATE ROLE root;
+<<SQLSTATE;
+
+-- 15. 查看用户列表，确认用户 same、user、role 创建成功且 root 未被覆盖
+LIST USER;
+
+-- 16. 查看角色列表，确认角色 same、user、role 创建成功
+LIST ROLE;
+
+-- 17. 将角色 same 授予用户 same，验证同名用户与角色可正常关联
+GRANT ROLE same TO same;
+
+-- 18. 将角色 role 授予用户 role，验证同名用户与角色可正常关联
+GRANT ROLE role TO role;
+
+-- 19. 列出用户 same 下的角色，预期包含 same
+LIST ROLE OF USER same;
+
+-- 20. 列出用户 role 下的角色，预期包含 role
+LIST ROLE OF USER role;
+
+-- 21. 列出角色 same 下的用户，预期包含 same
+LIST USER OF ROLE same;
+
+-- 22. 列出角色 role 下的用户，预期包含 role
+LIST USER OF ROLE role;
+
+-- 23. 清理环境：删除测试用户 same
+DROP USER same;
+<<NULL;
+
+-- 24. 清理环境：删除测试用户 user
+DROP USER user;
+<<NULL;
+
+-- 25. 清理环境：删除测试用户 role
+DROP USER role;
+<<NULL;
+
+-- 26. 清理环境：删除测试角色 same
+DROP ROLE same;
+<<NULL;
+
+-- 27. 清理环境：删除测试角色 user
+DROP ROLE user;
+<<NULL;
+
+-- 28. 清理环境：删除测试角色 role
+DROP ROLE role;
+<<NULL;

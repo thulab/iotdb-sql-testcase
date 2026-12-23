@@ -1,0 +1,28 @@
+// 表模型运维操作权限：SYSTEM 权限用户执行 LOAD CONFIGURATION 受限
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的普通用户 user1
+drop user user1;
+<<NULL;
+
+-- 2. root 创建普通用户 user1
+create user user1 'Pass@123456789';
+
+-- 3. root 将 SYSTEM 全局权限授予 user1
+grant system to user user1;
+
+-- 4. 拥有 SYSTEM 权限的普通用户 user1 登录
+connect user1/Pass@123456789;
+
+-- 5. user1 执行 LOAD CONFIGURATION，预期因仅 root 可执行而失败并返回 SQLSTATE
+load configuration;
+<<SQLSTATE;
+
+-- 6. root 重新登录准备清理环境
+connect root/TimechoDB@2021;
+
+-- 7. 清理环境：root 删除普通用户 user1
+drop user user1;
+<<NULL;

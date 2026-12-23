@@ -1,0 +1,43 @@
+// 表模型数据权限：仅 DATABASE SELECT 权限用户执行查询写回
+
+-- 0. 清理环境：删除测试数据库、用户和表
+connect root/TimechoDB@2021;
+drop database test;
+<<NULL;
+drop user user01;
+<<NULL;
+drop table t1;
+<<NULL;
+drop table t2;
+<<NULL;
+
+-- 1. 创建测试数据库 test、源表 t1 和目标表 t2，写入源数据并创建 user01
+drop database if exists test;
+create database test;
+use test;
+create table t1(id string tag, voltage float field);
+create table t2(id string tag, voltage float field);
+insert into t1(time,id,voltage) values(1000, '1', 1.1), (2000, '2', 2.1);
+create user user01 '@Pass1234567';
+
+-- 2. 仅为 user01 授予源表 DATABASE 范围 SELECT 权限，不授予目标表 INSERT 权限
+grant select on database test to user user01;
+
+-- 3. user01 执行查询写回预期失败，验证仅 SELECT 权限不足以完成写回
+connect user01/@Pass1234567;
+use test;
+insert into t2 select * from t1;
+<<SQLSTATE;
+select * from t2 order by time;
+select * from t1 order by time;
+
+-- 4. 清理环境：删除测试数据库、用户和表
+connect root/TimechoDB@2021;
+drop database test;
+<<NULL;
+drop user user01;
+<<NULL;
+drop table t1;
+<<NULL;
+drop table t2;
+<<NULL;

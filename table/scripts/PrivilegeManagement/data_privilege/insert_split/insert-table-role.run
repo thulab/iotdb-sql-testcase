@@ -1,0 +1,81 @@
+// 表模型数据权限：TABLE 范围 INSERT 权限授予角色
+
+-- 0. 清理环境：删除残留的数据库、用户和角色
+connect root/TimechoDB@2021;
+drop database if exists db1;
+drop database if exists db2;
+drop user user01;
+<<NULL;
+drop role role01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop role role02;
+<<NULL;
+
+-- 1. 创建测试数据库、表、用户 user01 和角色 role01，并将角色关联到用户，准备测试环境
+create database db1;
+create table db1.t1(id tag, region attribute, s1 int32);
+create table db1.t2(id tag, s1 int32);
+create database db2;
+create table db2.t1(id tag, region attribute, s1 int32);
+create table db2.t2(id tag, s1 int32);
+create user user01 'Pass@123456789';
+create role role01;
+grant role role01 to user01;
+list user of role role01;
+
+-- 2. 未授权时，关联角色 role01 的 user01向 db1/db2 的表插入数据预期失败
+connect user01/Pass@123456789;
+list privileges of user user01;
+insert into db1.t1(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+<<SQLSTATE;
+insert into db1.t2(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+<<SQLSTATE;
+insert into db2.t1(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+<<SQLSTATE;
+insert into db2.t2(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+<<SQLSTATE;
+
+-- 3. root 将 TABLE 范围的 INSERT 权限授予角色 role01
+connect root/TimechoDB@2021;
+grant insert on table db1.t1 to role role01;
+use db2;
+grant insert on table t2 to role role01;
+
+-- 4. 授权后，关联角色 role01 的 user01可向授权表插入并更新数据，向未授权表插入预期失败
+connect user01/Pass@123456789;
+list privileges of user user01;
+show databases;
+show tables from db1;
+desc db1.t1;
+insert into db1.t1(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+update db1.t1 set region = 'Beijing';
+insert into db1.t2(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+<<SQLSTATE;
+insert into db2.t2(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+insert into db2.t1(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+<<SQLSTATE;
+update db2.t1 set region = 'Shanghai';
+<<SQLSTATE;
+
+-- 5. root 撤销表级 INSERT 权限后，关联角色 role01 的 user01再次向授权表插入数据预期失败
+connect root/TimechoDB@2021;
+select * from db1.t1 order by time;
+revoke insert on table db1.t1 from role role01;
+use db2;
+select * from t2 order by time;
+revoke insert on table t2 from role role01;
+connect user01/Pass@123456789;
+list privileges of user user01;
+insert into db1.t1(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+<<SQLSTATE;
+insert into db2.t2(time,id,s1) values(1,'a',1),(2,'a',2),(3,'a',3),(4,'a',4),(5,'a',5),(6,'a',6),(7,'a',7),(8,'a',8),(9,'a',9);
+<<SQLSTATE;
+
+-- 6. 清理环境：删除测试用户、角色和数据库
+connect root/TimechoDB@2021;
+drop user user01;
+drop database if exists db1;
+drop database if exists db2;
+drop role role01;

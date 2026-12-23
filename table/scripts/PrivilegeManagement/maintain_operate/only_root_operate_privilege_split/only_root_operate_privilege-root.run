@@ -1,0 +1,128 @@
+// 表模型运维操作权限：超级管理员执行运维操作
+
+// 说明：LOAD CONFIGURATION 属于平台不支持的控制指令，已单独拆分为 only_root_operate_privilege-load_configuration.run
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的数据库 test_db
+drop database test_db;
+<<NULL;
+
+-- 2. 清理环境：删除可能残留的普通用户 user01
+drop user user01;
+<<NULL;
+
+-- 3. root 创建数据库 test_db
+create database test_db;
+
+-- 4. root 切换至数据库 test_db
+use test_db;
+
+-- 5. root 创建表 t1，包含 TAG 列 device_id 与 FIELD 列 int32
+create table t1(device_id string TAG,int32 INT32 FIELD);
+
+-- 6. root 向表 t1 写入 3 条测试数据
+insert into test_db.t1(time,device_id,int32) values(1,'d1',11),(2,'d1',22),(3,'d1',33);
+
+-- 7. root 执行 FLUSH，预期成功
+FLUSH;
+
+-- 8. root 创建普通用户 user01
+create user user01 'Pass@123456789';
+
+-- 9. root 查看版本信息，预期成功
+show version;
+
+-- 10. root 查看企业版激活信息，预期成功
+show activation;
+
+-- 11. root 查看集群信息，预期成功（结果含动态信息，忽略具体内容）
+show cluster;
+<<CHECKCODE;
+
+-- 12. root 查看集群详细信息，预期成功（结果含动态信息，忽略具体内容）
+show cluster details;
+<<CHECKCODE;
+
+-- 13. root 查看 ClusterID，预期成功（结果含动态信息，忽略具体内容）
+show clusterid;
+<<CHECKCODE;
+
+-- 14. root 查看 ConfigNode 列表，预期成功
+show confignodes;
+
+-- 15. root 查看 DataNode 列表，预期成功
+show datanodes;
+
+-- 16. root 查看 Region 信息，预期成功（结果含动态信息，忽略具体内容）
+show regions;
+<<CHECKCODE;
+
+-- 17. root 查看 SchemaRegion 信息，预期成功（结果含动态信息，忽略具体内容）
+show schema regions;
+<<CHECKCODE;
+
+-- 18. root 查看 DataRegion 信息，预期成功（结果含动态信息，忽略具体内容）
+show data regions;
+<<CHECKCODE;
+
+-- 19. root 查看系统变量，预期成功
+show variables;
+
+-- 20. root 查看当前数据库，预期返回 test_db
+show current_database;
+
+-- 21. root 查看当前 SQL 方言，预期返回 TABLE
+show CURRENT_SQL_DIALECT;
+
+-- 22. root 查看当前时间戳，预期成功（结果动态，忽略具体内容）
+show CURRENT_TIMESTAMP;
+<<CHECKCODE;
+
+-- 23. root 查看当前用户，预期返回 root
+show CURRENT_USER;
+
+-- 24. root 查看正在执行的查询，预期成功（结果动态，忽略具体内容）
+show queries;
+<<CHECKCODE;
+
+-- 25. root 查看查询进程列表，预期成功（结果动态，忽略具体内容）
+show query processlist;
+<<CHECKCODE;
+
+-- 26. root 终止所有查询，预期成功
+kill all queries;
+
+-- 27. root 执行 FLUSH，预期成功
+flush;
+
+-- 28. root 执行 CLEAR CACHE，预期成功
+clear cache;
+
+-- 29. root 将系统状态设置为只读，预期成功
+set system to readonly;
+
+-- 30. 只读状态下 root 写入数据，预期失败并返回 SQLSTATE
+insert into test_db.t1(time,device_id,int32) values(4,'d1',12);
+<<SQLSTATE;
+
+-- 31. 只读状态下 root 查询数据，预期仅返回只读前写入的 3 条数据
+select * from test_db.t1 order by time;
+
+-- 32. root 将系统状态恢复为运行，预期成功
+set system to running;
+
+-- 33. 系统恢复运行后 root 写入数据，预期成功
+insert into test_db.t1(time,device_id,int32) values(4,'d1',12);
+
+-- 34. root 查询数据，预期返回 4 条数据
+select * from test_db.t1 order by time;
+
+-- 35. 清理环境：root 删除数据库 test_db
+drop database test_db;
+<<NULL;
+
+-- 36. 清理环境：root 删除用户 user01
+drop user user01;
+<<NULL;

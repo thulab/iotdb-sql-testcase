@@ -1,0 +1,66 @@
+// 表模型数据权限：ANY 范围 DELETE 权限授予用户
+
+-- 0. 清理环境：删除残留的数据库、用户和角色
+connect root/TimechoDB@2021;
+drop database if exists db1;
+drop database if exists db2;
+drop user user01;
+<<NULL;
+drop role role01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop role role02;
+<<NULL;
+
+-- 1. 创建测试数据库、表和用户 user01 并写入测试数据，准备测试环境
+create database db1;
+create table db1.t1(id tag, s1 int32);
+insert into db1.t1(time,id,s1) values(1,'a',1),(2,'b',2),(3,'c',3),(4,'d',4),(5,'e',5),(6,'f',6),(7,'g',7),(8,'h',8),(9,'i',9);
+select time,s1 from db1.t1 order by time;
+create user user01 'Pass@123456789';
+
+-- 2. 未授权时，user01删除 db1/db2 中的数据预期失败
+connect user01/Pass@123456789;
+list privileges of user user01;
+delete from db1.t1 where time=1;
+<<SQLSTATE;
+delete devices from db1.t1 where id='i';
+<<SQLSTATE;
+delete from db1.t1;
+<<SQLSTATE;
+
+-- 3. root 将 ANY 范围的 DELETE 权限授予用户 user01
+connect root/TimechoDB@2021;
+grant delete on ANY to user user01;
+
+-- 4. 授权后，user01可删除任意数据库中指定表或全部数据
+connect user01/Pass@123456789;
+list privileges of user user01;
+delete from db1.t1 where time=1;
+delete devices from db1.t1 where id='i';
+connect root/TimechoDB@2021;
+select time,s1 from db1.t1 order by time;
+connect user01/Pass@123456789;
+delete from db1.t1;
+
+-- 5. root 撤销 ANY 范围 DELETE 权限后，user01再次删除数据预期失败
+connect root/TimechoDB@2021;
+select time,s1 from db1.t1 order by time;
+insert into db1.t1(time,id,s1) values(1,'a',1),(2,'b',2),(3,'c',3),(4,'d',4),(5,'e',5),(6,'f',6),(7,'g',7),(8,'h',8),(9,'i',9);
+revoke delete on any from user user01;
+connect user01/Pass@123456789;
+list privileges of user user01;
+delete from db1.t1 where time=1;
+<<SQLSTATE;
+delete devices from db1.t1 where id='i';
+<<SQLSTATE;
+delete from db1.t1;
+<<SQLSTATE;
+
+-- 6. 清理环境：删除测试用户、角色和数据库
+connect root/TimechoDB@2021;
+select time,s1 from db1.t1 order by time;
+drop user user01;
+drop database if exists db1;
+drop database if exists db2;

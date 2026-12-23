@@ -1,0 +1,92 @@
+// 表模型运维操作权限：SYSTEM 权限用户执行运维操作
+
+// 说明：LOAD CONFIGURATION 属于平台不支持的控制指令，已单独拆分为 user_system_maintenance-load_configuration.run
+
+-- 0. root 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 清理环境：删除可能残留的普通用户 user1
+drop user user1;
+<<NULL;
+
+-- 2. root 创建普通用户 user1
+create user user1 'Pass@123456789';
+
+-- 3. root 查看用户列表，预期包含 user1
+list user;
+
+-- 4. root 查看 user1 的权限，预期为空
+list privileges of user user1;
+
+-- 5. root 将 SYSTEM 全局权限授予 user1
+grant system to user user1;
+
+-- 6. root 再次查看 user1 的权限，预期包含 SYSTEM
+list privileges of user user1;
+
+-- 7. 拥有 SYSTEM 权限的普通用户 user1 登录
+connect user1/Pass@123456789;
+
+-- 8. user1 查看当前 SQL 方言，预期成功
+show current_sql_dialect;
+
+-- 9. user1 查看当前用户，预期返回 user1
+show current_user;
+
+-- 10. user1 查看版本信息，预期成功
+show version;
+
+-- 11. user1 查看系统变量，预期成功
+show variables;
+
+-- 12. user1 执行 FLUSH，预期成功
+flush;
+
+-- 13. user1 执行 CLEAR CACHE，预期成功
+clear cache;
+
+-- 14. user1 将配置项 enable_auto_create_schema 设置为 false，预期成功
+set configuration enable_auto_create_schema = 'false';
+
+-- 15. user1 将配置项 enable_auto_create_schema 恢复为 true，预期成功
+set configuration enable_auto_create_schema = 'true';
+
+-- 16. user1 查看正在执行的查询，预期成功
+show queries;
+
+-- 17. user1 终止所有查询，预期成功
+kill all queries;
+
+-- 18. user1 将系统状态设置为只读，预期成功
+set system to readonly;
+
+-- 19. user1 将系统状态恢复为运行，预期成功
+set system to running;
+
+-- 20. user1 开始数据修复，预期成功
+start repair data;
+
+-- 21. user1 停止数据修复，预期成功
+stop repair data;
+
+-- 22. user1 查看激活信息，预期成功
+show activation;
+
+-- 23. user1 查看当前时间戳，预期成功（结果动态，忽略具体内容）
+show current_timestamp;
+<<CHECKCODE;
+
+-- 24. user1 查看系统信息，预期成功（结果含动态信息，忽略具体内容）
+show system info;
+<<CHECKCODE;
+
+-- 25. user1 查看 ClusterID，预期成功（结果含动态信息，忽略具体内容）
+show clusterid;
+<<CHECKCODE;
+
+-- 26. root 重新登录准备清理环境
+connect root/TimechoDB@2021;
+
+-- 27. 清理环境：root 删除普通用户 user1
+drop user user1;
+<<NULL;
