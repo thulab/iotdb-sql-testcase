@@ -1,0 +1,130 @@
+// 表模型权限检查：GRANT 语法
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user05;
+<<NULL;
+drop role role01;
+<<NULL;
+drop role role02;
+<<NULL;
+drop role role03;
+<<NULL;
+drop database test_db;
+<<NULL;
+
+-- 1. 准备测试数据：创建用户、角色、数据库和表，并写入初始数据
+create user user01 'Pass@123456789';
+create user user02 'Pass@123456789';
+create user user03 'Pass@123456789';
+create user user04 'Pass@123456789';
+create user user05 'Pass@123456789';
+create role role01;
+create role role02;
+create role role03;
+create database test_db;
+use test_db;
+create table t1(ID TAG, int32 INT32);
+show databases;
+show tables;
+desc t1;
+insert into t1(time, ID, int32) values(1, 'd1', 1);
+select * from t1 order by time;
+
+-- 2. 授权语句覆盖全大写、全小写和大小写混合写法
+GRANT security TO USER user01;
+grant security to role role01;
+GRANT security TO user user02 With Grant Option;
+
+-- 3. root 分别查询用户权限以及角色权限
+list privileges of user user01;
+list privileges of role role01;
+list privileges of user user02;
+
+-- 4. 缺少具体权限的授权语句，预期执行失败
+grant to user user03 with grant option;
+<<SQLSTATE;
+grant to role role02 with grant option;
+<<SQLSTATE;
+
+-- 5. privileges 不在表模型权限列表中的授权语句，预期执行失败
+grant write to role role03;
+<<SQLSTATE;
+
+-- 6. 授予数据权限时指定数据库范围，但缺少关键字 database，预期执行失败
+grant create on test_db to user03;
+<<SQLSTATE;
+
+-- 7. 授予数据权限时指定不存在的数据库 db1
+grant create on database db1 to user user04;
+list privileges of user user04;
+
+-- 8. 授予数据权限时指定表范围，但缺少关键字 table
+grant select on test_db.t1 to user user04;
+list privileges of user user04;
+
+-- 9. 授予数据权限时指定不存在的表 test_db.t2
+grant delete on test_db.t2 to user user05;
+list privileges of user user05;
+
+-- 10. 授予用户权限时缺少关键字 user，预期执行失败
+grant manage_user to user03;
+<<SQLSTATE;
+
+-- 11. 授予用户权限时用户名不存在，预期执行失败
+grant security to user testuser01;
+<<SQLSTATE;
+
+-- 12. 授予角色权限时缺少关键字 role，预期执行失败
+grant security to role02;
+<<SQLSTATE;
+
+-- 13. 授予角色权限时角色名不存在，预期执行失败
+grant security to role testrole01;
+<<SQLSTATE;
+
+-- 14. 授予数据权限时缺少关键字 ON，预期执行失败
+grant create database test_db to user user04;
+<<SQLSTATE;
+grant alter table test_db.t1 to user user04;
+<<SQLSTATE;
+grant delete any to user user04;
+<<SQLSTATE;
+
+-- 15. 授权时缺少关键字 TO，预期执行失败
+grant create on database test_db user user01;
+<<SQLSTATE;
+grant create on table test_db.t1 role role01;
+<<SQLSTATE;
+grant create on any user user01;
+<<SQLSTATE;
+
+-- 16. 清理环境
+connect root/TimechoDB@2021;
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user05;
+<<NULL;
+drop role role01;
+<<NULL;
+drop role role02;
+<<NULL;
+drop role role03;
+<<NULL;
+drop database test_db;
+<<NULL;

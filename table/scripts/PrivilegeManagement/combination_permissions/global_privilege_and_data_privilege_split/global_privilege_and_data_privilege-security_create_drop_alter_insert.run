@@ -1,0 +1,189 @@
+// 表模型权限组合：SECURITY+CREATE+DROP+ALTER+INSERT 权限
+
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 前置清理环境：删除可能残留的测试用户、角色和数据库
+drop user user_1;
+<<NULL;
+drop user u001;
+<<NULL;
+drop user no_auth_user;
+<<NULL;
+drop user has_auth_user;
+<<NULL;
+drop user user_2;
+<<NULL;
+drop user testuser1;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+drop user test_user3;
+<<NULL;
+drop user user1;
+<<NULL;
+drop role role_1;
+<<NULL;
+drop role role_2;
+<<NULL;
+drop role no_auth_role;
+<<NULL;
+drop role has_auth_role;
+<<NULL;
+drop role test_role;
+<<NULL;
+drop role test_role1;
+<<NULL;
+drop database dba1;
+<<NULL;
+drop database dba2;
+<<NULL;
+drop database test_db;
+<<NULL;
+
+-- 3. 创建用户
+create user user_1 'Pass@123456789';
+list user;
+
+grant security to user user_1;
+grant create on any to user user_1;
+grant drop on any to user user_1;
+grant alter on any to user user_1;
+grant insert on any to user user_1;
+list privileges of user user_1;
+connect user_1/Pass@123456789;
+create user u001 'Pass@123456789';
+list user;
+
+list privileges of user u001;
+connect u001/Pass@123456789;
+-- 4. 修改用户密码
+connect user_1/Pass@123456789;
+alter user u001 set password 'Pass@12345678';
+connect u001/Pass@12345678;
+-- 5. 查看用户列表
+connect user_1/Pass@123456789;
+list user;
+
+-- 6. 删除用户
+connect user_1/Pass@123456789;
+drop user u001;
+list user;
+
+-- 7. 创建角色
+connect user_1/Pass@123456789;
+create role role_1;
+-- 8. 查看角色列表
+list role of user user_1;
+list role;
+-- 9. 删除角色
+drop role role_1;
+list role;
+-- 10. 查询运行的查询取消查询
+connect user_1/Pass@123456789;
+show queries;
+<<CHECKCODE;
+kill all queries;
+-- 11. 查看变量信息
+show variables;
+<<SQLSTATE;
+-- 12. 查看version信息
+show version;
+
+-- 13. 创建数据库
+create database dba1;
+create database dba2;
+show databases;
+-- 14. 创建表
+create table dba1.t1(ID TAG, int32 INT32 FIELD);
+create table dba2.t1(ID TAG, int32 INT32 FIELD);
+show tables from dba1;
+show tables from dba2;
+-- 15. 删除表
+drop table dba2.t1;
+sleep 1000;
+show tables from dba1;
+-- 16. 删除数据库
+drop database dba2;
+show databases;
+-- 17. 修改数据库
+connect user_1/Pass@123456789;
+alter database dba1 set properties ttl=3600000;
+show databases;
+-- 18. 修改表
+alter table dba1.t1 add column boolean BOOLEAN;
+alter table dba1.t1 drop column int32;
+alter table dba1.t1 set properties TTL='INF';
+show tables from dba1;
+desc dba1.t1;
+-- 19. 插入或更新数据
+insert into dba1.t1 values(1000,'d1',true);
+select * from dba1.t1 order by time;
+<<SQLSTATE;
+connect root/TimechoDB@2021;
+select * from dba1.t1 order by time;
+connect user_1/Pass@123456789;
+insert into dba1.t1 values(1000,'d1',false);
+select * from dba1.t1 order by time;
+<<SQLSTATE;
+connect root/TimechoDB@2021;
+select * from dba1.t1 order by time;
+-- 20. 查询数据
+connect user_1/Pass@123456789;
+select * from dba1.t1 order by time;
+<<SQLSTATE;
+-- 21. 删除数据
+delete from dba1.t1;
+<<SQLSTATE;
+connect root/TimechoDB@2021;
+select * from dba1.t1 order by time;
+connect user_1/Pass@123456789;
+drop table dba1.t1;
+
+-- 22. 切换回 root 用户
+connect root/TimechoDB@2021;
+
+-- 23. 后置清理环境：删除测试产生的用户、角色和数据库
+drop user user_1;
+<<NULL;
+drop user u001;
+<<NULL;
+drop user no_auth_user;
+<<NULL;
+drop user has_auth_user;
+<<NULL;
+drop user user_2;
+<<NULL;
+drop user testuser1;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+drop user test_user3;
+<<NULL;
+drop user user1;
+<<NULL;
+drop role role_1;
+<<NULL;
+drop role role_2;
+<<NULL;
+drop role no_auth_role;
+<<NULL;
+drop role has_auth_role;
+<<NULL;
+drop role test_role;
+<<NULL;
+drop role test_role1;
+<<NULL;
+drop database dba1;
+<<NULL;
+drop database dba2;
+<<NULL;
+drop database test_db;
+<<NULL;

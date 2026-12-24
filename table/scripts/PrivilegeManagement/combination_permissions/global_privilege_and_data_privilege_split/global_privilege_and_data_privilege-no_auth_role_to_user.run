@@ -1,0 +1,135 @@
+// 表模型权限组合：无权限角色赋予无权限用户
+
+-- 0. 连接数据库
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 前置清理环境：删除可能残留的测试用户、角色和数据库
+drop user user_1;
+<<NULL;
+drop user u001;
+<<NULL;
+drop user no_auth_user;
+<<NULL;
+drop user has_auth_user;
+<<NULL;
+drop user user_2;
+<<NULL;
+drop user testuser1;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+drop user test_user3;
+<<NULL;
+drop user user1;
+<<NULL;
+drop role role_1;
+<<NULL;
+drop role role_2;
+<<NULL;
+drop role no_auth_role;
+<<NULL;
+drop role has_auth_role;
+<<NULL;
+drop role test_role;
+<<NULL;
+drop role test_role1;
+<<NULL;
+drop database dba1;
+<<NULL;
+drop database dba2;
+<<NULL;
+drop database test_db;
+<<NULL;
+
+-- 3. root 创建无权限的普通用户 user_1
+create user user_1 'Pass@123456789';
+-- 4. root创建一个普通用户：
+create user no_auth_user 'Pass@123456789';
+-- 5. root创建一个角色：
+create role no_auth_role;
+-- 6. root将角色赋予用户：
+grant role no_auth_role to no_auth_user;
+list privileges of user no_auth_user;
+list privileges of role no_auth_role;
+-- 7. no_auth_user分别执行相关权限操作：
+connect no_auth_user/Pass@123456789;
+create user testuser1 'Pass@123456789';
+<<SQLSTATE;
+list user;
+
+alter user user_1 set password 'Pass@12345678';
+<<SQLSTATE;
+drop user user_1;
+<<SQLSTATE;
+create role test_role;
+<<SQLSTATE;
+list role;
+drop role test_role;
+<<SQLSTATE;
+show queries;
+<<CHECKCODE;
+kill all queries;
+show variables;
+<<SQLSTATE;
+create database test_db;
+<<SQLSTATE;
+create table dba1.test_t1();
+<<SQLSTATE;
+alter table dba1.test_t1 add column int32 INT32 FIELD;
+<<SQLSTATE;
+insert into dba1.test_t1 values(1111,1111);
+<<SQLSTATE;
+select * from dba1.test_1 order by time;
+<<SQLSTATE;
+delete from dba1.test_1;
+<<SQLSTATE;
+drop table dba1.test_1;
+<<SQLSTATE;
+
+-- 8. 切换回 root 用户
+connect root/TimechoDB@2021;
+
+-- 9. 后置清理环境：删除测试产生的用户、角色和数据库
+drop user user_1;
+<<NULL;
+drop user u001;
+<<NULL;
+drop user no_auth_user;
+<<NULL;
+drop user has_auth_user;
+<<NULL;
+drop user user_2;
+<<NULL;
+drop user testuser1;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user test_user2;
+<<NULL;
+drop user test_user3;
+<<NULL;
+drop user user1;
+<<NULL;
+drop role role_1;
+<<NULL;
+drop role role_2;
+<<NULL;
+drop role no_auth_role;
+<<NULL;
+drop role has_auth_role;
+<<NULL;
+drop role test_role;
+<<NULL;
+drop role test_role1;
+<<NULL;
+drop database dba1;
+<<NULL;
+drop database dba2;
+<<NULL;
+drop database test_db;
+<<NULL;

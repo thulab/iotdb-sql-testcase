@@ -1,0 +1,59 @@
+// 表模型全局权限：无 SYSTEM 权限用户管理数据库失败
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留数据库与用户，保证用例可重复执行
+drop database test_db1;
+<<NULL;
+drop database test_db2;
+<<NULL;
+drop database test_db3;
+<<NULL;
+drop user user1;
+<<NUll;
+drop user user2;
+<<NUll;
+
+-- 1. 超级管理员创建普通用户并查看用户列表
+create user user1 'Pass@123456789';
+create user user2 'Pass@123456789';
+
+list user;
+
+-- 2. 超级管理员创建测试数据库，供后续修改、删除权限校验
+create database test_db1;
+create database test_db2;
+show databases;
+
+-- 3. 没有 SYSTEM 权限的用户 user2 登录并确认当前用户及权限
+connect user2/Pass@123456789;
+show current_user;
+list privileges of user user2;
+
+-- 4. 无 SYSTEM 权限用户创建数据库（预期失败）
+create database test_db3;
+<<SQLSTATE;
+
+-- 5. 无 SYSTEM 权限用户查看数据库列表（预期成功）
+show databases;
+
+-- 6. 无 SYSTEM 权限用户修改数据库信息（预期失败）
+alter database test_db2 set properties TTL=36000000;
+<<SQLSTATE;
+
+-- 7. 无 SYSTEM 权限用户删除数据库（预期失败）
+drop database test_db2;
+<<SQLSTATE;
+
+-- 8. 清理环境：恢复初始状态
+connect root/TimechoDB@2021;
+drop database test_db1;
+<<NULL;
+drop database test_db2;
+<<NULL;
+drop database test_db3;
+<<NULL;
+drop user user1;
+<<NUll;
+drop user user2;
+<<NUll;

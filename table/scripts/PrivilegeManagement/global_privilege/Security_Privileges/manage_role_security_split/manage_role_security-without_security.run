@@ -1,0 +1,137 @@
+// 表模型全局权限：无 SECURITY 权限用户管理角色受限
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留用户与角色，保证用例可重复执行
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user_1;
+<<NULL;
+drop role teacher;
+<<NULL;
+drop role manager;
+<<NULL;
+drop role staff;
+<<NULL;
+drop role role01;
+<<NULL;
+
+-- 1. 准备测试数据：超级管理员创建用户和角色（user_1 用于后续角色授权权限校验）
+CREATE USER user01 'Pass@123456789';
+CREATE USER user02 'Pass@123456789';
+CREATE USER user03 'Pass@123456789';
+CREATE USER user04 'Pass@123456789';
+CREATE USER user_1 'Pass@123456789';
+CREATE ROLE teacher;
+CREATE ROLE manager;
+CREATE ROLE staff;
+
+-- 2. 超级管理员列出所有用户和所有角色
+list user;
+
+list role;
+
+-- 3. 超级管理员赋予角色权限并将角色授予用户
+GRANT SECURITY to role teacher;
+GRANT ROLE teacher TO user01;
+GRANT ROLE manager TO user02;
+GRANT ROLE staff TO user03;
+GRANT CREATE on any to role manager;
+
+-- 4. 超级管理员列出用户拥有的角色（预期 user04 无角色）
+list role of user user01;
+list role of user user02;
+list role of user user03;
+list role of user user04;
+
+-- 5. 超级管理员列出指定角色下所有用户
+list user of role teacher;
+list user of role manager;
+list user of role staff;
+
+-- 6. 超级管理员列出角色拥有的权限
+list privileges of role teacher;
+list privileges of role manager;
+list privileges of role staff;
+
+-- 7. 超级管理员列出用户拥有的权限
+list privileges of user user01;
+list privileges of user user02;
+list privileges of user user03;
+list privileges of user user04;
+
+-- 8. 没有 SECURITY 权限的用户 user04 登录并查看自身权限（预期不含 SECURITY）
+connect user04/Pass@123456789;
+show current_user;
+list privileges of user user04;
+
+-- 9. 无 SECURITY 权限用户 user04 创建角色（预期失败）
+create role role02;
+<<SQLSTATE;
+
+-- 10. 无 SECURITY 权限用户 user04 赋予用户角色（预期失败）
+grant role staff to user_1;
+<<SQLSTATE;
+
+-- 11. 无 SECURITY 权限用户 user04 列出所有角色（预期成功）
+list role;
+
+-- 12. 无 SECURITY 权限用户 user04 查看其他用户角色（预期失败），查看自身角色（预期成功）
+list role of user user01;
+<<SQLSTATE;
+list role of user user02;
+<<SQLSTATE;
+list role of user user03;
+<<SQLSTATE;
+list role of user user04;
+
+-- 13. 无 SECURITY 权限用户 user04 查看角色下所有用户（预期成功）
+list user of role teacher;
+list user of role manager;
+list user of role staff;
+
+-- 14. 无 SECURITY 权限用户 user04 查看角色拥有的权限（预期失败）
+list privileges of role teacher;
+<<SQLSTATE;
+list privileges of role manager;
+<<SQLSTATE;
+list privileges of role staff;
+<<SQLSTATE;
+
+-- 15. 无 SECURITY 权限用户 user04 撤销用户角色（预期失败）
+revoke role staff from user03;
+<<SQLSTATE;
+list role of user user03;
+<<SQLSTATE;
+
+-- 16. 无 SECURITY 权限用户 user04 删除角色（预期失败）
+drop role staff;
+<<SQLSTATE;
+list role;
+
+-- 17. 清理环境：恢复初始状态
+connect root/TimechoDB@2021;
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user_1;
+<<NULL;
+drop role teacher;
+<<NULL;
+drop role manager;
+<<NULL;
+drop role staff;
+<<NULL;
+drop role role01;
+<<NULL;

@@ -1,0 +1,123 @@
+// 表模型权限检查：权限转授
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user05;
+<<NULL;
+drop user testuser01;
+<<NULL;
+drop user testuser02;
+<<NULL;
+drop user testuser03;
+<<NULL;
+drop user testuser04;
+<<NULL;
+drop user testuser02_02;
+<<NULL;
+drop user testuser04_04;
+<<NULL;
+drop role role01;
+<<NULL;
+drop role role02;
+<<NULL;
+
+-- 1. 准备测试数据：创建普通用户和角色并查看列表
+create user user01 'Pass@123456789';
+create user testuser01 'Pass@123456789';
+create user user02 'Pass@123456789';
+create user testuser02 'Pass@123456789';
+create user user03 'Pass@123456789';
+create user testuser03 'Pass@123456789';
+create user user04 'Pass@123456789';
+create user user05 'Pass@123456789';
+create role role01;
+create role role02;
+list user;
+list role;
+
+-- 2. 未拥有转授权限的普通用户 user01 给 testuser01 授权，预期执行失败
+connect user01/Pass@123456789;
+list privileges of user user01;
+grant security to user testuser01;
+<<SQLSTATE;
+
+-- 3. root 授予普通用户 user02 SECURITY 权限及转授权限
+connect root/TimechoDB@2021;
+grant security to user user02 with grant option;
+
+-- 4. 拥有转授权限的 user02 给 testuser02 授予 SECURITY 权限
+connect user02/Pass@123456789;
+list privileges of user user02;
+grant security to user testuser02;
+
+-- 5. testuser02 查看自身权限、创建用户，并验证其继续授权的能力
+connect testuser02/Pass@123456789;
+list privileges of user testuser02;
+create user testuser02_02 'Pass@123456789';
+grant security to user user03;
+
+-- 6. root 将无任何权限的角色 role01 授予 user03，验证 user03 的角色和授权操作结果
+connect root/TimechoDB@2021;
+grant role role01 to user03;
+list user of role role01;
+list role of user user03;
+connect user03/Pass@123456789;
+list role of user user03;
+grant security to user testuser03;
+
+-- 7. root 给角色 role02 授予 SECURITY 转授权限并分配给 user04，验证 user04 与 testuser04 的转授权限行为
+connect root/TimechoDB@2021;
+grant security to role role02 with grant option;
+list privileges of role role02;
+grant role role02 to user04;
+list user of role role02;
+list role of user user04;
+connect user04/Pass@123456789;
+list privileges of user user04;
+list role of user user04;
+create user testuser04 'Pass@123456789';
+grant security to user testuser04;
+list user;
+connect testuser04/Pass@123456789;
+list privileges of user testuser04;
+create user testuser04_04 'Pass@123456789';
+list user;
+grant security to user user05;
+
+-- 8. 清理环境
+connect root/TimechoDB@2021;
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user05;
+<<NULL;
+drop user testuser01;
+<<NULL;
+drop user testuser02;
+<<NULL;
+drop user testuser03;
+<<NULL;
+drop user testuser04;
+<<NULL;
+drop user testuser02_02;
+<<NULL;
+drop user testuser04_04;
+<<NULL;
+drop role role01;
+<<NULL;
+drop role role02;
+<<NULL;

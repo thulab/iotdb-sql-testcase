@@ -1,0 +1,116 @@
+// 表模型权限检查：REVOKE 语法
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop role role01;
+<<NULL;
+drop role role02;
+<<NULL;
+drop database test_db;
+<<NULL;
+
+-- 1. 准备测试数据：创建普通用户和角色
+create user user01 'Pass@123456789';
+create user user02 'Pass@123456789';
+create role role01;
+create role role02;
+
+-- 2. 准备数据库和表
+create database test_db;
+use test_db;
+create table test_db.t1(ID TAG, float FLOAT);
+show tables;
+
+-- 3. 全大写授权 SECURITY 权限给 user01 并查看权限
+GRANT SECURITY TO USER user01;
+LIST PRIVILEGES OF USER user01;
+
+-- 4. 全小写授权 SECURITY 转授权限给 user02 并查看权限
+grant security to user user02 with grant option;
+list privileges of user user02;
+
+-- 5. 大小写混合授权 CREATE、INSERT 权限给角色 role01、role02 并查看权限
+GRANT CREATE on database test_db to ROLE role01;
+grant INSERT on table test_db.t1 TO role role02 WITH GRANT OPTION;
+LIST privileges OF role role01;
+list PRIVILEGES of ROLE role02;
+
+-- 6. 全大写撤销 user01 的 SECURITY 权限并查看权限
+REVOKE SECURITY FROM USER user01;
+LIST PRIVILEGES OF USER user01;
+
+-- 7. 全小写撤销 role01 的 CREATE 权限并查看权限
+revoke CREATE on database test_db from role role01;
+list privileges of role role01;
+
+-- 8. 大小写混合撤销 user02 的 SECURITY 转授权限并查看权限
+ReVoke Grant OPtion FOR SECurity FROM user user02;
+list privileges of user user02;
+
+-- 9. 撤销语句缺少 privilege 具体权限，预期执行失败
+revoke from user user02;
+<<SQLSTATE;
+
+-- 10. privilege 不在权限列表内，预期执行失败
+revoke write from user user02;
+<<SQLSTATE;
+
+-- 11. 撤销语句缺少关键字 database，预期执行失败
+revoke create on test_db from role role01;
+<<SQLSTATE;
+
+-- 12. 撤销语句指定的数据库名不存在
+revoke create on database db1 from user user01;
+
+-- 13. 撤销语句缺少关键字 table
+revoke grant option for insert on test_db.t1 from role role02;
+list privileges of role role02;
+
+-- 14. 撤销语句指定的表名不存在
+revoke insert on table test_db.t2 from role role02;
+
+-- 15. 撤销用户权限时缺少关键字 user，预期执行失败
+revoke security from user01;
+<<SQLSTATE;
+
+-- 16. 撤销用户权限时用户名不存在，预期执行失败
+revoke security from user user1;
+<<SQLSTATE;
+
+-- 17. 撤销角色权限时缺少关键字 role，预期执行失败
+revoke CREATE on database test_db from role01;
+<<SQLSTATE;
+
+-- 18. 撤销角色权限时角色名 role 不存在，预期执行失败
+revoke CREATE on database test_db from role role1;
+<<SQLSTATE;
+
+-- 19. 撤销语句的权限范围中缺少关键字 ON，预期执行失败
+revoke CREATE database test_db from role role1;
+<<SQLSTATE;
+revoke INSERT table test_db.t1 from role role2;
+<<SQLSTATE;
+
+-- 20. 撤销语句缺少关键字 FROM，预期执行失败
+revoke security user user01;
+<<SQLSTATE;
+revoke CREATE on database test_db role role1;
+<<SQLSTATE;
+
+-- 21. 清理环境
+connect root/TimechoDB@2021;
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop role role01;
+<<NULL;
+drop role role02;
+<<NULL;
+drop database test_db;
+<<NULL;

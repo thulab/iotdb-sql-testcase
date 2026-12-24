@@ -1,0 +1,53 @@
+// 表模型全局权限：无 SECURITY 权限用户管理用户失败
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除残留用户，保证用例可重复执行
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user testuser0;
+<<NULL;
+drop user testuser1;
+<<NULL;
+drop user testuser2;
+<<NULL;
+
+-- 1. 超级管理员创建普通用户并查看所有用户列表
+create user user01 'Pass@123456789';
+create user user02 'Pass@123456789';
+
+list user;
+
+-- 2. 未授予任何权限的普通用户 user01 查看自身权限（预期不含管理权限）
+connect user01/Pass@123456789;
+list privileges of user user01;
+
+-- 3. user01 创建用户 testuser0（预期失败）
+create user testuser0 'Pass@123456789';
+<<SQLSTATE;
+
+-- 4. user01 修改其他用户密码（预期失败）
+alter user user02 set password 'Pass@12345678';
+<<SQLSTATE;
+
+-- 5. user01 查看所有用户列表（预期成功）
+list user;
+
+-- 6. user01 删除其他用户（预期失败）
+drop user user02;
+<<SQLSTATE;
+
+-- 7. 清理环境：恢复初始状态
+connect root/TimechoDB@2021;
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user testuser0;
+<<NULL;
+drop user testuser1;
+<<NULL;
+drop user testuser2;
+<<NULL;

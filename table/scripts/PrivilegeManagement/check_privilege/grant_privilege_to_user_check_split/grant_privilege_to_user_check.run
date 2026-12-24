@@ -1,0 +1,165 @@
+// 表模型权限检查：授权用户
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user05;
+<<NULL;
+drop user user06;
+<<NULL;
+drop user user07;
+<<NULL;
+drop user test_user;
+<<NULL;
+drop database test_db;
+<<NULL;
+drop database db1;
+<<NULL;
+
+-- 1. 准备测试数据：创建用户、数据库和表，并写入初始数据
+create user user01 'Pass@123456789';
+create user user02 'Pass@123456789';
+create user user03 'Pass@123456789';
+create user user04 'Pass@123456789';
+create user user05 'Pass@123456789';
+create user user06 'Pass@123456789';
+create user user07 'Pass@123456789';
+create database test_db;
+use test_db;
+create table t1(ID TAG, int32 INT32);
+show databases;
+show tables;
+desc t1;
+insert into t1(time, ID, int32) values(1, 'd1', 1);
+flush;
+select * from t1 order by time;
+
+-- 2. root 授予普通用户 user01 全局 SECURITY 权限（替代旧的 MANAGE_USER 权限）
+grant security to user user01;
+
+-- 3. root 授予普通用户 user02 ANY 范围 ALTER 权限
+grant alter on any to user user02;
+
+-- 4. root 授予普通用户 user03 DATABASE 范围 SELECT 权限
+grant select on database test_db to user user03;
+
+-- 5. root 授予普通用户 user04 TABLE 范围 INSERT 权限
+grant insert on table test_db.t1 to user user04;
+
+-- 6. root 针对不存在的数据库 db1，授予普通用户 user05 INSERT 权限
+grant insert on database db1 to user user05;
+
+-- 7. root 针对不存在的表 db1.t1，授予普通用户 user06 ALTER 权限
+grant alter on table db1.t1 to user user06;
+
+-- 8. root 对普通用户 user06 重复授权 ALTER 权限
+grant alter on table db1.t1 to user user06;
+
+-- 9. root 给自己本身授予 SECURITY 权限，预期执行失败
+grant security to user root;
+<<SQLSTATE;
+
+-- 10. root 查看各普通用户拥有的权限列表
+list privileges of user user01;
+list privileges of user user02;
+list privileges of user user03;
+list privileges of user user04;
+list privileges of user user05;
+list privileges of user user06;
+
+-- 11. 拥有 SECURITY 权限的 user01 登录，尝试给 user07 授权并创建用户
+connect user01/Pass@123456789;
+list privileges of user user01;
+grant security to user user07;
+create user test_user 'Pass@123456789';
+list user;
+
+-- 12. 拥有 ANY 范围 ALTER 权限的 user02 登录，验证查看数据库、表结构及修改表结构
+connect user02/Pass@123456789;
+list privileges of user user02;
+show databases;
+use test_db;
+show tables;
+desc t1;
+alter table t1 add column region ATTRIBUTE;
+desc t1;
+
+-- 13. 拥有 DATABASE 范围 SELECT 权限的 user03 登录，验证查询表数据
+connect user03/Pass@123456789;
+list privileges of user user03;
+show databases;
+use test_db;
+show tables;
+select * from t1 order by time;
+
+-- 14. 拥有 TABLE 范围 INSERT 权限的 user04 登录，验证写入表数据
+connect user04/Pass@123456789;
+list privileges of user user04;
+show databases;
+use test_db;
+show tables;
+insert into t1(time,id,region,int32) values(2,'d1','Beijing',2);
+
+-- 15. root 创建 db1 数据库及其下的 t1 表
+connect root/TimechoDB@2021;
+create database db1;
+create table db1.t1(ID TAG, boolean BOOLEAN);
+
+-- 16. 拥有 db1 范围 INSERT 权限的 user05 登录，验证写入 db1.t1
+connect user05/Pass@123456789;
+list privileges of user user05;
+show databases;
+use db1;
+show tables;
+desc t1;
+insert into t1(time,id,boolean) values(1,'d1', false);
+
+-- 17. 拥有 db1.t1 范围 ALTER 权限的 user06 登录，验证修改 db1.t1 表结构
+connect user06/Pass@123456789;
+list privileges of user user06;
+show databases;
+use db1;
+show tables;
+desc t1;
+alter table t1 add column int32 INT32;
+
+-- 18. root 登录，验证其他用户操作后的数据库、表和权限结果
+connect root/TimechoDB@2021;
+show databases;
+show tables from test_db;
+show tables from db1;
+desc test_db.t1;
+desc db1.t1;
+select * from test_db.t1 order by time;
+select * from db1.t1 order by time;
+
+-- 19. 清理环境
+connect root/TimechoDB@2021;
+drop user user01;
+<<NULL;
+drop user user02;
+<<NULL;
+drop user user03;
+<<NULL;
+drop user user04;
+<<NULL;
+drop user user05;
+<<NULL;
+drop user user06;
+<<NULL;
+drop user user07;
+<<NULL;
+drop user test_user;
+<<NULL;
+drop database test_db;
+<<NULL;
+drop database db1;
+<<NULL;

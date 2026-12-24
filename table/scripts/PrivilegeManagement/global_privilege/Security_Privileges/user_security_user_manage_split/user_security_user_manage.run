@@ -1,0 +1,65 @@
+// 表模型全局权限：SECURITY 权限用户修改密码、重命名与删除用户
+
+connect root/TimechoDB@2021;
+
+--0. 清理环境
+drop user admin;
+<<NULL;
+drop user user1;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user user2;
+<<NUll;
+drop user user3;
+<<NULL;
+
+--1. 超级管理员创建用户
+create user admin 'Pass@12345678';
+create user test_user1 'TimechoDB@2021';
+
+
+--2. 超级管理员赋予用户关于SECURITY权限
+grant security to user admin;
+
+--3. 拥有SECURITY权限的admin，创建用户
+connect admin/Pass@12345678;
+list privileges of user admin;
+list user;
+create user user1 'Pass@12345678';
+list user;
+
+--4. 拥有SECURITY权限的admin，修改其他用户密码
+alter user test_user1 set password 'Pass@12345678';
+
+connect test_user1/Pass@12345678;
+list user;
+
+--5. 拥有SECURITY权限的admin，修改用户名
+connect admin/Pass@12345678;
+alter user test_user1 rename to user2;
+list user;
+alter user root rename to user3;
+<<SQLSTATE;
+
+--6. 拥有SECURITY权限的admin，删除用户
+list user;
+drop user user2;
+list user;
+drop user root;
+<<SQLSTATE;
+drop user admin;
+<<SQLSTATE;
+
+-- 清理环境
+connect root/TimechoDB@2021;
+drop user admin;
+<<NULL;
+drop user user1;
+<<NULL;
+drop user test_user1;
+<<NULL;
+drop user user2;
+<<NUll;
+drop user user3;
+<<NULL;
