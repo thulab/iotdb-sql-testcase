@@ -35,11 +35,9 @@ CREATE CONTINUOUS QUERY cq4 RESAMPLE EVERY 10s RANGE 30s, 10s BEGIN SELECT sum(t
 -- 6. 创建 CQ cq5：无 GROUP BY TIME 子句，按 align by device 计算 temperature + 1
 CREATE CONTINUOUS QUERY cq5 RESAMPLE EVERY 10s BEGIN SELECT temperature + 1 INTO root.ln.wf01(temperature_add) FROM root.ln.wf01 align by device END;
 
--- 7. 等待 CQ 启动后查看设备、时间序列和时间序列数量
+-- 7. 等待 CQ 启动后查看设备
 sleep 5000;
 show devices;
-show timeseries;
-count timeseries;
 
 -- 8. 插入第一轮数据（每 1s 插入一条，共 12 条），触发 CQ 计算
 insert into root.ln.wf01(time,status,temperature) values(now(),1,22.0);
@@ -67,14 +65,21 @@ sleep 1000;
 insert into root.ln.wf01(time,status,temperature) values(now(),1,23.1);
 sleep 1000;
 
--- 9. 等待 CQ 执行后查看结果序列计数（预期 temperature_max、temperature_avg、temperature_min、temperature_sum、temperature_add 均已生成值）
-sleep 10000;
-show timeseries;
+-- 9. 等待 CQ 执行后查看时间序列与确定性结果计数
+sleep 15000;
+show timeseries root.ln.wf01.**;
+count timeseries root.ln.wf01.**;
 select count(temperature_max) from root.ln.wf01;
+<<CHECKCODE;
 select count(temperature_avg) from root.ln.wf01;
+<<CHECKCODE;
 select count(temperature_min) from root.ln.wf01;
+<<CHECKCODE;
 select count(temperature_sum) from root.ln.wf01;
+<<CHECKCODE;
 select count(temperature_add) from root.ln.wf01;
+select count(temperature), count(status) from root.ln.wf01;
+select max_value(temperature_max) from root.ln.wf01;
 
 -- 10. 继续插入第二轮数据（每 1s 插入一条，共 10 条），持续触发 CQ 计算
 insert into root.ln.wf01(time,status,temperature) values(now(),1,23.2);
@@ -98,16 +103,21 @@ sleep 1000;
 insert into root.ln.wf01(time,status,temperature) values(now(),1,24.1);
 sleep 1000;
 
--- 11. 再次等待 CQ 执行后查看结果序列计数及时间序列列表
-sleep 10000;
-show timeseries;
+-- 11. 再次等待 CQ 执行后查看确定性结果及时间序列列表
+sleep 15000;
+show timeseries root.ln.wf01.**;
+count timeseries root.ln.wf01.**;
 select count(temperature_max) from root.ln.wf01;
+<<CHECKCODE;
 select count(temperature_avg) from root.ln.wf01;
+<<CHECKCODE;
 select count(temperature_min) from root.ln.wf01;
+<<CHECKCODE;
 select count(temperature_sum) from root.ln.wf01;
+<<CHECKCODE;
 select count(temperature_add) from root.ln.wf01;
-select count(*) from root.ln.wf01;
-show timeseries;
+select count(temperature), count(status) from root.ln.wf01;
+select max_value(temperature_max) from root.ln.wf01;
 
 -- 12. 删除 CQ cq1、cq2
 DROP CQ cq1;

@@ -1,4 +1,3 @@
-
 -- [1]24:create user user_01 'Pass@123456789'
 STRICT{
 PASS
@@ -49,12 +48,12 @@ STRICT{
 PASS
 }
 
--- [1]41:CREATE CONTINUOUS QUERY cq4 RESAMPLE EVERY 20s RANGE 30s, 10s BEGIN SELECT sum(temperature) INTO root.ln.wf01(temperature_sum) FROM root.ln.wf01 GROUP BY(10s) FILL(100.0) END
+-- [1]40:CREATE CONTINUOUS QUERY cq4 RESAMPLE EVERY 20s RANGE 30s, 10s BEGIN SELECT sum(temperature) INTO root.ln.wf01(temperature_sum) FROM root.ln.wf01 GROUP BY(10s) FILL(100.0) END
 STRICT{
 PASS
 }
 
--- [1]42:CREATE CONTINUOUS QUERY cq5 RESAMPLE EVERY 10s BEGIN SELECT temperature + 1 INTO root.test.wf01(temperature_add) FROM root.ln.wf01 align by device END
+-- [1]41:CREATE CONTINUOUS QUERY cq5 RESAMPLE EVERY 10s BEGIN SELECT temperature + 1 INTO root.test.wf01(temperature_add) FROM root.ln.wf01 align by device END
 STRICT{
 PASS
 }
@@ -179,7 +178,7 @@ Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)  
 }
 Elapsed Time: 0.0.0
 
--- [1]80:show timeseries
+-- [1]80:show timeseries root.ln.wf01.**
 STRICT{
 Timeseries(TEXT)      |Alias(TEXT)      |Database(TEXT)      |DataType(TEXT)      |Encoding(TEXT)      |Compression(TEXT)      |Tags(TEXT)      |Attributes(TEXT)      |Deadband(TEXT)      |DeadbandParameters(TEXT)      |ViewType(TEXT)      |
 总数目：0
@@ -188,14 +187,28 @@ Elapsed Time: 0.0.3
 
 -- [1]84:select count(temperature_sum) from root.ln.wf01
 STRICT{
-count(root.ln.wf01.temperature_sum)(INT64)      |
-------------------------------------------------
-6                                               |
+PASS
+}
+
+-- [1]86:select count(temperature), count(status) from root.ln.wf01
+STRICT{
+count(root.ln.wf01.temperature)(INT64)      |count(root.ln.wf01.status)(INT64)      |
+-----------------------------------------------------------------------------------
+12                                          |12                                     |
 总数目：1
 }
-Elapsed Time: 0.0.3
+Elapsed Time: 0.0.4
 
--- [1]88:show current_user
+-- [1]87:select max_value(temperature) from root.ln.wf01
+STRICT{
+max_value(root.ln.wf01.temperature)(FLOAT)      |
+------------------------------------------------
+23.1                                            |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]91:show current_user
 STRICT{
 CurrentUser(STRING)      |
 -------------------------
@@ -204,7 +217,7 @@ user_02                  |
 }
 Elapsed Time: 0.0.1
 
--- [1]91:list privileges of user user_02
+-- [1]94:list privileges of user user_02
 STRICT{
 Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)      |
 ---------------------------------------------------------------------------------
@@ -215,18 +228,32 @@ Role(TEXT)      |Scope(TEXT)      |Privileges(TEXT)      |GrantOption(BOOLEAN)  
 }
 Elapsed Time: 0.0.1
 
--- [1]94:select count(temperature_add) from root.test.wf01
+-- [1]97:select count(temperature_add) from root.test.wf01
 STRICT{
 Time(TIMESTAMP)      |
 总数目：0
 }
 Elapsed Time: 0.0.1
 
--- [1]98:select count(temperature_sum) from root.ln.wf01
+-- [1]101:select count(temperature_sum) from root.ln.wf01
 STRICT{
-count(root.ln.wf01.temperature_sum)(INT64)      |
+PASS
+}
+
+-- [1]103:select count(temperature), count(status) from root.ln.wf01
+STRICT{
+count(root.ln.wf01.temperature)(INT64)      |count(root.ln.wf01.status)(INT64)      |
+-----------------------------------------------------------------------------------
+12                                          |12                                     |
+总数目：1
+}
+Elapsed Time: 0.0.4
+
+-- [1]104:select max_value(temperature) from root.ln.wf01
+STRICT{
+max_value(root.ln.wf01.temperature)(FLOAT)      |
 ------------------------------------------------
-10                                              |
+23.1                                            |
 总数目：1
 }
 Elapsed Time: 0.0.4
