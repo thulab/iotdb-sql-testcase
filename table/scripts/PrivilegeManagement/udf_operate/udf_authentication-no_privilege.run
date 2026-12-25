@@ -1,0 +1,81 @@
+// 表模型UDF权限验证：无权限用户无法注册、调用与卸载 UDF
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的测试函数 pattern_match（不存在时忽略）
+drop function pattern_match;
+<<NULL;
+
+-- 3. 清理可能残留的测试函数 contain_null（不存在时忽略）
+drop function contain_null;
+<<NULL;
+
+-- 4. 清理可能残留的测试数据库 test_udf_authentication（不存在时忽略）
+drop database test_udf_authentication;
+<<NULL;
+
+-- 5. 清理可能残留的测试用户 user4（不存在时忽略）
+drop user user4;
+<<NULL;
+
+-- 6. 创建测试数据库 test_udf_authentication
+CREATE DATABASE test_udf_authentication;
+
+-- 7. 切换到测试数据库 test_udf_authentication
+USE test_udf_authentication;
+
+-- 8. 创建测试表 t1，包含设备 Tag 及文本、整型两个 Field
+CREATE TABLE t1(device_id STRING TAG, s1 TEXT FIELD, s2 INT32 FIELD);
+
+-- 9. 写入 3 行测试数据（含 null 值），预期写入 3 行
+INSERT INTO t1(time, device_id, s1, s2) VALUES (1, 'd1', 'a', 1), (2, 'd1', null, 2), (3, 'd1', 'c', null);
+
+-- 10. root 创建测试用户 user4，不授予任何权限
+create user user4 'Pass@123456789';
+
+-- 11. root 查看用户列表，预期包含新建的 user4
+list user;
+
+-- 12. root 查看 user4 的权限，预期为空
+list privileges of user user4;
+
+-- 13. 无权限用户 user4 登录
+connect user4/Pass@123456789;
+
+-- 14. user4 切换到测试数据库 test_udf_authentication，无数据库权限预期报错
+USE test_udf_authentication;
+<<SQLSTATE;
+
+-- 15. user4 注册标量 UDF contain_null，缺少 SYSTEM 权限预期报错
+CREATE FUNCTION contain_null AS 'org.apache.iotdb.testcase.TestScalarFunction';
+<<SQLSTATE;
+
+-- 16. user4 查看 UDF 列表，预期成功且不包含 contain_null
+SHOW functions;
+
+-- 17. user4 调用 UDF 查询 t1，当前会话无可用数据库预期报错
+SELECT time, device_id, s1, s2, contain_null(s1, s2) as contain_null, contain_null(s1) as s1_isnull, contain_null(s2) as s2_isnull FROM t1 order by time;
+<<SQLSTATE;
+
+-- 18. user4 卸载标量 UDF contain_null，缺少 SYSTEM 权限预期报错
+DROP function contain_null;
+<<SQLSTATE;
+
+-- 19. root 重新登录，准备清理环境
+connect root/TimechoDB@2021;
+
+-- 20. 清理测试函数 contain_null（不存在时忽略）
+drop function contain_null;
+<<NULL;
+
+-- 21. 清理测试数据库 test_udf_authentication（不存在时忽略）
+drop database test_udf_authentication;
+<<NULL;
+
+-- 22. 清理测试用户 user4（不存在时忽略）
+drop user user4;
+<<NULL;

@@ -1,0 +1,80 @@
+// 表模型UDF权限验证：ALL 权限用户注册、查看、调用与卸载 UDF
+
+-- 0. 连接 root 用户
+connect root/TimechoDB@2021;
+
+-- 1. 设置 SQL 方言为表模型
+set sql_dialect=table;
+
+-- 2. 清理可能残留的测试函数 pattern_match（不存在时忽略）
+drop function pattern_match;
+<<NULL;
+
+-- 3. 清理可能残留的测试函数 contain_null（不存在时忽略）
+drop function contain_null;
+<<NULL;
+
+-- 4. 清理可能残留的测试数据库 test_udf_authentication（不存在时忽略）
+drop database test_udf_authentication;
+<<NULL;
+
+-- 5. 清理可能残留的测试用户 user1（不存在时忽略）
+drop user user1;
+<<NULL;
+
+-- 6. 创建测试数据库 test_udf_authentication
+CREATE DATABASE test_udf_authentication;
+
+-- 7. 切换到测试数据库 test_udf_authentication
+USE test_udf_authentication;
+
+-- 8. 创建测试表 t1，包含设备 Tag 及文本、整型两个 Field
+CREATE TABLE t1(device_id STRING TAG, s1 TEXT FIELD, s2 INT32 FIELD);
+
+-- 9. 写入 3 行测试数据（含 null 值），预期写入 3 行
+INSERT INTO t1(time, device_id, s1, s2) VALUES (1, 'd1', 'a', 1), (2, 'd1', null, 2), (3, 'd1', 'c', null);
+
+-- 10. root 创建测试用户 user1
+create user user1 'Pass@123456789';
+
+-- 11. root 查看用户列表，预期包含新建的 user1
+list user;
+
+-- 12. root 将全部权限授予 user1
+grant all to user user1;
+
+-- 13. root 查看 user1 的权限，预期包含 SYSTEM 与全部数据权限
+list privileges of user user1;
+
+-- 14. ALL 权限用户 user1 登录
+connect user1/Pass@123456789;
+
+-- 15. user1 切换到测试数据库 test_udf_authentication，预期成功
+USE test_udf_authentication;
+
+-- 16. user1 注册标量 UDF contain_null，预期成功
+CREATE FUNCTION contain_null AS 'org.apache.iotdb.testcase.TestScalarFunction';
+
+-- 17. user1 查看 UDF 列表，预期包含 contain_null
+SHOW functions;
+
+-- 18. user1 调用 UDF 查询 t1，预期返回 3 行且 null 判断结果正确
+SELECT time, device_id, s1, s2, contain_null(s1, s2) as contain_null, contain_null(s1) as s1_isnull, contain_null(s2) as s2_isnull FROM t1 order by time;
+
+-- 19. user1 卸载标量 UDF contain_null，预期成功
+DROP function contain_null;
+
+-- 20. root 重新登录，准备清理环境
+connect root/TimechoDB@2021;
+
+-- 21. 清理测试函数 contain_null（不存在时忽略）
+drop function contain_null;
+<<NULL;
+
+-- 22. 清理测试数据库 test_udf_authentication（不存在时忽略）
+drop database test_udf_authentication;
+<<NULL;
+
+-- 23. 清理测试用户 user1（不存在时忽略）
+drop user user1;
+<<NULL;
