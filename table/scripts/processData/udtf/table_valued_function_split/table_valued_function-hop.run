@@ -1,0 +1,50 @@
+-- 表模型UDTF验证：HOP滑动重叠窗口
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的 test_udtf 数据库
+drop database test_udtf;
+<<NULL;
+
+-- 1. 创建数据库 test_udtf 和表 test_hop
+create database test_udtf;
+use test_udtf;
+create table test_hop(t1 STRING TAG,s1 INT64 FIELD);
+
+-- 2. 写入 test_hop 测试数据：时间 1~10 共 10 条
+INSERT INTO test_hop(time,t1,s1) values(1, 'tag1', 1);
+INSERT INTO test_hop(time,t1,s1) values(2, 'tag1', 2);
+INSERT INTO test_hop(time,t1,s1) values(3, 'tag1', 3);
+INSERT INTO test_hop(time,t1,s1) values(4, 'tag1', 4);
+INSERT INTO test_hop(time,t1,s1) values(5, 'tag1', 5);
+INSERT INTO test_hop(time,t1,s1) values(6, 'tag1', 6);
+INSERT INTO test_hop(time,t1,s1) values(7, 'tag1', 7);
+INSERT INTO test_hop(time,t1,s1) values(8, 'tag1', 8);
+INSERT INTO test_hop(time,t1,s1) values(9, 'tag1', 9);
+INSERT INTO test_hop(time,t1,s1) values(10, 'tag1', 10);
+
+-- 3. 按位置传参且不指定 ORIGIN：验证 SIZE 与 SLIDE 不同组合的滑动窗口查询
+select * from hop(test_hop,'time',5ms,2ms);
+select * from hop(test_hop,'time',2ms,2ms);
+select * from hop(test_hop,'time',2ms,5ms);
+
+-- 4. 按位置传参且指定 ORIGIN：验证窗口起点偏移后的滑动窗口查询
+select * from hop(test_hop,'time',2ms,2ms,5);
+select * from hop(test_hop,'time',2ms,5ms,5);
+select * from hop(test_hop,'time',5ms,2ms,5);
+
+-- 5. 按名称传参且不指定 ORIGIN：验证命名参数顺序不影响 HOP 查询
+select * from hop(DATA => test_hop, TIMECOL => 'time', SIZE => 2ms, SLIDE => 2ms);
+select * from hop(TIMECOL => 'time', DATA => test_hop, SLIDE => 2ms, SIZE => 2ms);
+
+-- 6. 按名称传参且指定 ORIGIN：验证命名参数顺序不影响 ORIGIN 生效
+select * from hop(DATA => test_hop, TIMECOL => 'time', SIZE => 2ms, SLIDE => 2ms, origin => 5);
+select * from hop(origin => 5, TIMECOL => 'time', DATA => test_hop, SLIDE => 2ms, SIZE => 2ms);
+
+-- 7. 异常场景：同时使用命名参数和位置参数，应报 SQLSTATE
+select * from hop(DATA => test_hop, TIMECOL => 'time', SIZE => 2ms, SLIDE => 2ms, 5);
+<<SQLSTATE;
+
+-- 8. 清理环境：重新连接并删除 test_udtf 数据库
+connect root/TimechoDB@2021;
+drop database test_udtf;

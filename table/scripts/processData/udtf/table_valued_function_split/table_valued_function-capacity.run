@@ -1,0 +1,48 @@
+-- 表模型UDTF验证：CAPACITY表值函数
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的 test_udtf 数据库
+drop database test_udtf;
+<<NULL;
+
+-- 1. 创建数据库 test_udtf 和表 test_capacity
+create database test_udtf;
+use test_udtf;
+create table test_capacity(t1 STRING TAG,s1 INT64 FIELD);
+
+-- 2. 写入 test_capacity 测试数据：AAPL、TESL 共 6 条，含同一时间点的多条记录
+insert into test_capacity(time, t1, s1) values(5, 'AAPL', 100);
+insert into test_capacity(time, t1, s1) values(6, 'TESL', 200);
+insert into test_capacity(time, t1, s1) values(7, 'AAPL', 103);
+insert into test_capacity(time, t1, s1) values(7, 'TESL', 202);
+insert into test_capacity(time, t1, s1) values(9, 'AAPL', 102);
+insert into test_capacity(time, t1, s1) values(15, 'TESL', 195);
+
+-- 3. 按位置传参：验证 CAPACITY 默认按 SIZE 划分子窗口
+SELECT * FROM CAPACITY(test_capacity ORDER BY time, 2);
+
+-- 4. 按名称传参：验证 DATA、SIZE 命名参数查询
+SELECT * FROM CAPACITY(DATA => test_capacity  ORDER BY time, SIZE => 2);
+
+-- 5. 按名称传参且调整参数顺序：验证命名参数顺序不影响 CAPACITY 查询
+SELECT * FROM CAPACITY(SIZE => 2, DATA => test_capacity  ORDER BY time);
+
+-- 6. 按名称传参并结合 GROUP BY：验证按 window_index、t1 聚合的窗口计数与均值
+SELECT first(time) as start_time, last(time) as end_time, t1, avg(s1) as avg FROM CAPACITY(DATA => test_capacity  ORDER BY time, SIZE => 2) GROUP BY window_index, t1;
+
+-- 7. 异常场景：原表参数按位置传递、SIZE 按名称传递，混合方式应报 SQLSTATE
+SELECT * FROM CAPACITY(test_capacity  ORDER BY time, SIZE => 2);
+<<SQLSTATE;
+
+-- 8. 异常场景：缺少必须的 DATA 参数，应报 SQLSTATE
+SELECT * FROM CAPACITY(SIZE => 2, DATA => );
+<<SQLSTATE;
+
+-- 9. 异常场景：缺少必须的 SIZE 参数，应报 SQLSTATE
+SELECT * FROM CAPACITY(test_capacity ORDER BY time);
+<<SQLSTATE;
+
+-- 10. 清理环境：重新连接并删除 test_udtf 数据库
+connect root/TimechoDB@2021;
+drop database test_udtf;

@@ -1,0 +1,40 @@
+-- 表模型UDTF验证：VARIATION数值突变分段窗口
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的 test_udtf 数据库
+drop database test_udtf;
+<<NULL;
+
+-- 1. 创建数据库 test_udtf 和表 test_variation
+create database test_udtf;
+use test_udtf;
+create table test_variation(t1 STRING TAG,s1 INT64 FIELD);
+
+-- 2. 写入 test_variation 测试数据：AAPL、TESL 共 6 条，含同一时间点的多条记录
+insert into test_variation(time, t1, s1) values(5, 'AAPL', 100);
+insert into test_variation(time, t1, s1) values(6, 'TESL', 200);
+insert into test_variation(time, t1, s1) values(7, 'AAPL', 103);
+insert into test_variation(time, t1, s1) values(7, 'TESL', 202);
+insert into test_variation(time, t1, s1) values(9, 'AAPL', 102);
+insert into test_variation(time, t1, s1) values(15, 'TESL', 195);
+
+-- 3. 按位置传参：验证 VARIATION 按列值变化量和 DELTA 阈值分段
+SELECT * FROM VARIATION(TEST_variation ORDER BY time, 'S1', 2.0);
+
+-- 4. 按名称传参：验证 DATA、COL、DELTA 命名参数查询
+SELECT * FROM VARIATION(DATA => test_variation  ORDER BY time, COL => 's1', DELTA => 2.0);
+
+-- 5. 按名称传参且调整参数顺序：验证命名参数顺序不影响 VARIATION 查询
+SELECT * FROM VARIATION(DELTA => 2.0, DATA => TEST_variation  ORDER BY time, COL => 'S1');
+
+-- 6. 按名称传参并结合 GROUP BY：验证按 window_index、t1 聚合的窗口计数与均值
+SELECT first(time) as window_start, last(time) as window_end, t1, avg(s1) as avg FROM VARIATION(DATA => test_variation  ORDER BY time, COL => 's1', DELTA => 2.0)GROUP BY window_index, t1;
+
+-- 7. 异常场景：按名称传入错误参数名 C，应报 SQLSTATE
+SELECT * FROM VARIATION(DATA => test_variation  ORDER BY time, C => 's1', DELTA => 2.0);
+<<SQLSTATE;
+
+-- 8. 清理环境：重新连接并删除 test_udtf 数据库
+connect root/TimechoDB@2021;
+drop database test_udtf;

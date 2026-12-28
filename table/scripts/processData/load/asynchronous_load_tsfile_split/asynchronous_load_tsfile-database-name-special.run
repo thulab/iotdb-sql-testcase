@@ -1,0 +1,36 @@
+// 表模型Load TsFile：异步加载 database-name 特殊字符与省略参数
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试数据库（数据库不存在时忽略）
+drop database test_load;
+<<NULL;
+drop database "_`";
+<<NULL;
+drop database "123qweQWE没问题_`";
+<<NULL;
+
+-- 1. database-name="_`"：异步加载 table1.tsfile，等待 20 秒后查询 t1 表校验数据加载成功
+load '/data/tsfile/table/table1.tsfile' with ('database-name'='_`', 'on-success'='none', 'async'='true');
+sleep 20000;
+select * from "_`".t1 order by time;
+
+-- 2. database-name="123qweQWE没问题_`"：异步加载 table1.tsfile，等待 20 秒后查询 t1 表校验数据加载成功
+load '/data/tsfile/table/table1.tsfile' with ('database-name'='123qweQWE没问题_`', 'on-success'='none', 'async'='true');
+sleep 20000;
+select * from "123qweQWE没问题_`".t1 order by time;
+
+-- 3. 已执行 use test_load 时省略 database-name：异步加载 table1.tsfile，等待 20 秒后查询 t1 表校验数据加载成功
+create database test_load;
+use test_load;
+load '/data/tsfile/table/table1.tsfile' with ('on-success'='none', 'async'='true');
+sleep 20000;
+select * from test_load.t1 order by time;
+
+-- 4. 清理环境：删除本用例创建的数据库
+drop database test_load;
+<<NULL;
+drop database "_`";
+<<NULL;
+drop database "123qweQWE没问题_`";
+<<NULL;

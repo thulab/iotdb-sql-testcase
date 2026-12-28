@@ -1,0 +1,30 @@
+// 表模型Load TsFile：同步加载 database-name 特殊字符与省略参数
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试数据库（数据库不存在时忽略）
+drop database test_load;
+<<NULL;
+drop database "_`";
+<<NULL;
+drop database "123qweQWE没问题_`";
+<<NULL;
+
+-- 1. database-name="_`"：同步加载 table1.tsfile
+load '/data/tsfile/table/table1.tsfile' with ('database-name'='_`', 'on-success'='none');
+
+-- 2. database-name="123qweQWE没问题_`"：同步加载 table1.tsfile
+load '/data/tsfile/table/table1.tsfile' with ('database-name'='123qweQWE没问题_`', 'on-success'='none');
+
+-- 3. 已执行 create database test_load 与 use test_load 时省略 database-name：同步加载 table1.tsfile
+create database test_load;
+use test_load;
+load '/data/tsfile/table/table1.tsfile' with ('on-success'='none');
+
+-- 4. 清理环境：删除本用例创建的数据库
+drop database test_load;
+<<NULL;
+drop database "_`";
+<<NULL;
+drop database "123qweQWE没问题_`";
+<<NULL;

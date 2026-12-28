@@ -1,0 +1,30 @@
+// 表模型Load TsFile：同步加载错误场景
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除测试数据库（数据库不存在时忽略）
+drop database test_load;
+<<NULL;
+drop database test_load2;
+<<NULL;
+
+-- 1. load 路径为空串：预期返回 SQLSTATE
+load '' with ('database-name'='test_load','on-success'='none');
+<<SQLSTATE;
+
+-- 2. database-name 为空串：预期返回 SQLSTATE
+load '/data/tsfile/table/table1.tsfile' with ('database-name'='');
+<<SQLSTATE;
+
+-- 3. 未选中可用数据库时 load 参数为空：创建并删除 test_load2 后执行，预期返回 SQLSTATE
+create database test_load2;
+use test_load2;
+drop database test_load2;
+load '/data/tsfile/table/table1.tsfile' with ();
+<<SQLSTATE;
+
+-- 4. 清理环境：删除测试数据库（数据库不存在时忽略）
+drop database test_load;
+<<NULL;
+drop database test_load2;
+<<NULL;

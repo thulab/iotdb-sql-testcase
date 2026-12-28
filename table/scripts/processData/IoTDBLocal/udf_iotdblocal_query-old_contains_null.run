@@ -1,0 +1,45 @@
+// 表模型UDF_IoTDBLocal：兼容旧式无 local 参数标量UDF
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：卸载本场景使用的 old_contains_null 函数并删除测试库（不存在时忽略）
+drop function old_contains_null;
+<<NULL;
+drop database iotdblocal_test;
+<<NULL;
+
+-- 1. 注册旧式标量 UDF old_contains_null（OldContainsNullFunction，仅实现无 local 参数方法）
+create function old_contains_null AS 'org.apache.iotdb.udf.iotdblocal.OldContainsNullFunction';
+show functions;
+
+-- 2. 创建测试数据库 iotdblocal_test 并进入
+create database iotdblocal_test;
+show databases;
+use iotdblocal_test;
+
+-- 3. 创建 readings 表并写入 3 条温度数据，查询校验准备结果
+create table readings (
+  device_id STRING TAG,
+  temperature DOUBLE FIELD
+);
+
+show tables;
+desc readings;
+
+insert into readings(time, device_id, temperature)
+values
+  (1000, 'd1', 25.5),
+  (1001, 'd2', 32.0),
+  (1002, 'd3', 20.0);
+
+select * from readings order by time;
+
+-- 4. 调用 old_contains_null：旧标量 UDF 只实现无 local 方法，预期正常执行并返回温度是否包含空值
+select time, device_id, old_contains_null(temperature) AS contains_null from readings order by 1, 2;
+
+-- 5. 清理环境：卸载本场景使用的 old_contains_null 函数并删除测试库（不存在时忽略）
+connect root/TimechoDB@2021;
+drop function old_contains_null;
+<<NULL;
+drop database iotdblocal_test;
+<<NULL;

@@ -1,0 +1,61 @@
+// 表模型UDF_IoTDBLocal：结果集未手动关闭时自动释放
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：卸载本场景使用的 local_autoclose_probe 函数并删除测试库（不存在时忽略）
+drop function local_autoclose_probe;
+<<NULL;
+drop database iotdblocal_test;
+<<NULL;
+
+-- 1. 注册标量 UDF local_autoclose_probe（LocalAutoCloseProbeFunction）
+create function local_autoclose_probe AS 'org.apache.iotdb.udf.iotdblocal.LocalAutoCloseProbeFunction';
+show functions;
+
+-- 2. 创建测试数据库 iotdblocal_test 并进入
+create database iotdblocal_test;
+show databases;
+use iotdblocal_test;
+
+-- 3. 创建 readings 表并写入 3 条温度数据，查询校验准备结果
+create table readings (
+  device_id STRING TAG,
+  temperature DOUBLE FIELD
+);
+
+show tables;
+desc readings;
+
+insert into readings(time, device_id, temperature)
+values
+  (1000, 'd1', 25.5),
+  (1001, 'd2', 32.0),
+  (1002, 'd3', 20.0);
+
+select * from readings order by time;
+
+-- 4. 创建 device_info 表并写入 d1、d2 的设备名，查询校验准备结果
+create table device_info (
+  device_id STRING TAG,
+  device_name STRING FIELD
+);
+
+show tables;
+desc device_info;
+
+insert into device_info(time, device_id, device_name)
+values
+  (1, 'd1', '一号车间温度传感器'),
+  (1, 'd2', '二号车间温度传感器');
+
+select * from device_info order by 1, 2, 3;
+
+-- 5. 调用 local_autoclose_probe：用户不手动 close 结果集，预期查询成功并返回映射数量 2
+select time, device_id, local_autoclose_probe(device_id) AS mapping_count from readings order by 1, 2;
+
+-- 6. 清理环境：卸载本场景使用的 local_autoclose_probe 函数并删除测试库（不存在时忽略）
+connect root/TimechoDB@2021;
+drop function local_autoclose_probe;
+<<NULL;
+drop database iotdblocal_test;
+<<NULL;

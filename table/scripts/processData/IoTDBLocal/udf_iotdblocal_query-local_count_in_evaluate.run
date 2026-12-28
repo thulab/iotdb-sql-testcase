@@ -1,0 +1,45 @@
+// 表模型UDF_IoTDBLocal：evaluate 内逐行查询设备读数数量
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：卸载本场景使用的 local_count_in_evaluate 函数并删除测试库（不存在时忽略）
+drop function local_count_in_evaluate;
+<<NULL;
+drop database iotdblocal_test;
+<<NULL;
+
+-- 1. 注册标量 UDF local_count_in_evaluate（LocalCountInEvaluateFunction）
+create function local_count_in_evaluate AS 'org.apache.iotdb.udf.iotdblocal.LocalCountInEvaluateFunction';
+show functions;
+
+-- 2. 创建测试数据库 iotdblocal_test 并进入
+create database iotdblocal_test;
+show databases;
+use iotdblocal_test;
+
+-- 3. 创建 readings 表并写入 3 条温度数据，查询校验准备结果
+create table readings (
+  device_id STRING TAG,
+  temperature DOUBLE FIELD
+);
+
+show tables;
+desc readings;
+
+insert into readings(time, device_id, temperature)
+values
+  (1000, 'd1', 25.5),
+  (1001, 'd2', 32.0),
+  (1002, 'd3', 20.0);
+
+select * from readings order by time;
+
+-- 4. 调用 local_count_in_evaluate：evaluate(input, local) 内按 device_id 执行查询，预期每行返回对应设备在 readings 中的行数
+select time, device_id, local_count_in_evaluate(device_id) AS reading_count from readings order by 1, 2, 3;
+
+-- 5. 清理环境：卸载本场景使用的 local_count_in_evaluate 函数并删除测试库（不存在时忽略）
+connect root/TimechoDB@2021;
+drop function local_count_in_evaluate;
+<<NULL;
+drop database iotdblocal_test;
+<<NULL;
