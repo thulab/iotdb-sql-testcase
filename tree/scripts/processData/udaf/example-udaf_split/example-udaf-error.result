@@ -1,0 +1,49 @@
+
+-- [1]13:create function my_avg as "org.example.UDAFExample"
+STRICT{
+PASS
+}
+
+-- [1]16:create database root.sg
+STRICT{
+PASS
+}
+
+-- [1]17:create aligned TIMESERIES root.sg.d0(s0 int32, s1 int64, s2 float, s3 double, s4 boolean, s5 text)
+STRICT{
+PASS
+}
+
+-- [1]38:insert into root.sg.d0(time, s0, s1, s2,s3,s4,s5) values(1,1,10,5.39,5.51234,true,'第1条'), (11,2,20,5.39,15.51234,false,'第2条'), (21,3,null,5.39,25.51234,true,'第3条'), (31,4,40,5.39,35.51234,true,'第4条'), (41,5,50,5.39,45.51234,false,'第5条'), (51,6,60,5.39,55.51234,false,'第6条'), (61,7,70,5.39,65.51234,false,'第7条'), (71,8,80,5.39,75.51234,false,'第8条'), (81,9,90,5.39,85.51234,false,'第9条'), (91,10,100,5.39,95.51234,false,'第10条'), (101,11,110,5.39,105.51234,false,'第11条'), (111,12,120,5.39,115.51234,false,'第12条'), (121,13,130,5.39,125.51234,false,'第13条'), (131,14,140,5.39,135.51234,false,'第14条'), (141,15,150,5.39,145.51234,false,'第15条'), (151,16,160,5.39,155.51234,false,'第16条'), (161,17,170,5.39,165.51234,false,'第17条'), (171,18,180,5.39,175.51234,false,'第18条'), (181,19,190,5.39,185.51234,false,'第19条'), (191,20,200,5.39,195.51234,false,'第20条'), (201,21,210,5.39,null,false,'第21条')
+STRICT{
+0
+}
+Elapsed Time: 0.0.152
+
+-- [1]41:select __endTime,my_avg(s4) from root.sg.d0
+STRICT{
+SQLSTATE : 701: Error occurred during inferring UDF data type: 
+org.apache.iotdb.udf.api.exception.UDFInputSeriesDataTypeNotValidException: the data type of the input series (index: 0) is not valid. expected: [INT32, INT64, FLOAT, DOUBLE]. actual: BOOLEAN.
+}
+
+-- [1]43:select __endTime,my_avg(s5) from root.sg.d0
+STRICT{
+SQLSTATE : 701: Error occurred during inferring UDF data type: 
+org.apache.iotdb.udf.api.exception.UDFInputSeriesDataTypeNotValidException: the data type of the input series (index: 0) is not valid. expected: [INT32, INT64, FLOAT, DOUBLE]. actual: TEXT.
+}
+
+-- [1]47:select max_value(my_avg(s0)) from root.sg.d0 group by ([1,202),100ms)
+STRICT{
+SQLSTATE : 701: Aggregation results cannot be as input of the aggregation function.
+}
+
+-- [1]49:select my_avg(max_value(s0)) from root.sg.d0 group by ([1,202),100ms)
+STRICT{
+SQLSTATE : 701: Aggregation results cannot be as input of the aggregation function.
+}
+
+-- [1]53:select my_avgg(s0) from root.sg.d0
+STRICT{
+SQLSTATE : 701: Error occurred during inferring UDF data type: 
+org.apache.iotdb.udf.api.exception.UDFException: Failed to reflect UDF instance, because UDF MY_AVGG has not been registered.
+}

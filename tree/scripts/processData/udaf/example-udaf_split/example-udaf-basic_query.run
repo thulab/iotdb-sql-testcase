@@ -1,0 +1,68 @@
+// 树模型SYSTEM权限：UDAF 示例均值函数基础查询
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除 root.** 数据库数据并卸载可能残留的 my_avg 函数（不存在时忽略）
+drop database root.**;
+<<NULL;
+sleep 1000;
+drop function my_avg;
+<<NULL;
+
+-- 1. 注册 UDAF my_avg（org.example.UDAFExample）
+create function my_avg as "org.example.UDAFExample";
+
+-- 2. 创建数据库 root.sg、对齐时间序列 root.sg.d0 并写入 21 条示例数据
+create database root.sg;
+create aligned TIMESERIES root.sg.d0(s0 int32, s1 int64, s2 float, s3 double, s4 boolean, s5 text);
+insert into root.sg.d0(time, s0, s1, s2,s3,s4,s5) values(1,1,10,5.39,5.51234,true,'第1条'),
+(11,2,20,5.39,15.51234,false,'第2条'),
+(21,3,null,5.39,25.51234,true,'第3条'),
+(31,4,40,5.39,35.51234,true,'第4条'),
+(41,5,50,5.39,45.51234,false,'第5条'),
+(51,6,60,5.39,55.51234,false,'第6条'),
+(61,7,70,5.39,65.51234,false,'第7条'),
+(71,8,80,5.39,75.51234,false,'第8条'),
+(81,9,90,5.39,85.51234,false,'第9条'),
+(91,10,100,5.39,95.51234,false,'第10条'),
+(101,11,110,5.39,105.51234,false,'第11条'),
+(111,12,120,5.39,115.51234,false,'第12条'),
+(121,13,130,5.39,125.51234,false,'第13条'),
+(131,14,140,5.39,135.51234,false,'第14条'),
+(141,15,150,5.39,145.51234,false,'第15条'),
+(151,16,160,5.39,155.51234,false,'第16条'),
+(161,17,170,5.39,165.51234,false,'第17条'),
+(171,18,180,5.39,175.51234,false,'第18条'),
+(181,19,190,5.39,185.51234,false,'第19条'),
+(191,20,200,5.39,195.51234,false,'第20条'),
+(201,21,210,5.39,null,false,'第21条');
+
+-- 3. 查询写回：按列将 root.sg.d0 写入 root.sg.d1，按全列写入 root.sg.group.d2
+select s0,s1,s2,s3 into root.sg.d1(::) from root.sg.d0;
+select * into root.sg.group.d2(::) from root.sg.d0;
+
+-- 4. 查看设备并查询 root.sg.d0、root.sg.d1、root.sg.group.d2 原始数据，校验数据准备结果
+show devices root.sg.**;
+select * from root.sg.d0;
+select * from root.sg.d1;
+select * from root.sg.group.d2;
+
+-- 5. 无 GROUP BY 聚合查询：s0 无空值、s1 含空值；多列并列聚合应返回单条结果
+select __endTime,my_avg(s0) from root.sg.d0;
+select __endTime,my_avg(s1) from root.sg.d0;
+select my_avg(s0) as avg_s0,my_avg(s1) as avg_s1,my_avg(s2) as avg_s2, my_avg(s3) as avg_s3 from root.sg.d0;
+
+-- 6. 按设备对齐查询 my_avg，校验各设备聚合结果
+select my_avg(s0) as avg_s0,my_avg(s1) as avg_s1,my_avg(s2) as avg_s2, my_avg(s3) as avg_s3 from root.sg.** align by device;
+
+-- 7. 通配符 my_avg(*) 与表达式 my_avg(s0)+count(s0) 查询
+select my_avg(*) from root.sg.d1;
+select my_avg(s0)+count(s0) from root.sg.d1;
+
+-- 8. 清理环境：删除函数 my_avg、root.sg 时间序列与 root.** 数据库
+drop function my_avg;
+<<NULL;
+delete timeseries root.sg.**;
+<<NULL;
+drop database root.**;
+<<NULL;

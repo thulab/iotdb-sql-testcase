@@ -1,0 +1,95 @@
+// 树模型SYSTEM权限：UDAF 类名与 URI 校验
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的 my_avg/my_error、特殊名称及反引号名称函数、root.sg.d0 时间序列与 root.** 数据库（不存在时忽略）
+drop function error_classname_1;
+<<NULL;
+drop function error_classname_2;
+<<NULL;
+drop function error_classname_3;
+<<NULL;
+drop function error_uri_1;
+<<NULL;
+drop function error_uri_2;
+<<NULL;
+drop function error_uri_3;
+<<NULL;
+drop function error_uri_4;
+<<NULL;
+drop function error_uri_5;
+<<NULL;
+drop function error_order_1;
+<<NULL;
+drop function error_empty_jar;
+<<NULL;
+drop function UDAFUnImplements;
+<<NULL;
+drop timeseries root.sg.d0.s0;
+<<NULL;
+drop database root.**;
+<<NULL;
+
+-- 1. 创建 root.sg.d0.s0 时间序列并写入测试数据
+create TIMESERIES root.sg.d0.s0 int32;
+insert into root.sg.d0(time,s0) values (-100,-100),(-90,-90),(-50,-50),(-30,-30),(-10,-10),(0,0),(10,10),(20,20),(30,30),(50,50);
+
+-- 2. 类名为空串、null、不存在的类 org.example.UDAFExample2 预期返回 SQLSTATE
+create function error_classname_1 as "";
+<<SQLSTATE;
+create function error_classname_2 as null;
+<<SQLSTATE;
+create function error_classname_3 as "org.example.UDAFExample2";
+<<SQLSTATE;
+
+-- 3. URI 不存在、为空、缺失、使用不支持协议或下载非法压缩包，预期返回 SQLSTATE
+create function error_uri_1 as "org.example.UDAFExample" using uri "file:///data/nginx/udaf-upload-1.0-SNAPSHOT-nonExist.jar";
+<<SQLSTATE;
+create function error_uri_2 as "org.example.UDAFExample" using uri "http://127.0.0.1:8085/udaf-upload-1.0-SNAPSHOT-nonExist.jar";
+<<SQLSTATE;
+create function error_uri_3 as "org.example.UDAFExample" using uri "";
+<<SQLSTATE;
+create function error_uri_4 as "org.example.UDAFExample" using uri ;
+<<SQLSTATE;
+create function error_uri_5 as "org.example.UDAFExample" using uri "https://dlcdn.apache.org/iotdb/0.13.4/apache-iotdb-0.13.4-grafana-connector-bin.zip";
+<<SQLSTATE;
+
+-- 4. CREATE FUNCTION 子句顺序错误（using uri 在 as 之前）预期返回 SQLSTATE
+create function error_order_1 using uri "file:///data/nginx/udaf-example-1.0-SNAPSHOT" as "org.example.UDAFExample" ;
+<<SQLSTATE;
+
+-- 5. 通过 file URI 加载空 jar 包预期返回 SQLSTATE
+create function error_empty_jar as "org.example.empty.jar" using uri "file:///data/nginx/udaf-upload-1.0-SNAPSHOT-empty.jar";
+<<SQLSTATE;
+
+-- 6. 注册未实现 UDAF 接口的类预期返回 SQLSTATE
+create function UDAFUnImplements as "UDAFUnImplements";
+<<SQLSTATE;
+
+-- 7. 清理环境：删除函数、时间序列与 root.** 数据库
+drop function error_classname_1;
+<<NULL;
+drop function error_classname_2;
+<<NULL;
+drop function error_classname_3;
+<<NULL;
+drop function error_uri_1;
+<<NULL;
+drop function error_uri_2;
+<<NULL;
+drop function error_uri_3;
+<<NULL;
+drop function error_uri_4;
+<<NULL;
+drop function error_uri_5;
+<<NULL;
+drop function error_order_1;
+<<NULL;
+drop function error_empty_jar;
+<<NULL;
+drop function UDAFUnImplements;
+<<NULL;
+drop timeseries root.sg.d0.s0;
+<<NULL;
+drop database root.**;
+<<NULL;

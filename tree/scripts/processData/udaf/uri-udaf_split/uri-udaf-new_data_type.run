@@ -1,0 +1,48 @@
+// 树模型SYSTEM权限：UDAF 支持 date/timestamp/string/blob 新数据类型
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除 root.sg.d0 时间序列与可能残留的 local_path_func / http_upload_func 函数（不存在时忽略）
+drop timeseries root.sg.d0.**;
+<<NULL;
+drop database root.**;
+<<NULL;
+drop function local_path_func;
+<<NULL;
+
+-- 1. 创建 root.sg.d0 的 boolean / text 测点并写入测试数据（确保 root.sg 数据库存在）
+create TIMESERIES root.sg.d0.s_boolean boolean;
+create TIMESERIES root.sg.d0.s_text text;
+insert into root.sg.d0(time,s_boolean,s_text) values (-100,true,'first'),(-90,true,'second'),(-50,true,'third'),(-30,true,'fourth'),(-10,false,'fifth'),(0,false,'six'),(10,false,'seven'),(20,true,'eight'),(30,true,'nine'),(50,true,'ten');
+
+-- 2. 查询原始数据校验准备结果
+select * from root.sg.d0;
+
+-- 3. 通过 file URI 从 /data/nginx/udaf-normal-1.0-SNAPSHOT.jar 注册 local_path_func（CustomUDAFText）
+create function local_path_func as "CustomUDAFText" using uri "file:///data/nginx/udaf-normal-1.0-SNAPSHOT.jar";
+
+-- 4. 创建对齐时间序列 root.sg.d1，包含 date / timestamp / string / blob 新数据类型
+create aligned timeseries root.sg.d1(s_date date encoding=SPRINTZ,s_timestamp timestamp encoding=RLBE,s_string string,s_blob blob);
+
+-- 5. 写入 root.sg.d1 的 date / timestamp / string / blob 测试数据
+insert into root.sg.d1(time,s_date,s_timestamp,s_string,s_blob) values (-1,'1969-12-01',-2678400000,'string_1',X'626c6f6231'),(1999-01-01,'1999-01-01',915148800000,'string_2',X'626c6f6232'),(2020-03-01,'2020-03-01',1583020800000,'string_3',X'626c6f6233');
+
+-- 6. 对 date 测点执行 local_path_func 聚合查询
+select local_path_func(s_date) from root.sg.d1;
+
+-- 7. 对 timestamp 测点执行 local_path_func 聚合查询
+select local_path_func(s_timestamp) from root.sg.d1;
+
+-- 8. 对 string 测点执行 local_path_func 聚合查询
+select local_path_func(s_string) from root.sg.d1;
+
+-- 9. 对 blob 测点执行 local_path_func 聚合查询
+select local_path_func(s_blob) from root.sg.d1;
+
+-- 10. 清理环境：删除函数 local_path_func、root.sg.d0 时间序列与 root.sg 数据库
+drop function local_path_func;
+<<NULL;
+drop timeseries root.sg.d0.**;
+<<NULL;
+drop database root.sg;
+<<NULL;

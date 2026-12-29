@@ -1,0 +1,33 @@
+// 树模型SYSTEM权限：UDAF 通过 HTTP URI 加载
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除 root.sg.d0 时间序列与可能残留的 local_path_func / http_upload_func 函数（不存在时忽略）
+drop timeseries root.sg.d0.**;
+<<NULL;
+drop database root.**;
+<<NULL;
+drop function http_upload_func;
+<<NULL;
+
+-- 1. 创建 root.sg.d0 的 boolean / text 测点并写入测试数据
+create TIMESERIES root.sg.d0.s_boolean boolean;
+create TIMESERIES root.sg.d0.s_text text;
+insert into root.sg.d0(time,s_boolean,s_text) values (-100,true,'first'),(-90,true,'second'),(-50,true,'third'),(-30,true,'fourth'),(-10,false,'fifth'),(0,false,'six'),(10,false,'seven'),(20,true,'eight'),(30,true,'nine'),(50,true,'ten');
+
+-- 2. 查询原始数据校验准备结果
+select * from root.sg.d0;
+
+-- 3. 通过 HTTP URI 从 http://127.0.0.1:8085/udaf-upload-1.0-SNAPSHOT.jar 注册 http_upload_func（CustomUDAFBoolean）
+create function http_upload_func as "com.timecho.udaf.test.CustomUDAFBoolean" using uri "http://127.0.0.1:8085/udaf-upload-1.0-SNAPSHOT.jar";
+
+-- 4. 对 boolean 测点执行 http_upload_func 聚合查询
+select http_upload_func(s_boolean) from root.sg.d0;
+
+-- 5. 清理环境：删除函数 http_upload_func、root.sg.d0 时间序列与 root.sg 数据库
+drop function http_upload_func;
+<<NULL;
+drop timeseries root.sg.d0.**;
+<<NULL;
+drop database root.sg;
+<<NULL;

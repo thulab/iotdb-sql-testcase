@@ -1,0 +1,32 @@
+// 树模型SYSTEM权限：UDAF 函数与时间序列不存在场景
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除可能残留的 my_avg/my_error、特殊名称及反引号名称函数、root.sg.d0 时间序列与 root.** 数据库（不存在时忽略）
+drop function my_error;
+<<NULL;
+drop function MY_AVG;
+<<NULL;
+drop timeseries root.sg.d0.s0;
+<<NULL;
+drop database root.**;
+<<NULL;
+
+-- 1. 创建 root.sg.d0.s0 时间序列并写入测试数据
+create TIMESERIES root.sg.d0.s0 int32;
+insert into root.sg.d0(time,s0) values (-100,-100),(-90,-90),(-50,-50),(-30,-30),(-10,-10),(0,0),(10,10),(20,20),(30,30),(50,50);
+
+-- 2. 查询不存在的 UDAF 函数 my_error
+select my_error(s0) from root.sg.d2;
+
+-- 3. 创建函数 MY_AVG 后查询不存在的测点 root.sg.d2.s10
+create function MY_AVG as "org.example.UDAFExample";
+select my_avg(s10) from root.sg.d2;
+
+-- 4. 清理环境：删除函数、时间序列与 root.** 数据库
+drop function MY_AVG;
+<<NULL;
+drop timeseries root.sg.d0.s0;
+<<NULL;
+drop database root.**;
+<<NULL;

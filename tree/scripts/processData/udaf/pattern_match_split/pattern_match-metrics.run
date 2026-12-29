@@ -1,13 +1,17 @@
+// 树模型SYSTEM权限：UDAF pattern_match 多数据类型测点匹配
+
 connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除 root.** 数据库与函数 pattern_match（不存在时忽略）
 delete database root.**;
 <<NULL;
 drop function pattern_match;
 <<NULL;
 
---注册函数
+-- 1. 注册 UDAF pattern_match（org.apache.iotdb.library.match.UDAFPatternMatch）
 create function pattern_match as 'org.apache.iotdb.library.match.UDAFPatternMatch';
 
---准备数据
+-- 2. 创建数据库 root.db 及 s0/s00(int32)、s1/s11(int64)、s2(float)、s3(double)、s4(boolean) 测点
 CREATE DATABASE root.db;
 create timeseries root.db.d0.s0 with datatype=INT32,encoding=PLAIN;
 create timeseries root.db.d0.s00 with datatype=INT32,encoding=PLAIN;
@@ -16,6 +20,8 @@ create timeseries root.db.d0.s11 with datatype=INT64,encoding=PLAIN;
 create timeseries root.db.d0.s2 with datatype=FLOAT,encoding=PLAIN;
 create timeseries root.db.d0.s3 with datatype=DOUBLE,encoding=PLAIN;
 create timeseries root.db.d0.s4 with datatype=BOOLEAN,encoding=PLAIN;
+
+-- 3. 写入各测点测试数据（含负数、int32 极值、浮点精度值与 boolean 值）
 insert into root.db.d0 (timestamp,s0) values (1,1);
 insert into root.db.d0 (timestamp,s0) values (2,2);
 insert into root.db.d0 (timestamp,s0) values (3,3);
@@ -39,22 +45,21 @@ insert into root.db.d0 (timestamp,s0) values (-2,-2);
 insert into root.db.d0 (timestamp,s0) values (-3,-3);
 insert into root.db.d0 (timestamp,s00) values (2147483647,2147483647);
 insert into root.db.d0 (timestamp,s00) values (-2147483648,-2147483648);
---insert into root.db.d0 (timestamp,s11) values (9223372036854775807,9223372036854775807);
---insert into root.db.d0 (timestamp,s11) values (-9223372036854775808,-9223372036854775808);
 insert into root.db.d0 (timestamp,s2) values (4,1.123456);
 insert into root.db.d0 (timestamp,s2) values (5,-2.123456);
 insert into root.db.d0 (timestamp,s2) values (6,3.123456);
 insert into root.db.d0 (timestamp,s3) values (4,1.1234567890123456);
 insert into root.db.d0 (timestamp,s3) values (5,-2.1234567890123456);
 insert into root.db.d0 (timestamp,s3) values (6,3.1234567890123456);
+
+-- 4. 查询原始数据校验准备结果
 select s0 from root.db.d0;
 select s1 from root.db.d0;
 select s2 from root.db.d0;
 select s3 from root.db.d0;
 select s4 from root.db.d0;
 
-// 一、测点
--- 1、使用不同数据类型的测点
+-- 5. 使用不同数据类型测点执行 pattern_match 匹配
 select pattern_match(s0, "timePattern"="1,2,3", "valuePattern"="1,2,3", "threshold"="0.0") as match_result from root.db.d0;
 select pattern_match(s0, "timePattern"="1,2,3", "valuePattern"="1.1,2.2,3.3", "threshold"="100") as match_result from root.db.d0;
 select pattern_match(s1, "timePattern"="1,2,3", "valuePattern"="1,2,3", "threshold"="0.0") as match_result from root.db.d0;
@@ -65,51 +70,16 @@ select pattern_match(s3, "timePattern"="1,2,3", "valuePattern"="1,2,3", "thresho
 select pattern_match(s3, "timePattern"="1,2,3", "valuePattern"="1.1,2.2,3.3", "threshold"="0.0") as match_result from root.db.d0;
 select pattern_match(s4, "timePattern"="1,2,3", "valuePattern"="1,1,0", "threshold"="0.0") as match_result from root.db.d0;
 select pattern_match(s4, "timePattern"="1,2,3", "valuePattern"="1.1,2.2,3.3", "threshold"="100") as match_result from root.db.d0;
--- 2、错误和特殊场景
---不填写
+
+-- 6. 错误场景：未指定测点、传入多个测点预期返回 SQLSTATE；查询不存在的测点 s_null
 select pattern_match("timePattern"="1,2,3", "valuePattern"="1,2,3", "threshold"="0.0") as match_result from root.db.d0;
 <<SQLSTATE;
---使用多个测点
 select pattern_match(s0,s1,s2 "timePattern"="1,2,3", "valuePattern"="1,2,3", "threshold"="0.0") as match_result from root.db.d0;
 <<SQLSTATE;
---查询不存在的测点
 select pattern_match(s_null, "timePattern"="1,2,3", "valuePattern"="1,2,3", "threshold"="0.0") as match_result from root.db.d0;
 
-// 二、timePattern和valuePattern
--- 1、测试各种时间戳和值
-select pattern_match(s0, "timePattern"="-3,-2,-1", "valuePattern"="-3,-2,-1", "threshold"="0.0") as match_result from root.db.d0;
-select pattern_match(s00, "timePattern"="-2147483648,2147483647", "valuePattern"="-2147483648,2147483647", "threshold"="100") as match_result from root.db.d0;
---select pattern_match(s11, "timePattern"="-9223372036854775808,9223372036854775807", "valuePattern"="-9223372036854775808,9223372036854775807", "threshold"="0.0") as match_result from root.db.d0;
-select pattern_match(s2, "timePattern"="4,5,6", "valuePattern"="1.123456,-2.123456,3.123456", "threshold"="0.0") as match_result from root.db.d0;
-select pattern_match(s3, "timePattern"="4,5,6", "valuePattern"="1.1234567890123456,-1.1234567890123456,1.1234567890123456", "threshold"="0.0") as match_result from root.db.d0;
--- 2、错误场景和特殊场景
---不填写timePattern或valuePattern
-select pattern_match(s0, "valuePattern"="1,2,3", "threshold"="0.0") as match_result from root.db.d0;
-<<SQLSTATE;
-select pattern_match(s0, "timePattern"="1,2,3", "threshold"="0.0") as match_result from root.db.d0;
-<<SQLSTATE;
---为空
-select pattern_match(s0, "timePattern"="", "valuePattern"="1,2,3", "threshold"="0.0") as match_result from root.db.d0;
-<<SQLSTATE;
-select pattern_match(s0, "timePattern"="1,2,3", "valuePattern"="", "threshold"="0.0") as match_result from root.db.d0;
-<<SQLSTATE;
---值相同
-select pattern_match(s0, "timePattern"="4,5,6", "valuePattern"="3,3,3", "threshold"="0.0") as match_result from root.db.d0;
-
-// 三、theshold
---负值
-select pattern_match(s0, "timePattern"="1,2,3", "valuePattern"="1,2,3", "threshold"="-1") as match_result from root.db.d0;
---为空
-select pattern_match(s0, "timePattern"="1,2,3", "valuePattern"="1,2,3", "threshold"="") as match_result from root.db.d0;
-<<SQLSTATE;
---不填写
-select pattern_match(s0, "timePattern"="1,2,3", "valuePattern"="1,2,3") as match_result from root.db.d0;
-<<SQLSTATE;
-
-// 四、其他场景
---设置多个匹配模式
-select pattern_match(s0, "timePattern"="1,2,3", "valuePattern"="1,2,3", "threshold"="0") as match_result1, pattern_match(s1, "timePattern"="1,2,3", "valuePattern"="1,2,3", "threshold"="0") as match_result2 from root.db.d0;
-
---清理环境
+-- 7. 清理环境：删除函数 pattern_match 与 root.** 数据库
 drop function pattern_match;
-delete database root.**;
+<<NULL;
+drop database root.**;
+<<NULL;
