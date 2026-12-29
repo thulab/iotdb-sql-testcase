@@ -1,0 +1,97 @@
+// 树模型自定义UDF：滑动时间窗口访问策略
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除数据库 root.** 并卸载历史函数 SUM_SEC
+drop database root.**;<<NULL;
+sleep 1000;
+DROP FUNCTION SUM_SEC;<<NULL;
+
+-- 1. 注册滑动时间窗口 UDF sum_sec（属性 start/end/step/interval），创建非对齐时间序列并写入数据
+create function sum_sec as "com.timecho.udf.normal.TestSlidingTimeWindowAccessStrategy";
+CREATE TIMESERIES root.udf.d1.s1 WITH DATATYPE=int64, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d1.s2 WITH DATATYPE=int64, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d1.s3 WITH DATATYPE=int32, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d1.ss1 WITH DATATYPE=int64, ENCODING=PLAIN;
+insert into root.udf.d1 (time, s1, s2) values (1, 1, 2),(2, 3, 4),(3, null, 6),(4, 7, 8),(5, 9, 10),(6, 11, null),(7, 13, 14),(8, 15, 16),(12, 17, 18),(20, 19, 20);
+
+-- 2. 参数校验：属性引号、缺省属性、类型不匹配、0/负值、start>end、非数值（预期失败）
+select sum_sec(s1, interval=3) from root.udf.d1;
+select sum_sec(s1, 'interval'='3') from root.udf.d1;
+select sum_sec(s1, "interval"='3') from root.udf.d1;
+select sum_sec(s1, `interval`='3') from root.udf.d1;
+select sum_sec(s1, 'interval'='3') from root.udf.d1;
+select sum_sec(s1, 'interval'="3") from root.udf.d1;
+select sum_sec(s1, 'interval'=`3`) from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1) from root.udf.d1;<<SQLSTATE;
+select sum_sec(s3, 'interval'='3') from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1,'interval'='0') from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1,'interval'='3', 'step'='0') from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1,'interval'='3','step'='3', 'start'='0','end'='0') from root.udf.d1;
+select sum_sec(s1,'interval'='3', 'step'='3', 'start'='2', 'end'='1') from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1,'interval'='3', 'step'='-1') from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1,'interval'='-1') from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1,'interval'='3', 'step'='3', 'end'='1') from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1,'interval'='3', 'step'='3', 'start'='2') from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1,'interval'='a') from root.udf.d1;<<SQLSTATE;
+select sum_sec(s1,'interval'='3', 'step'='a') from root.udf.d1;<<SQLSTATE;
+select sum_sec(ss1,'interval'='3') from root.udf.d1;
+
+-- 3. 非对齐时间序列窗口查询结果校验
+select sum_sec(s1,'start'='0','end'='12','interval'='1','step'='1') from root.udf.d1;
+select sum_sec(s1,'start'='0','end'='5','interval'='3','step'='1') from root.udf.d1;
+select sum_sec(s1,'start'='0','end'='10','interval'='3','step'='1') from root.udf.d1;
+select sum_sec(s1,'interval'='3','step'='1') from root.udf.d1;
+select sum_sec(s1,'interval'='5','step'='5') from root.udf.d1;
+select sum_sec(s1,'interval'='5') from root.udf.d1;
+select sum_sec(s1,'interval'='15', 'step'='3') from root.udf.d1;
+select sum_sec(s1,s2,'interval'='15') from root.udf.d1;
+
+-- 4. 非对齐时间序列 SELECT INTO 后查询结果校验
+select s1,s2 into root.udf.dd1(::) from root.udf.d1;
+sleep 500;
+select * from root.udf.dd1;
+select sum_sec(s1,'start'='0',end='5','interval'='3','step'='1') from root.udf.dd1;
+select sum_sec(s1,'start'='0','end'='10','interval'='3','step'='1') from root.udf.dd1;
+select sum_sec(s1,'interval'='3','step'='1') from root.udf.dd1;
+select sum_sec(s1,'interval'='5','step'='5') from root.udf.dd1;
+select sum_sec(s1,'interval'='5') from root.udf.dd1;
+select sum_sec(*,'interval'='5') from root.udf.dd1;
+
+-- 5. start 与 end 相等时的查询校验
+select sum_sec(s1,'interval'='4', 'start'='4','end'='4') from root.udf.d1;
+select sum_sec(s1,'interval'='4') from root.udf.d1;
+
+-- 6. 创建对齐时间序列并校验窗口查询结果
+CREATE ALIGNED TIMESERIES root.udf.d2 (s1 int64, s2 int64);
+insert into root.udf.d1 (time, s1, s2) values (1, 1, 2),(2, 3, 4),(3, null, 6),(4, 7, 8),(5, 9, 10),(6, 11, null),(7, 13, 14),(8, 15, 16),(12, 17, 18),(20, 19, 20);
+select sum_sec(ss1,'interval'='3') from root.udf.d2;
+select sum_sec(s1,'start'='0',end='5','interval'='3','step'='1') from root.udf.d2;
+select sum_sec(s1,'start'='0','end'='10','interval'='3','step'='1') from root.udf.d2;
+select sum_sec(s1,'interval'='3','step'='1') from root.udf.d2;
+select sum_sec(s1,'interval'='5','step'='5') from root.udf.d2;
+select sum_sec(s1,'interval'='5') from root.udf.d2;
+select sum_sec(s1,'interval'='15', 'step'='3') from root.udf.d2;
+select sum_sec(s1,s2,'interval'='15') from root.udf.d2;
+select sum_sec(s1,'interval'='4', 'start'='4','end'='4') from root.udf.d2;
+select sum_sec(s1,'interval'='4') from root.udf.d2;
+
+-- 7. 对齐时间序列 SELECT INTO 后查询结果校验
+select s1,s2 into root.udf.dd2(::) from root.udf.d2;
+sleep 500;
+select * from root.udf.dd2;
+select sum_sec(s1,'start'='0',end='5','interval'='3','step'='1') from root.udf.dd2;
+select sum_sec(s1,'start'='0','end'='10','interval'='3','step'='1') from root.udf.dd2;
+select sum_sec(s1,'interval'='3','step'='1') from root.udf.dd2;
+select sum_sec(s1,'interval'='5','step'='5') from root.udf.dd2;
+select sum_sec(s1,'interval'='5') from root.udf.dd2;
+select sum_sec(s1,'interval'='15', 'step'='3') from root.udf.dd2;
+select sum_sec(*,'interval'='15') from root.udf.dd2;
+
+-- 8. 清理环境：删除时间序列并卸载函数 SUM_SEC
+delete timeseries root.udf.**;
+<<NULL;
+drop database root.udf;
+<<NULL;
+DROP FUNCTION SUM_SEC;
+<<NULL;

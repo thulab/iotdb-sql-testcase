@@ -1,0 +1,67 @@
+// 树模型自定义UDF：角色级 CREATE_FUNCTION/DROP_FUNCTION 权限
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除数据库、角色、用户与历史函数
+delete DATABASE root.**;<<NULL;
+drop role role_function;<<NULL;
+drop role role_function_status;<<NULL;
+drop user lily_create_function;<<NULL;
+drop function example;<<NULL;
+
+-- 1. 创建角色 role_function/role_function_status 并授予 SYSTEM 与 READ 权限
+create role role_function;
+create role role_function_status;
+grant SYSTEM on root.** to role role_function; 
+grant read on root.** to role role_function;
+grant SYSTEM on root.** to role role_function_status;
+list privileges of role role_function;
+list privileges of role role_function_status;
+
+-- 2. 创建数据库、时间序列与用户 lily_create_function，并将角色授予用户
+CREATE DATABASE root.sg1;
+CREATE TIMESERIES root.sg1.dev0.s_1 WITH DATATYPE=INT32, ENCODING=GORILLA;
+create user lily_create_function 'Pass@123456789';
+list privileges of user lily_create_function;
+grant role role_function to lily_create_function;
+list privileges of user lily_create_function;
+
+-- 3. 角色关联用户创建并使用 UDF，无数据写入权限时写入失败
+connect lily_create_function/Pass@123456789;
+CREATE FUNCTION example AS 'Max';
+show functions;
+select * from root.sg1.dev0;
+select example(s_1) from root.sg1.dev0;
+insert into root.sg1.dev0(time,s_1) values(1,300);<<SQLSTATE;
+
+-- 4. root 追加授予 role_function_status，并验证数据与 UDF 查询
+connect root/TimechoDB@2021;
+grant role role_function_status to lily_create_function;
+list privileges of user lily_create_function;
+insert into root.sg1.dev0(time,s_1) values(2,100);
+select * from root.sg1.dev0;
+select example(s_1) from root.sg1.dev0;
+sleep 50;
+
+-- 5. 角色关联用户执行 DROP FUNCTION 并验证卸载后查询失败
+connect lily_create_function/Pass@123456789;
+select * from root.sg1.dev0;
+select example(s_1) from root.sg1.dev0;
+drop function example;
+show functions;
+select example(s_1) from root.sg1.dev0;<<SQLSTATE;
+
+-- 6. 清理环境：删除角色、用户与时间序列
+connect root/TimechoDB@2021;
+drop role role_function;
+<<NULL;
+drop role role_function_status;
+<<NULL;
+drop user lily_create_function;
+<<NULL;
+delete timeseries root.sg1.dev0.s_1;
+<<NULL;
+drop database root.sg1;
+<<NULL;
+drop function example;
+<<NULL;

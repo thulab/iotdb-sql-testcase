@@ -1,0 +1,89 @@
+
+-- [1]13:set configuration "trusted_uri_pattern"='.*'
+STRICT{
+PASS
+}
+
+-- [1]14:create function my_compare_http as "org.apache.iotdb.udf.http.TestObjectRow" using uri "http://127.0.0.1:8085/upload-http-udf-0.14-SNAPSHOT.jar"
+STRICT{
+SQLSTATE : 1304: Failed to get executable for UDF 'my_compare_http', please check the URI.
+EXPECT:PASS
+}
+
+-- [1]18:create timeseries root.udf.upload_d1.s1 with datatype=int32
+STRICT{
+PASS
+}
+
+-- [1]19:create timeseries root.udf.upload_d1.s2 with datatype=int32
+STRICT{
+PASS
+}
+
+-- [1]20:insert into root.udf.upload_d1(time, s1, s2) values (1668564372179, 32,33),(1668564394899, 88,88),(1668564424949,199,null),(1668564459691,null,97)
+STRICT{
+0
+}
+Elapsed Time: 0.0.78
+
+-- [1]21:create aligned timeseries root.udf.upload_d2 (s1 int32, s2 int32)
+STRICT{
+PASS
+}
+
+-- [1]22:insert into root.udf.upload_d2(time, s1, s2) aligned values (1668564372179, 32,33),(1668564394899, 88,88),(1668564424949,199,null),(1668564459691,null,97)
+STRICT{
+0
+}
+Elapsed Time: 0.0.14
+
+-- [1]25:select * from root.udf.upload_d1
+STRICT{
+Time(TIMESTAMP)      |root.udf.upload_d1.s1(INT32)      |root.udf.upload_d1.s2(INT32)      |
+-----------------------------------------------------------------------------------------
+1668564372179        |32                                |33                                |
+-----------------------------------------------------------------------------------------
+1668564394899        |88                                |88                                |
+-----------------------------------------------------------------------------------------
+1668564424949        |199                               |null                              |
+-----------------------------------------------------------------------------------------
+1668564459691        |null                              |97                                |
+总数目：4
+}
+Elapsed Time: 0.0.5
+
+-- [1]26:select * from root.udf.upload_d2
+STRICT{
+Time(TIMESTAMP)      |root.udf.upload_d2.s1(INT32)      |root.udf.upload_d2.s2(INT32)      |
+-----------------------------------------------------------------------------------------
+1668564372179        |32                                |33                                |
+-----------------------------------------------------------------------------------------
+1668564394899        |88                                |88                                |
+-----------------------------------------------------------------------------------------
+1668564424949        |199                               |null                              |
+-----------------------------------------------------------------------------------------
+1668564459691        |null                              |97                                |
+总数目：4
+}
+Elapsed Time: 0.0.4
+
+-- [1]29:select my_compare_http(s1,s2) from root.udf.upload_d1
+STRICT{
+SQLSTATE : 701: Error occurred during inferring UDF data type: 
+org.apache.iotdb.udf.api.exception.UDFException: Failed to reflect UDF instance, because UDF MY_COMPARE_HTTP has not been registered.
+EXPECT:PASS
+}
+
+-- [1]30:select my_compare_http(s1,s2) from root.udf.upload_d2
+STRICT{
+SQLSTATE : 701: Error occurred during inferring UDF data type: 
+org.apache.iotdb.udf.api.exception.UDFException: Failed to reflect UDF instance, because UDF MY_COMPARE_HTTP has not been registered.
+EXPECT:PASS
+}
+
+-- [1]31:select my_compare_http(s1, *) from root.udf.upload_d2
+STRICT{
+SQLSTATE : 701: Error occurred during inferring UDF data type: 
+org.apache.iotdb.udf.api.exception.UDFException: Failed to reflect UDF instance, because UDF MY_COMPARE_HTTP has not been registered.
+EXPECT:PASS
+}

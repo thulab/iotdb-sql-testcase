@@ -1,0 +1,74 @@
+// 树模型自定义UDF：用户级 CREATE_FUNCTION/DROP_FUNCTION 权限
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除数据库与用户 lily_create_udf，并卸载历史函数
+drop function example;<<NULL;
+drop function example2;<<NULL;
+drop function example3;<<NULL;
+drop database root.**;<<NULL;
+sleep 1000;
+drop user lily_create_udf;<<NULL;
+create user lily_create_udf 'Pass@123456789';
+
+-- 1. 无权限用户执行 CREATE/DROP FUNCTION，预期报错
+connect lily_create_udf/Pass@123456789;
+CREATE FUNCTION example as 'Max';<<SQLSTATE;
+show functions;
+drop function example;<<SQLSTATE;
+
+-- 2. root 授予 SYSTEM 与 READ 权限，并创建数据库与时间序列
+connect root/TimechoDB@2021;
+grant SYSTEM on root.** to user lily_create_udf; 
+grant read on root.** to user lily_create_udf;
+CREATE DATABASE root.sg1;
+CREATE TIMESERIES root.sg1.dev0.s_1 WITH DATATYPE=INT32, ENCODING=GORILLA;
+
+-- 3. 被授权用户创建并使用 UDF，无数据写入权限时写入失败
+connect lily_create_udf/Pass@123456789;
+CREATE FUNCTION example AS 'Max';
+show functions;
+insert into root.sg1.dev0(time,s_1) values(1,100);<<SQLSTATE;
+select example(s_1) from root.sg1.dev0;
+
+-- 4. root 写入数据并查询验证 UDF 结果
+connect root/TimechoDB@2021;
+sleep 500;
+show timeseries root.sg1.**;
+insert into root.sg1.dev0(time,s_1) values(1,100);
+insert into root.sg1.dev0(time,s_1) values(2,200);
+select s_1 from root.sg1.dev0;
+select example(s_1) from root.sg1.dev0;
+
+-- 5. 被授权用户查看、卸载并重新创建 UDF
+connect lily_create_udf/Pass@123456789;
+select example(s_1) from root.sg1.dev0;
+connect lily_create_udf/Pass@123456789;
+drop function example;
+show functions;
+CREATE FUNCTION example AS 'Max';
+CREATE FUNCTION example2 AS 'Max';
+show functions;
+
+-- 6. root 撤销被授权用户的 SYSTEM 权限
+connect root/TimechoDB@2021;
+revoke SYSTEM on root.** from user lily_create_udf; 
+
+-- 7. 撤销 SYSTEM 权限后执行 CREATE/DROP FUNCTION，预期报错
+connect lily_create_udf/Pass@123456789;
+CREATE FUNCTION example3 AS 'Max';<<SQLSTATE;
+drop function example2;
+<<SQLSTATE;
+
+-- 8. 清理环境：删除用户、函数与数据库
+connect root/TimechoDB@2021;
+drop user lily_create_udf;
+<<NULL;
+drop function example;
+<<NULL;
+drop function example2;
+<<NULL;
+drop database root.**;
+<<NULL;
+drop function example3;
+<<NULL;

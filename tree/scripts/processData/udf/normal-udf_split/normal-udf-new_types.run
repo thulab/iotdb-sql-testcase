@@ -1,0 +1,49 @@
+// 树模型自定义UDF：双参数新数据类型（对齐/非对齐）
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除数据库、时间序列与历史函数 my_compare
+drop database root.**;<<NULL;
+sleep 1000;
+drop function my_compare;<<NULL;
+
+-- 1. 注册双参数 UDF my_compare
+create function my_compare as "com.timecho.udf.normal.TwoVariables";
+
+-- 2. 创建非对齐新数据类型时间序列（date/timestamp/string/blob）并写入、查看测试数据
+create database root.udf;<<NULL;
+CREATE TIMESERIES root.udf.d3.s_date_1 WITH DATATYPE=date, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d3.s_timestamp_1 WITH DATATYPE=timestamp, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d3.s_string_1 WITH DATATYPE=string, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d3.s_blob_1 WITH DATATYPE=blob, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d3.s_date_2 WITH DATATYPE=date, ENCODING=ZIGZAG;
+CREATE TIMESERIES root.udf.d3.s_timestamp_2 WITH DATATYPE=timestamp, ENCODING=CHIMP;
+CREATE TIMESERIES root.udf.d3.s_string_2 WITH DATATYPE=string, ENCODING=DICTIONARY;
+CREATE TIMESERIES root.udf.d3.s_blob_2 WITH DATATYPE=blob, ENCODING=plain;
+insert into root.udf.d3(time,s_date_1,s_date_2,s_timestamp_1,s_timestamp_2,s_string_1,s_string_2,s_blob_1,s_blob_2)values(-1,null,'1969-12-01',null,-2678400000,null,'this is string date type',null,X'7468697320697320626c6f6220646174612074797065'),(1000,'1970-01-02','1970-01-01',86400000,0,'string_1','string_2',X'626c6f6231',X'626c6f6232'),(2000,'2000-01-01','2000-01-01',946684800000,946684800000,'string_1','string_1',X'626c6f6231',X'626c6f6231');
+select s_date_1,s_date_2,s_timestamp_1,s_timestamp_2,s_string_1,s_string_2,s_blob_1,s_blob_2 from root.udf.d3;
+
+-- 3. 校验 my_compare 对非对齐新数据类型序列的查询结果
+select s_date_1,s_date_2,my_compare(s_date_1,s_date_2) from root.udf.d3;
+select s_timestamp_1,s_timestamp_2,my_compare(s_timestamp_1,s_timestamp_2) from root.udf.d3;
+select s_string_1,s_string_2,my_compare(s_string_1,s_string_2) from root.udf.d3;
+select s_blob_1,s_blob_2,my_compare(s_blob_1,s_blob_2) from root.udf.d3;
+
+-- 4. 创建对齐新数据类型时间序列并写入、查看测试数据
+create aligned timeseries root.udf.d4(s_date_1 date encoding=TS_2DIFF,s_date_2 date encoding=RLE,s_timestamp_1 timestamp encoding=TS_2DIFF,s_timestamp_2 timestamp encoding=RLE,s_string_1 string encoding=plain,s_string_2 string encoding=dictionary,s_blob_1 blob,s_blob_2 blob);
+insert into root.udf.d4(time,s_date_1,s_date_2,s_timestamp_1,s_timestamp_2,s_string_1,s_string_2,s_blob_1,s_blob_2)values(-1,'1969-12-01',null,-2678400000,null,'this is string date type',null,X'7468697320697320626c6f6220646174612074797065',null),(1000,'1970-01-02','1970-01-01',86400000,0,'string_1','string_2',X'626c6f6231',X'626c6f6232'),(2000,'2000-01-01','2000-01-01',946684800000,946684800000,'string_1','string_1',X'626c6f6231',X'626c6f6231');
+select s_date_1,s_date_2,s_timestamp_1,s_timestamp_2,s_string_1,s_string_2,s_blob_1,s_blob_2 from root.udf.d4;
+
+-- 5. 校验 my_compare 对对齐新数据类型序列的查询结果
+select s_date_1,s_date_2,my_compare(s_date_1,s_date_2) from root.udf.d4;
+select s_timestamp_1,s_timestamp_2,my_compare(s_timestamp_1,s_timestamp_2) from root.udf.d4;
+select s_string_1,s_string_2,my_compare(s_string_1,s_string_2) from root.udf.d4;
+select s_blob_1,s_blob_2,my_compare(s_blob_1,s_blob_2) from root.udf.d4;
+
+-- 6. 清理环境：删除时间序列并卸载函数 my_compare
+drop function my_compare;
+<<NULL;
+delete timeseries root.udf.**;
+<<NULL;
+drop database root.udf;
+<<NULL;

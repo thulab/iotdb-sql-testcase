@@ -1,0 +1,40 @@
+// 树模型自定义UDF：布尔状态窗口访问策略
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除数据库 root.** 并清理历史函数 count_sec
+drop database root.**;<<NULL;
+sleep 1000;
+DROP FUNCITON count_sec;<<NULL;
+
+-- 1. 创建数据库 root.udf、注册状态窗口 UDF count_sec 并创建布尔时间序列
+create database root.udf;<<NULL;
+CREATE FUNCTION count_sec as "com.timecho.udf.normal.TestStateWindowAccessStrategy";
+CREATE TIMESERIES root.udf.d1.s1 WITH DATATYPE=boolean, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d1.s2 WITH DATATYPE=boolean, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d1.ss1 WITH DATATYPE=boolean, ENCODING=PLAIN;
+
+-- 2. 无数据时调用 count_sec 验证函数行为
+SELECT count_sec(s1) FROM root.udf.d1;
+
+-- 3. 写入测试数据并校验 count_sec 对非对齐序列的查询（多列入参预期失败）
+INSERT INTO root.udf.d1 (time, s1, s2) VALUES (1, 1, 1),(2, 1, 0),(3, 0, 1),(4, 0, 1),(5, 0, 1),(8, 1, 1),(7, 1, 1),(6, null, 1),(12, 1, 1),(20, 1, 1);
+SELECT count_sec(ss1) FROM root.udf.d1;
+select count_sec(s1) from root.udf.d1;
+select count_sec(s1,s2) from root.udf.d1;<<SQLSTATE;
+select count_sec(*) from root.udf.d1;
+
+-- 4. 创建对齐时间序列并校验 count_sec 查询（多列入参预期失败）
+CREATE ALIGNED TIMESERIES root.udf.d2 (s1 boolean, s2 boolean);
+INSERT INTO root.udf.d2 (time, s1, s2) ALIGNED VALUES (1, 1, 1),(2, 1, 0),(3, 0, 1),(4, 0, 1),(5, 0, 1),(8, 1, 1),(7, 1, 1),(6, null, 1),(12, 1, 1),(20, 1, 1);
+select count_sec(s1) from root.udf.d2;
+select count_sec(s1,s2) from root.udf.d2;<<SQLSTATE;
+select count_sec(*) from root.udf.d2;
+
+-- 5. 清理环境：删除时间序列并卸载函数 count_sec
+delete timeseries root.udf.**;
+<<NULL;
+drop database root.udf;
+<<NULL;
+drop function count_sec;
+<<NULL;

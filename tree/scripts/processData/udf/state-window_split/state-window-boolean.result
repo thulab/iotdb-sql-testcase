@@ -1,0 +1,117 @@
+
+-- [1]13:CREATE FUNCTION count_sec as "com.timecho.udf.normal.TestStateWindowAccessStrategy"
+STRICT{
+PASS
+}
+
+-- [1]14:CREATE TIMESERIES root.udf.d1.s1 WITH DATATYPE=boolean, ENCODING=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]15:CREATE TIMESERIES root.udf.d1.s2 WITH DATATYPE=boolean, ENCODING=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]16:CREATE TIMESERIES root.udf.d1.ss1 WITH DATATYPE=boolean, ENCODING=PLAIN
+STRICT{
+PASS
+}
+
+-- [1]19:SELECT count_sec(s1) FROM root.udf.d1
+STRICT{
+Time(TIMESTAMP)      |count_sec(root.udf.d1.s1)(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.4
+
+-- [1]22:INSERT INTO root.udf.d1 (time, s1, s2) VALUES (1, 1, 1),(2, 1, 0),(3, 0, 1),(4, 0, 1),(5, 0, 1),(8, 1, 1),(7, 1, 1),(6, null, 1),(12, 1, 1),(20, 1, 1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.77
+
+-- [1]23:SELECT count_sec(ss1) FROM root.udf.d1
+STRICT{
+Time(TIMESTAMP)      |count_sec(root.udf.d1.ss1)(TEXT)      |
+总数目：0
+}
+Elapsed Time: 0.0.5
+
+-- [1]23:select count_sec(s1) from root.udf.d1
+STRICT{
+Time(TIMESTAMP)      |count_sec(root.udf.d1.s1)(TEXT)      |
+----------------------------------------------------------
+1                    |2                                    |
+----------------------------------------------------------
+3                    |3                                    |
+----------------------------------------------------------
+7                    |4                                    |
+总数目：3
+}
+Elapsed Time: 0.0.3
+
+-- [1]24:select count_sec(s1,s2) from root.udf.d1
+STRICT{
+SQLSTATE : 301: StateWindowAccessStrategy only support one input series for now.
+}
+
+-- [1]25:select count_sec(*) from root.udf.d1
+STRICT{
+Time(TIMESTAMP)      |count_sec(root.udf.d1.ss1)(TEXT)      |count_sec(root.udf.d1.s1)(TEXT)      |count_sec(root.udf.d1.s2)(TEXT)      |
+-------------------------------------------------------------------------------------------------------------------------------------
+1                    |10                                    |2                                    |1                                    |
+-------------------------------------------------------------------------------------------------------------------------------------
+2                    |null                                  |null                                 |1                                    |
+-------------------------------------------------------------------------------------------------------------------------------------
+3                    |null                                  |4                                    |8                                    |
+-------------------------------------------------------------------------------------------------------------------------------------
+7                    |null                                  |4                                    |null                                 |
+总数目：4
+}
+Elapsed Time: 0.0.5
+
+-- [1]29:CREATE ALIGNED TIMESERIES root.udf.d2 (s1 boolean, s2 boolean)
+STRICT{
+PASS
+}
+
+-- [1]30:INSERT INTO root.udf.d2 (time, s1, s2) ALIGNED VALUES (1, 1, 1),(2, 1, 0),(3, 0, 1),(4, 0, 1),(5, 0, 1),(8, 1, 1),(7, 1, 1),(6, null, 1),(12, 1, 1),(20, 1, 1)
+STRICT{
+0
+}
+Elapsed Time: 0.0.22
+
+-- [1]30:select count_sec(s1) from root.udf.d2
+STRICT{
+Time(TIMESTAMP)      |count_sec(root.udf.d2.s1)(TEXT)      |
+----------------------------------------------------------
+1                    |2                                    |
+----------------------------------------------------------
+3                    |3                                    |
+----------------------------------------------------------
+7                    |4                                    |
+总数目：3
+}
+Elapsed Time: 0.0.3
+
+-- [1]31:select count_sec(s1,s2) from root.udf.d2
+STRICT{
+SQLSTATE : 301: StateWindowAccessStrategy only support one input series for now.
+}
+
+-- [1]32:select count_sec(*) from root.udf.d2
+STRICT{
+Time(TIMESTAMP)      |count_sec(root.udf.d2.s1)(TEXT)      |count_sec(root.udf.d2.s2)(TEXT)      |
+-----------------------------------------------------------------------------------------------
+1                    |2                                    |1                                    |
+-----------------------------------------------------------------------------------------------
+2                    |null                                 |1                                    |
+-----------------------------------------------------------------------------------------------
+3                    |4                                    |8                                    |
+-----------------------------------------------------------------------------------------------
+7                    |4                                    |null                                 |
+总数目：4
+}
+Elapsed Time: 0.0.5

@@ -1,0 +1,48 @@
+// 树模型自定义UDF：校验与生命周期异常场景
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除数据库 root.udf、时间序列与已注册的异常测试函数
+drop database root.udf;<<NULL;
+sleep 1000;
+delete timeseries root.udf.**;<<NULL;
+drop function validate_exp;<<NULL;
+drop function beforeStart_exp;<<NULL;
+drop function transform_exp;<<NULL;
+drop function terminate_exp;<<NULL;
+drop function beforeDestroy_exp;<<NULL;
+
+-- 1. 准备数据：创建数据库 root.udf 与时间序列并写入测试数据
+create database root.udf;<<NULL;
+create timeseries root.udf.exp1.s1 with datatype=int32;
+create timeseries root.udf.exp1.s2 with datatype=int32;
+insert into root.udf.exp1(time,s1,s2) values (1,1,2),(2,2,3),(3,3,4),(4,4,5),(5,5,6);
+
+-- 2. validate 方法抛出异常：注册 validate_exp 并查询，预期 SQLSTATE
+create function validate_exp as "com.timecho.udf.exception.ExceptionValidate";
+select validate_exp(s1) from root.udf.exp1;
+<<SQLSTATE;
+
+-- 3. beforeStart 方法抛出异常：注册 beforeStart_exp 并查询，预期 SQLSTATE
+create function beforeStart_exp as "com.timecho.udf.exception.ExceptionBeforeStart";
+select beforeStart_exp(s1) from root.udf.exp1;
+<<SQLSTATE;
+
+-- 4. transform 与 terminate 异常场景：原脚本对应语句为注释状态，未启用
+
+-- 5. beforeDestroy 方法抛出异常：注册 beforeDestroy_exp 并查询，预期 SQLSTATE
+create function beforeDestroy_exp as "com.timecho.udf.exception.ExceptionBeforeDestroy";
+select beforeDestroy_exp(s1) from root.udf.exp1;
+<<SQLSTATE;
+
+-- 6. 清理环境：删除时间序列并卸载已注册函数
+delete timeseries root.udf.**;
+<<NULL;
+drop function validate_exp;
+<<NULL;
+drop function beforeStart_exp;
+<<NULL;
+drop function beforeDestroy_exp;
+<<NULL;
+drop database root.udf;
+<<NULL;

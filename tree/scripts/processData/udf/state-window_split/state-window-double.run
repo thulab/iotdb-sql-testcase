@@ -1,0 +1,42 @@
+// 树模型自定义UDF：浮点状态窗口访问策略
+
+connect root/TimechoDB@2021;
+
+-- 0. 清理环境：删除数据库 root.** 并清理历史函数 count_sec_double
+drop database root.**;<<NULL;
+sleep 1000;
+drop function COUNT_SEC_double;<<NULL;
+
+-- 1. 注册浮点状态窗口 UDF COUNT_SEC_double（属性 delta）
+CREATE FUNCTION COUNT_SEC_double as "com.timecho.udf.normal.TestStateWindowAccessStrategy2";
+
+-- 2. 创建数据库 root.udf、非对齐浮点时间序列并写入、查看测试数据
+create database root.udf;<<NULL;
+CREATE TIMESERIES root.udf.d3.s1 WITH DATATYPE=double, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d3.s2 WITH DATATYPE=double, ENCODING=PLAIN;
+CREATE TIMESERIES root.udf.d3.ss1 WITH DATATYPE=double, ENCODING=PLAIN;
+insert into root.udf.d3 (time, s1, s2) values  (1, 100.324, 2),(2, 99.985, 4),(6, null, 6),(4, 99.635, 8),(5, 100.622, 10),(16, 17.67, 14.5),(7, 13, 14),(8, 17.44, 16),(12, 17, 18),(20, 18.01, 20);
+select * from root.udf.d3;
+
+-- 3. 校验 count_sec_double 对非对齐浮点序列的 delta 查询结果
+select count_sec_double(s1,'delta'='0.5') from root.udf.d3;
+select count_sec_double(s1,'delta'='2.5') from root.udf.d3;
+select count_sec_double(s2,'delta'='2.5') from root.udf.d3;
+select count_sec_double(*,'delta'='0.5') from root.udf.d3;
+
+-- 4. 创建对齐浮点时间序列并校验 count_sec_double 查询结果
+CREATE ALIGNED TIMESERIES root.udf.d4 (s1 double, s2 double);
+insert into root.udf.d4 (time, s1, s2) aligned values  (1, 100.324, 2),(2, 99.985, 4),(6, null, 6),(4, 99.635, 8),(5, 100.622, 10),(16, 17.67, 14.5),(7, 13, 14),(8, 17.44, 16),(12, 17, 18),(20, 18.01, 20);
+select * from root.udf.d4;
+select count_sec_double(s1,'delta'='0.5') from root.udf.d4;
+select count_sec_double(s1,'delta'='2.5') from root.udf.d4;
+select count_sec_double(s2,'delta'='2.5') from root.udf.d4;
+select count_sec_double(*,'delta'='0.5') from root.udf.d4;
+
+-- 5. 清理环境：删除时间序列并卸载函数 count_sec_double
+delete timeseries root.udf.**;
+<<NULL;
+drop database root.udf;
+<<NULL;
+drop function count_sec_double;
+<<NULL;
