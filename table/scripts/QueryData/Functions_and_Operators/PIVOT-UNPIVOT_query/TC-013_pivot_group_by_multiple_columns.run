@@ -1,0 +1,40 @@
+-- TC-013 PIVOT & UNPIVOT：GROUP BY 支持多个原始列
+
+-- 0. 连接数据库实例
+connect root/TimechoDB@2021;
+
+-- 1. 创建数据库并切换数据库
+-- 清理残留数据
+DROP DATABASE IF EXISTS pivot_unpivot_tc_013;
+<<NULL;
+CREATE DATABASE pivot_unpivot_tc_013;
+USE pivot_unpivot_tc_013;
+
+-- 2. 创建表
+CREATE TABLE device_metrics(device_id STRING TAG, region STRING FIELD, status STRING FIELD, temperature DOUBLE FIELD, humidity DOUBLE FIELD);
+CREATE TABLE device_snapshots(device_id STRING TAG, temperature_current DOUBLE FIELD, humidity_current DOUBLE FIELD, temperature_previous DOUBLE FIELD, humidity_previous DOUBLE FIELD);
+CREATE TABLE numeric_pivot(k INT32 FIELD,v INT32 FIELD);
+CREATE TABLE type_data(i32 INT32 FIELD,i64 INT64 FIELD,f32 FLOAT FIELD,f64 DOUBLE FIELD,str STRING FIELD,bool BOOLEAN FIELD,dt DATE FIELD,ts TIMESTAMP FIELD);
+
+-- 3. 插入表数据
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(0,'device_1','north','online',20,40);
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(1,'device_1','north','online',22,42);
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(2,'device_1','south','offline',30,50);
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(3,'device_1','south','offline',34,54);
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(4,'device_1',NULL,'online',26,46);
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(0,'device_2','north','offline',16,60);
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(1,'device_2','north','offline',18,62);
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(2,'device_2','south','offline',28,70);
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(3,'device_2','south','offline',32,NULL);
+INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(4,'device_2',NULL,'offline',24,66);
+INSERT INTO device_snapshots(time,device_id,temperature_current,humidity_current,temperature_previous,humidity_previous) VALUES(0,'device_1',20,40,18,38),(0,'device_2',25,NULL,NULL,NULL);
+INSERT INTO numeric_pivot(time,k,v) VALUES(0,1,10),(1,2,20),(2,10,100);
+INSERT INTO type_data(time,i32,i64,f32,f64,str,bool,dt,ts) VALUES(0,1,2,1.0,2.0,'b',true,'2026-10-22',0);
+
+-- 4. 执行测试
+PIVOT device_metrics ON region IN ('north','south') USING AVG(temperature) AS avg_temp GROUP BY device_id,status;
+
+-- 5. 清理数据
+connect root/TimechoDB@2021;
+DROP DATABASE IF EXISTS pivot_unpivot_tc_013;
+<<NULL;

@@ -1,0 +1,129 @@
+
+-- [1]13:CREATE DATABASE pivot_unpivot_tc_123
+STRICT{
+PASS
+}
+
+-- [1]14:USE pivot_unpivot_tc_123
+STRICT{
+PASS
+}
+
+-- [1]17:CREATE TABLE device_metrics(device_id STRING TAG, region STRING FIELD, status STRING FIELD, temperature DOUBLE FIELD, humidity DOUBLE FIELD)
+STRICT{
+PASS
+}
+
+-- [1]18:CREATE TABLE device_snapshots(device_id STRING TAG, temperature_current DOUBLE FIELD, humidity_current DOUBLE FIELD, temperature_previous DOUBLE FIELD, humidity_previous DOUBLE FIELD)
+STRICT{
+PASS
+}
+
+-- [1]19:CREATE TABLE numeric_pivot(k INT32 FIELD,v INT32 FIELD)
+STRICT{
+PASS
+}
+
+-- [1]20:CREATE TABLE type_data(i32 INT32 FIELD,i64 INT64 FIELD,f32 FLOAT FIELD,f64 DOUBLE FIELD,str STRING FIELD,bool BOOLEAN FIELD,dt DATE FIELD,ts TIMESTAMP FIELD)
+STRICT{
+PASS
+}
+
+-- [1]23:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(0,'device_1','north','online',20,40)
+STRICT{
+0
+}
+Elapsed Time: 0.0.273
+
+-- [1]24:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(1,'device_1','north','online',22,42)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]25:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(2,'device_1','south','offline',30,50)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]26:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(3,'device_1','south','offline',34,54)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]27:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(4,'device_1',NULL,'online',26,46)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]28:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(0,'device_2','north','offline',16,60)
+STRICT{
+0
+}
+Elapsed Time: 0.0.73
+
+-- [1]29:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(1,'device_2','north','offline',18,62)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]30:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(2,'device_2','south','offline',28,70)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]31:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(3,'device_2','south','offline',32,NULL)
+STRICT{
+0
+}
+Elapsed Time: 0.0.1
+
+-- [1]32:INSERT INTO device_metrics(time,device_id,region,status,temperature,humidity) VALUES(4,'device_2',NULL,'offline',24,66)
+STRICT{
+0
+}
+Elapsed Time: 0.0.0
+
+-- [1]33:INSERT INTO device_snapshots(time,device_id,temperature_current,humidity_current,temperature_previous,humidity_previous) VALUES(0,'device_1',20,40,18,38),(0,'device_2',25,NULL,NULL,NULL)
+STRICT{
+0
+}
+Elapsed Time: 0.0.165
+
+-- [1]34:INSERT INTO numeric_pivot(time,k,v) VALUES(0,1,10),(1,2,20),(2,10,100)
+STRICT{
+0
+}
+Elapsed Time: 0.0.5
+
+-- [1]35:INSERT INTO type_data(time,i32,i64,f32,f64,str,bool,dt,ts) VALUES(0,1,2,1.0,2.0,'b',true,'2026-10-22',0)
+STRICT{
+0
+}
+Elapsed Time: 0.0.5
+
+-- [1]38:SET CONFIGURATION pivot_limit='abc'
+STRICT{
+SQLSTATE : 301: Invalid PIVOT configuration value for pivot_limit: abc
+}
+
+-- [1]40:PIVOT device_metrics ON region IN ('north','south') USING AVG(temperature) AS avg_temp GROUP BY device_id
+STRICT{
+device_id(STRING)      |north_avg_temp(DOUBLE)      |south_avg_temp(DOUBLE)      |
+-------------------------------------------------------------------------------
+device_1               |21.0                        |32.0                        |
+-------------------------------------------------------------------------------
+device_2               |17.0                        |30.0                        |
+总数目：2
+}
+Elapsed Time: 0.0.12
+
+-- [1]41:SET CONFIGURATION pivot_limit='100000'
+STRICT{
+PASS
+}
