@@ -1,0 +1,31 @@
+-- TZ-036 TZ()时区子句：单分支时区继承
+-- 0. 连接数据库实例
+connect root/TimechoDB@2021;
+-- 1. 创建数据库并切换数据库
+DROP DATABASE IF EXISTS tz_case_test;
+<<NULL;
+CREATE DATABASE tz_case_test;
+USE tz_case_test;
+-- 2. 创建表
+CREATE TABLE tz_events (device_id STRING TAG, event_type STRING ATTRIBUTE, value DOUBLE FIELD);
+-- 3. 插入表数据
+insert into tz_events(time, device_id, event_type, value) values (1767139200000, 'd1', 'utc_midnight', 1.0);
+insert into tz_events(time, device_id, event_type, value) values (1767196800000, 'd1', 'shanghai_midnight', 2.0);
+insert into tz_events(time, device_id, event_type, value) values (1767225600000, 'd1', 'utc_midnight', 3.0);
+insert into tz_events(time, device_id, event_type, value) values (1767229200000, 'd1', 'hour_boundary', 4.0);
+insert into tz_events(time, device_id, event_type, value) values (1767229199999, 'd2', 'before_hour', 5.0);
+insert into tz_events(time, device_id, event_type, value) values (1769904000000, 'd2', 'month_boundary', 6.0);
+insert into tz_events(time, device_id, event_type, value) values (1772323200000, 'd2', 'dst_before', 7.0);
+insert into tz_events(time, device_id, event_type, value) values (1772951400000, 'd2', 'dst_before_transition', 8.0);
+insert into tz_events(time, device_id, event_type, value) values (1772955000000, 'd2', 'dst_after_transition', 9.0);
+insert into tz_events(time, device_id, event_type, value) values (1772236800000, 'd2', 'month_end', 10.0);
+insert into tz_events(time, device_id, event_type, value) values (1774310400000, 'd3', 'union_row_a', 11.0);
+insert into tz_events(time, device_id, event_type, value) values (1774396800000, 'd3', 'union_row_b', 12.0);
+insert into tz_events(time, device_id, event_type, value) values (1793514600000, 'd4', 'dst_fall_before', 13.0);
+insert into tz_events(time, device_id, event_type, value) values (1793518200000, 'd4', 'dst_fall_after', 14.0);
+-- 4. 执行测试
+-- 4.1 TZ-036：单分支时区继承。
+(select time, value from tz_events where device_id = 'd3' and value = 11.0 tz('Asia/Shanghai')) union all (select time, value from tz_events where device_id = 'd3' and value = 12.0);
+-- 5. 清理数据
+DROP DATABASE IF EXISTS tz_case_test;
+<<NULL;
