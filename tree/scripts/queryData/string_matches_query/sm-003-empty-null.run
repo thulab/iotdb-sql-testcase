@@ -1,0 +1,20 @@
+-- STRING_MATCHES：空字符串和 NULL 输入
+-- 0. 连接数据库实例
+connect root/TimechoDB@2021;
+-- 1. 清理环境（使用本用例专属数据库，结束时删除）
+DROP DATABASE root.tdb1750_sm003;
+<<NULL;
+-- 2. 创建数据库并切换数据库
+CREATE DATABASE root.tdb1750_sm003;
+-- 3. 创建表（树模型时间序列）
+CREATE TIMESERIES root.tdb1750_sm003.d.text WITH DATATYPE=TEXT, ENCODING=PLAIN;
+CREATE TIMESERIES root.tdb1750_sm003.d.marker WITH DATATYPE=INT32, ENCODING=RLE;
+-- 4. 插入表数据
+INSERT INTO root.tdb1750_sm003.d(time,marker,text) VALUES (1,7,''),(3,9,'a');
+INSERT INTO root.tdb1750_sm003.d(time,marker) VALUES (2,8);
+-- 5. 执行测试
+SELECT marker, STRING_MATCHES(text,'regex'='^$') AS matched FROM root.tdb1750_sm003.d ORDER BY TIME ASC;
+-- EXPECT ROWS 7,true;8,NULL;9,false
+-- 6. 清理数据
+DROP DATABASE root.tdb1750_sm003;
+<<NULL;
