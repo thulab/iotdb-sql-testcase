@@ -33,9 +33,9 @@ INSERT INTO numeric_pivot(time,k,v) VALUES(0,1,10),(1,2,20),(2,10,100);
 INSERT INTO type_data(time,i32,i64,f32,f64,str,bool,dt,ts) VALUES(0,1,2,1.0,2.0,'b',true,'2026-10-22',0);
 
 -- 4. 执行测试
-SELECT device_id,AVG(CASE WHEN region='north' THEN temperature END) AS north_avg_temp,AVG(CASE WHEN region='south' THEN temperature END) AS south_avg_temp FROM device_metrics GROUP BY device_id;
-PIVOT device_metrics ON region IN ('north','south') USING AVG(temperature) AS avg_temp GROUP BY device_id;
-SELECT time,device_id,region,status,'temperature' AS measurement,temperature AS value FROM device_metrics WHERE temperature IS NOT NULL UNION ALL SELECT time,device_id,region,status,'humidity' AS measurement,humidity AS value FROM device_metrics WHERE humidity IS NOT NULL;
+SELECT device_id,AVG(CASE WHEN region='north' THEN temperature END) AS north_avg_temp,AVG(CASE WHEN region='south' THEN temperature END) AS south_avg_temp FROM device_metrics GROUP BY device_id ORDER BY device_id;
+PIVOT device_metrics ON region IN ('north','south') USING AVG(temperature) AS avg_temp GROUP BY device_id ORDER BY device_id;
+SELECT time,device_id,region,status,'temperature' AS measurement,temperature AS value FROM device_metrics WHERE temperature IS NOT NULL UNION ALL SELECT time,device_id,region,status,'humidity' AS measurement,humidity AS value FROM device_metrics WHERE humidity IS NOT NULL ORDER BY time, device_id, measurement;
 UNPIVOT device_metrics ON temperature,humidity INTO NAME measurement VALUE value ORDER BY time, device_id, measurement;
 
 -- 5. 清理数据
